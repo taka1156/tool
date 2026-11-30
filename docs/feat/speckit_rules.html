@@ -1,0 +1,1540 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+<!-- tool:csp（外部への通信をブラウザに禁止させる。scripts/tool.py が自動で入れる。手で編集しない） -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="言語別の Lint・フォーマッター・テスト・E2E 規約と、テスト・コミット・レビューのスキル（SKILL.md）をまとめてコピー・ZIP出力">
+    <title>speckit 規約ジェネレーター</title>
+<!-- tool:head（scripts/tool.py が自動生成。手で編集しない） -->
+<link rel="canonical" href="https://tool.taka1156.site/feat/speckit_rules.html">
+<link rel="icon" href="../assets/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="tool">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="tool">
+<meta property="og:title" content="speckit 規約ジェネレーター | tool">
+<meta property="og:description" content="言語別の Lint・フォーマッター・テスト・E2E 規約と、テスト・コミット・レビューのスキル（SKILL.md）をまとめてコピー・ZIP出力">
+<meta property="og:url" content="https://tool.taka1156.site/feat/speckit_rules.html">
+<meta property="og:image" content="https://tool.taka1156.site/assets/ogp.png?v=d6b7431c">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Webツール集">
+<meta property="og:locale" content="ja_JP">
+<meta name="twitter:card" content="summary_large_image">
+<!-- /tool:head -->
+    <meta name="tool:name" content="speckit rules">
+    <meta name="tool:category" content="その他">
+    <meta name="tool:date" content="2026-11-30">
+    <meta name="color-scheme" content="light dark">
+    <link rel="stylesheet" href="../vendor/driver.js/1.3.5/driver.css">
+    <script>
+        // 初回描画前にテーマを適用（ちらつき防止）
+        try {
+            var t = localStorage.getItem('webtools:theme');
+            if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+        } catch (e) { }
+    </script>
+    <style>
+        [hidden] {
+            display: none !important;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        :root {
+            color-scheme: light;
+            --bg: #f5f6f8;
+            --panel: #ffffff;
+            --subtle: #f6f8fa;
+            --hover: #eef0f3;
+            --border: #dfe3e8;
+            --text: #1f2328;
+            --muted: #656d76;
+            --accent: #2563eb;
+            --accent-weak: #e8f0fe;
+            --code-bg: #f3f4f6;
+            --danger: #d1242f;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root:not([data-theme="light"]) {
+                color-scheme: dark;
+                --bg: #0d1117;
+                --panel: #161b22;
+                --subtle: #1c2330;
+                --hover: #222b38;
+                --border: #30363d;
+                --text: #e6edf3;
+                --muted: #8b949e;
+                --accent: #6ea8fe;
+                --accent-weak: #1b2a45;
+                --code-bg: #212a36;
+                --danger: #ff7b72;
+            }
+        }
+
+        :root[data-theme="dark"] {
+            color-scheme: dark;
+            --bg: #0d1117;
+            --panel: #161b22;
+            --subtle: #1c2330;
+            --hover: #222b38;
+            --border: #30363d;
+            --text: #e6edf3;
+            --muted: #8b949e;
+            --accent: #6ea8fe;
+            --accent-weak: #1b2a45;
+            --code-bg: #212a36;
+            --danger: #ff7b72;
+        }
+
+        html {
+            height: 100%;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100%;
+            background: var(--bg);
+            color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Noto Sans JP", Meiryo, sans-serif;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .app-header {
+            position: sticky;
+            top: 0;
+            z-index: 20;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 16px;
+            background: var(--panel);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .app-header h1 {
+            font-size: 16px;
+            margin: 0;
+            font-weight: 700;
+        }
+
+        .spacer {
+            flex: 1;
+        }
+
+        button,
+        .btn {
+            font: inherit;
+            font-size: 13px;
+            color: var(--text);
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 6px 12px;
+            cursor: pointer;
+            line-height: 1.3;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        button:hover,
+        .btn:hover {
+            background: var(--hover);
+        }
+
+        button:disabled {
+            opacity: .5;
+            cursor: not-allowed;
+        }
+
+        button.primary {
+            background: #2563eb;
+            border-color: #2563eb;
+            color: #fff;
+        }
+
+        button.primary:hover {
+            background: #1d4ed8;
+        }
+
+        :focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 1px;
+        }
+
+        main.layout {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 16px;
+            display: grid;
+            grid-template-columns: minmax(300px, 420px) minmax(0, 1fr);
+            gap: 16px;
+            align-items: start;
+        }
+
+        @media (max-width: 860px) {
+            main.layout {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .col {
+            min-width: 0;
+            display: grid;
+            gap: 16px;
+        }
+
+        .card {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 14px 16px;
+        }
+
+        .card h2 {
+            font-size: 14px;
+            margin: 0 0 10px;
+        }
+
+        .field {
+            display: grid;
+            gap: 4px;
+            margin-bottom: 10px;
+        }
+
+        .field label {
+            font-size: 12px;
+            color: var(--muted);
+        }
+
+        input[type="text"],
+        input[type="number"],
+        select,
+        textarea {
+            font: inherit;
+            font-size: 13px;
+            color: var(--text);
+            background: var(--subtle);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 6px 8px;
+            width: 100%;
+        }
+
+        .hint {
+            font-size: 12px;
+            color: var(--muted);
+        }
+
+        pre {
+            margin: 0;
+            padding: 10px 12px;
+            background: var(--code-bg);
+            border-radius: 6px;
+            overflow-x: auto;
+            font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        }
+
+        .toast {
+            position: fixed;
+            left: 50%;
+            bottom: 24px;
+            transform: translate(-50%, 20px);
+            background: var(--text);
+            color: var(--bg);
+            padding: 8px 14px;
+            border-radius: 6px;
+            font-size: 13px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity .2s, transform .2s;
+            z-index: 100;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translate(-50%, 0);
+        }
+
+        .lang-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .lang {
+            position: relative;
+            display: grid;
+            gap: 2px;
+            padding: 8px 10px 8px 34px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: var(--subtle);
+            cursor: pointer;
+        }
+
+        .lang:hover {
+            background: var(--hover);
+        }
+
+        .lang input {
+            position: absolute;
+            left: 10px;
+            top: 11px;
+            margin: 0;
+        }
+
+        .lang b {
+            font-size: 13px;
+        }
+
+        .lang span {
+            font-size: 11px;
+            color: var(--muted);
+        }
+
+        .lang:has(input:checked) {
+            border-color: var(--accent);
+            background: var(--accent-weak);
+        }
+
+        .chk-list {
+            display: grid;
+            gap: 6px;
+        }
+
+        .chk {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            font-size: 13px;
+            margin-bottom: 6px;
+            cursor: pointer;
+        }
+
+        .chk input {
+            margin-top: 3px;
+        }
+
+        .chk small {
+            display: block;
+            color: var(--muted);
+            font-size: 11px;
+        }
+
+        code {
+            font: 12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            background: var(--code-bg);
+            padding: 1px 4px;
+            border-radius: 4px;
+        }
+
+        .out-head {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        pre.out {
+            white-space: pre-wrap;
+            word-break: break-word;
+            max-height: calc(100vh - 210px);
+            min-height: 240px;
+            overflow: auto;
+        }
+
+        .actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-top: 10px;
+        }
+
+        .err {
+            color: var(--danger);
+        }
+
+        .skills-wrap {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 16px 16px;
+            display: grid;
+            gap: 16px;
+        }
+
+        .skill-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 16px;
+        }
+
+        @media (max-width: 380px) {
+            .skill-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .skill-card {
+            display: grid;
+            gap: 8px;
+            align-content: start;
+            min-width: 0;
+        }
+
+        .skill-card h3 {
+            margin: 0;
+            font-size: 14px;
+        }
+
+        .skill-card .path {
+            font-size: 11px;
+            color: var(--muted);
+            word-break: break-all;
+        }
+
+        .skill-card pre {
+            white-space: pre-wrap;
+            word-break: break-word;
+            max-height: 420px;
+            overflow: auto;
+        }
+
+        .skill-card .actions {
+            margin-top: 0;
+        }
+
+        .zip-pick {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px 16px;
+            margin: 6px 0 4px;
+        }
+
+        .zip-pick .chk {
+            margin-bottom: 0;
+        }
+
+        /* driver.js をテーマに合わせる */
+        .driver-popover {
+            background: var(--panel);
+            color: var(--text);
+            border: 1px solid var(--border);
+        }
+
+        .driver-popover-title {
+            font-size: 15px;
+        }
+
+        .driver-popover-description {
+            color: var(--muted);
+        }
+    </style>
+</head>
+
+<body>
+    <header class="app-header">
+        <h1>📏 Speckit Rules Generator</h1>
+        <div class="spacer"></div>
+        <button id="btnTheme" type="button" title="テーマ切替（自動 / ライト / ダーク）">🌓 自動</button>
+        <button id="btnHelp" type="button" title="使い方ツアー">？</button>
+    </header>
+
+    <main class="layout">
+        <div class="col">
+            <section class="card" id="langCard">
+                <h2>① 言語（複数選択できます）</h2>
+                <div class="lang-grid" id="langGrid"></div>
+                <p class="hint">フロントは TS、API は Go のように複数選ぶと、言語ごとの節を続けて出力します。</p>
+            </section>
+
+            <section class="card" id="itemsCard">
+                <h2>② 含める項目</h2>
+                <div class="chk-list" id="itemList"></div>
+            </section>
+
+            <section class="card" id="optCard">
+                <h2>③ オプション</h2>
+                <div class="field">
+                    <label for="e2eKind">E2E の対象</label>
+                    <select id="e2eKind">
+                        <option value="web">Web UI（ブラウザ操作）</option>
+                        <option value="api">HTTP API</option>
+                        <option value="cli">CLI</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="coverage">カバレッジの下限（%。0 で指定なし）</label>
+                    <input type="number" id="coverage" min="0" max="100" step="5" value="80">
+                </div>
+                <label class="chk"><input type="checkbox" id="optConfig" checked> 設定ファイルの例を含める</label>
+                <label class="chk"><input type="checkbox" id="optCommon" checked> 共通ルール（CI・マージ条件）を含める</label>
+                <label class="chk"><input type="checkbox" id="optPrompt" checked> speckit への指示文を先頭に付ける</label>
+                <p class="hint">出力を <code>/speckit.constitution</code> の後ろに貼り付けると、constitution の原則として取り込まれます。</p>
+            </section>
+        </div>
+
+        <div class="col">
+            <section class="card" id="outputCard">
+                <div class="out-head">
+                    <h2>④ 出力（Markdown）</h2>
+                    <span class="hint" id="outStat"></span>
+                </div>
+                <pre id="out" class="out"></pre>
+                <p class="hint err" id="outEmpty" hidden>言語と項目を 1 つ以上選んでください。</p>
+                <div class="actions">
+                    <button id="btnCopy" type="button" class="primary">📋 まとめてコピー</button>
+                    <button id="btnDownload" type="button">⬇ .md をダウンロード</button>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <section class="skills-wrap" id="skillsWrap">
+        <div class="card" id="skillsHead">
+            <div class="out-head">
+                <h2>⑤ 言語に関係ないスキル（Claude Code の SKILL.md）</h2>
+                <button id="btnZip" type="button" class="primary">🗜 まとめて ZIP ダウンロード</button>
+            </div>
+            <div class="zip-pick" id="zipPick"></div>
+            <p class="hint">ZIP は <code>.claude/skills/&lt;スキル名&gt;/SKILL.md</code> の構成です。プロジェクトのルートで展開するとそのまま使えます（<code>.claude</code> は隠しフォルダなので、Finder などでは表示されないことがあります）。品質ゲートは ①〜③ の選択内容から作ります。</p>
+            <p class="hint err" id="zipErr" hidden></p>
+        </div>
+        <div class="skill-grid" id="skillGrid"></div>
+    </section>
+
+    <script>
+        /* ===================== common utilities ===================== */
+        const $ = (s, r = document) => r.querySelector(s);
+        const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+        const lsGet = (k, d = null) => { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } };
+        const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { } };
+        const debounce = (fn, ms = 150) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
+
+        /* ---------- theme (auto / light / dark) ---------- */
+        const THEME_KEY = 'webtools:theme';
+        const THEMES = ['auto', 'light', 'dark'];
+        const THEME_LABEL = { auto: '🌓 自動', light: '☀️ ライト', dark: '🌙 ダーク' };
+        let theme = lsGet(THEME_KEY, 'auto');
+        if (!THEMES.includes(theme)) theme = 'auto';
+        function applyTheme(t) {
+            theme = t;
+            if (t === 'auto') document.documentElement.removeAttribute('data-theme');
+            else document.documentElement.setAttribute('data-theme', t);
+            const b = $('#btnTheme');
+            if (b) b.textContent = THEME_LABEL[t];
+            lsSet(THEME_KEY, t);
+            document.dispatchEvent(new Event('themechange'));
+        }
+
+        /* ---------- toast / clipboard ---------- */
+        let toastTimer;
+        function toast(msg) {
+            let el = $('#toast');
+            if (!el) {
+                el = document.createElement('div');
+                el.id = 'toast'; el.className = 'toast'; el.setAttribute('role', 'status');
+                document.body.appendChild(el);
+            }
+            el.textContent = msg;
+            el.classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+        }
+        async function copyText(text) {
+            try {
+                await navigator.clipboard.writeText(text);
+            } catch (e) {
+                const ta = document.createElement('textarea');
+                ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+                document.body.appendChild(ta); ta.select();
+                try { document.execCommand('copy'); } catch (e2) { }
+                ta.remove();
+            }
+            toast('コピーしました');
+        }
+
+        /* ---------- lazy script loader ---------- */
+        const _scripts = {};
+        function loadScript(src) {
+            if (!_scripts[src]) {
+                _scripts[src] = new Promise((res, rej) => {
+                    const s = document.createElement('script');
+                    s.src = src;
+                    s.onload = res;
+                    s.onerror = () => { delete _scripts[src]; rej(new Error('読み込みに失敗しました: ' + src)); };
+                    document.head.appendChild(s);
+                });
+            }
+            return _scripts[src];
+        }
+
+        /* ---------- init: theme button + driver.js onboarding ---------- */
+        const DRIVER_JS = '../vendor/driver.js/1.3.5/driver.js.iife.js';
+        function initCommon({ steps } = {}) {
+            applyTheme(theme);
+            const bt = $('#btnTheme');
+            if (bt) bt.addEventListener('click', () => applyTheme(THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length]));
+
+            const runTour = async () => {
+                try { await loadScript(DRIVER_JS); } catch (e) { toast('ツアーの読み込みに失敗しました'); return; }
+                const { driver } = window.driver.js;
+                driver({
+                    showProgress: true, allowClose: true,
+                    nextBtnText: '次へ', prevBtnText: '戻る', doneBtnText: '完了',
+                    progressText: '{{current}} / {{total}}',
+                    steps: steps ? steps() : []
+                }).drive();
+            };
+            const bh = $('#btnHelp');
+            if (bh) bh.addEventListener('click', runTour);
+
+            const params = new URLSearchParams(location.search);
+            if (params.get('onBoarding') === '1') {
+                params.delete('onBoarding');
+                const qs = params.toString();
+                try { history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + location.hash); } catch (e) { }
+                if (document.readyState === 'complete') runTour();
+                else window.addEventListener('load', runTour);
+            }
+        }
+
+        /* ===================== このツール固有の処理 ===================== */
+        const KEY = 'webtools:speckit_rules'; // 設定の自動保存キー
+
+        const ITEMS = [
+            { id: 'lint', label: 'Lint', sub: '静的解析・コードの問題検出' },
+            { id: 'fmt', label: 'フォーマッター', sub: 'コードスタイルの自動整形' },
+            { id: 'type', label: '型チェック・ビルド', sub: '型エラー・コンパイルエラーの検出' },
+            { id: 'test', label: 'テスト', sub: 'ユニット・結合テスト' },
+            { id: 'e2e', label: 'E2E', sub: 'ブラウザ / API / CLI を外から動かすテスト' }
+        ];
+        const ITEM_TITLE = { lint: 'Lint', fmt: 'フォーマッター', type: '型チェック・ビルド', test: 'テスト', e2e: 'E2E' };
+        const covRule = (cov, how) => cov > 0 ? ['行カバレッジは ' + cov + '% 以上を保つ（MUST）。' + how] : [];
+
+        /* ---------- 共通部品（JS/TS の Playwright） ---------- */
+        const pwRules = [
+            'テストは `e2e/` に `*.spec.ts` として置き、ユニットテストと混ぜない（MUST）',
+            'ロケーターは `getByRole` / `getByLabel` / `getByText` / `getByTestId` を優先し、CSS セレクタや XPath に頼らない（SHOULD）',
+            '`waitForTimeout` などの固定待ちは使わず、`await expect(locator).toBeVisible()` のような自動待機のアサーションを使う（MUST）',
+            '各テストは独立させ、実行順やほかのテストが作ったデータに依存しない（MUST）',
+            'CI では失敗時のトレースを残し（`trace: "on-first-retry"`）、リトライは CI のみ最大 2 回にする（SHOULD）'
+        ];
+        const pwApiRules = [
+            'テストは `e2e/` に `*.spec.ts` として置き、実際にサーバーを起動してエンドポイントを叩く（MUST）',
+            'Playwright の `request` フィクスチャ（APIRequestContext）でリクエストを送り、ステータスコードとレスポンスの形を検証する（MUST）',
+            'テストデータは各テストで作成し、終了時に片付ける。ほかのテストのデータに依存しない（MUST）',
+            '正常系だけでなく、認証エラー・バリデーションエラーなど主要な異常系も 1 件以上確認する（SHOULD）'
+        ];
+        const pwConfig = (server, url, api) => ({
+            file: 'playwright.config.ts', lang: 'ts', code:
+                `import { defineConfig${api ? '' : ', devices'} } from '@playwright/test';
+
+export default defineConfig({
+  testDir: './e2e',
+  fullyParallel: true,
+  forbidOnly: !!process.env.CI,
+  retries: process.env.CI ? 2 : 0,
+  reporter: process.env.CI ? 'github' : 'list',
+  use: {
+    baseURL: '${url}',
+    trace: 'on-first-retry',
+  },
+${api ? '' : `  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+`}  webServer: {
+    command: '${server}',
+    url: '${url}',
+    reuseExistingServer: !process.env.CI,
+  },
+});`
+        });
+        const pwNodeNote = 'バックエンドが Node 以外でも、ブラウザ E2E は Playwright（Node）を `e2e/` に置いて実行する（SHOULD）';
+
+        /* ---------- 言語ごとの定義 ---------- */
+        const LANGS = {
+            ts_pnpm: {
+                label: 'TypeScript（pnpm）', short: 'TS（pnpm）', sub: 'ESLint / Prettier / Vitest / Playwright',
+                setup: [
+                    'パッケージマネージャーは pnpm に統一し、`pnpm-lock.yaml` をコミットする。CI では `pnpm install --frozen-lockfile` を使う（MUST）',
+                    'コマンドは `package.json` の `scripts` に定義し、CI もローカルも同じ script を実行する（MUST）'
+                ],
+                extraConfig: (on, o) => {
+                    const s = [];
+                    if (on.lint) s.push('"lint": "eslint . --max-warnings=0"');
+                    if (on.fmt) s.push('"format": "prettier --write .",\n    "format:check": "prettier --check ."');
+                    if (on.type) s.push('"typecheck": "tsc --noEmit"');
+                    if (on.test) s.push('"test": "vitest run"');
+                    if (on.e2e) s.push(o.e2eKind === 'cli' ? '"test:e2e": "pnpm build && vitest run --config vitest.e2e.config.ts"' : '"test:e2e": "playwright test"');
+                    return s.length ? { file: 'package.json（scripts）', lang: 'json', code: '{\n  "scripts": {\n    ' + s.join(',\n    ') + '\n  }\n}' } : null;
+                },
+                lint: o => ({
+                    tool: 'ESLint（flat config）+ typescript-eslint', check: 'pnpm lint', fix: 'pnpm lint --fix',
+                    rules: [
+                        '設定は `eslint.config.js`（flat config）に書く。`.eslintrc*` は使わない（MUST）',
+                        '`typescript-eslint` の `recommendedTypeChecked` を基準にし、型情報を使うルールを有効にする（SHOULD）',
+                        '警告も 0 件にする（`--max-warnings=0`）（MUST）',
+                        '`eslint-disable` はルール名を指定した行単位のみとし、理由をコメントで残す（MUST）',
+                        'スタイル（改行・引用符など）は Lint で扱わず、フォーマッターに任せる（`eslint-config-prettier`）（SHOULD）'
+                    ],
+                    configs: [{
+                        file: 'eslint.config.js', lang: 'js', code:
+                            `import js from '@eslint/js';
+import { defineConfig, globalIgnores } from 'eslint/config';
+import prettier from 'eslint-config-prettier/flat';
+import tseslint from 'typescript-eslint';
+
+export default defineConfig(
+  globalIgnores(['dist', 'coverage', 'playwright-report', 'test-results']),
+  js.configs.recommended,
+  tseslint.configs.recommendedTypeChecked,
+  {
+    languageOptions: {
+      parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
+    },
+  },
+  prettier,
+);`
+                    }]
+                }),
+                fmt: o => ({
+                    tool: 'Prettier', check: 'pnpm format:check', fix: 'pnpm format',
+                    rules: [
+                        'コードスタイルは Prettier の出力に従い、レビューでスタイルを議論しない（MUST）',
+                        '設定は `.prettierrc.json` に最小限だけ書き、生成物は `.prettierignore` で除外する（SHOULD）',
+                        'エディターの保存時フォーマットを有効にする（SHOULD）'
+                    ],
+                    configs: [{ file: '.prettierrc.json', lang: 'json', code: '{\n  "singleQuote": true,\n  "trailingComma": "all",\n  "printWidth": 100\n}' }]
+                }),
+                type: o => ({
+                    tool: 'TypeScript（tsc）', check: 'pnpm typecheck', fix: '—（手で直す）',
+                    rules: [
+                        '`strict: true` と `noUncheckedIndexedAccess: true` を有効にする（MUST）',
+                        '`any` は使わず、型が分からない値は `unknown` で受けて絞り込む（MUST）',
+                        '`@ts-ignore` は使わない。やむを得ない場合は `@ts-expect-error` に理由を添える（MUST）',
+                        '外部から来るデータ（API レスポンス・フォーム入力など）は実行時に検証してから型を付ける（SHOULD）'
+                    ],
+                    configs: [{
+                        file: 'tsconfig.json（抜粋）', lang: 'json', code:
+                            `{
+  "compilerOptions": {
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    "noEmit": true
+  }
+}`
+                    }]
+                }),
+                test: o => ({
+                    tool: 'Vitest', check: 'pnpm test', fix: '—',
+                    rules: [
+                        'テストは対象コードの隣に `*.test.ts` として置く（SHOULD）',
+                        '新機能には必ずテストを追加し、バグ修正では先に再現テストを書いてから直す（MUST）',
+                        'ネットワーク・ファイル・DB などの外部 I/O はモックし、ユニットテストは外部環境なしで通る（MUST）',
+                        '時刻・乱数に依存する処理は `vi.useFakeTimers()` などで固定する（MUST）',
+                        'テストを `.skip` / `.only` のままコミットしない（MUST）',
+                        ...covRule(o.cov, '計測は `pnpm test --coverage`（`@vitest/coverage-v8`）')
+                    ],
+                    configs: [{
+                        file: 'vitest.config.ts', lang: 'ts', code:
+                            `import { defineConfig } from 'vitest/config';
+
+export default defineConfig({
+  test: {
+    include: ['src/**/*.test.ts'],${o.cov > 0 ? `
+    coverage: {
+      provider: 'v8',
+      include: ['src/**'],
+      thresholds: { lines: ${o.cov}, functions: ${o.cov}, branches: ${o.cov}, statements: ${o.cov} },
+    },` : ''}
+  },
+});`
+                    }]
+                }),
+                e2e: o => o.e2eKind === 'cli' ? {
+                    tool: 'Vitest（ビルド済み CLI を子プロセスで実行）', check: 'pnpm test:e2e', fix: '—',
+                    rules: [
+                        'テストは `e2e/` に置き、ビルド後の成果物（`dist/`）を `node:child_process` で実際に実行する（MUST）',
+                        '終了コード・標準出力・標準エラーをすべて検証する（MUST）',
+                        'ファイルを読み書きするコマンドは一時ディレクトリ（`fs.mkdtemp`）で実行し、終了時に消す（MUST）',
+                        '主要なサブコマンドごとに正常系 1 件・異常系 1 件以上を用意する（SHOULD）'
+                    ],
+                    configs: [{ file: 'vitest.e2e.config.ts', lang: 'ts', code: `import { defineConfig } from 'vitest/config';\n\nexport default defineConfig({\n  test: { include: ['e2e/**/*.test.ts'], testTimeout: 30_000 },\n});` }]
+                } : {
+                    tool: 'Playwright', check: 'pnpm test:e2e', fix: '—',
+                    rules: o.e2eKind === 'api' ? pwApiRules : [...pwRules, 'ブラウザは `pnpm exec playwright install --with-deps chromium` で入れる（SHOULD）'],
+                    configs: [pwConfig('pnpm dev', o.e2eKind === 'api' ? 'http://localhost:3000' : 'http://localhost:5173', o.e2eKind === 'api')]
+                }
+            },
+
+            ts_vp: {
+                label: 'TypeScript（Vite+）', short: 'TS（Vite+）', sub: 'vp check / Oxlint / Oxfmt / Vitest',
+                setup: [
+                    'ツールチェーンは Vite+（`vp`）に統一し、依存の追加・インストールも `vp install` / `vp add` で行う（MUST）',
+                    'Lint・フォーマット・テストの設定は `vite.config.ts` にまとめる。`.oxlintrc.json` / `.oxfmtrc.json` / `vitest.config.ts` は置かない（MUST）',
+                    '`vp test` / `vp lint` などの組み込みコマンドは `package.json` の同名 script より優先される。独自 script は `vp run <名前>` で呼ぶ（MUST）',
+                    '`vp vitest` / `vp oxlint` というコマンドは存在しない。`vp test` / `vp lint` を使う（MUST）',
+                    'コミット前のチェックは `vite.config.ts` の `staged` に `vp check --fix` を設定する（SHOULD）'
+                ],
+                extraConfig: (on, o) => ({
+                    file: 'vite.config.ts（まとめ）', lang: 'ts', code:
+                        `import { defineConfig } from 'vite-plus';
+
+export default defineConfig({${on.lint || on.type ? `
+  lint: {
+    ignorePatterns: ['dist/**'],${on.type ? `
+    options: { typeAware: true, typeCheck: true },` : ''}
+  },` : ''}${on.fmt ? `
+  fmt: {
+    singleQuote: true,
+  },` : ''}${on.test ? `
+  test: {${o.e2eKind === 'cli' && on.e2e ? `
+    projects: [
+      { extends: true, test: { name: 'unit', include: ['src/**/*.test.ts'] } },
+      { extends: true, test: { name: 'e2e', include: ['e2e/**/*.test.ts'], testTimeout: 30_000 } },
+    ],` : `
+    include: ['src/**/*.test.ts'],`}${o.cov > 0 ? `
+    coverage: {
+      provider: 'v8',
+      thresholds: { lines: ${o.cov}, functions: ${o.cov}, branches: ${o.cov}, statements: ${o.cov} },
+    },` : ''}
+  },` : ''}
+  staged: {
+    '*': 'vp check --fix',
+  },
+});`
+                }),
+                lint: o => ({
+                    tool: 'Oxlint（`vp lint`）', check: 'vp lint', fix: 'vp lint --fix',
+                    rules: [
+                        'Lint の設定は `vite.config.ts` の `lint` ブロックに書く（MUST）',
+                        'CI の静的チェックは `vp check --deny-warnings` で行い、警告もエラーとして扱う（MUST）',
+                        'ルールの無効化コメントはルール名を指定した行単位のみとし、理由をコメントで残す（MUST）',
+                        '`--fix-dangerously` の修正は動作が変わることがあるため、差分を確認してからコミットする（MUST）'
+                    ],
+                    configs: []
+                }),
+                fmt: o => ({
+                    tool: 'Oxfmt（`vp fmt`）', check: 'vp fmt --check', fix: 'vp fmt',
+                    rules: [
+                        'コードスタイルは Oxfmt の出力に従い、レビューでスタイルを議論しない（MUST）',
+                        'フォーマットの設定は `vite.config.ts` の `fmt` ブロックに書く（MUST）',
+                        'エディターの保存時フォーマットは `"oxc.fmt.configPath": "./vite.config.ts"` を設定し、CLI と同じ設定を使う（SHOULD）'
+                    ],
+                    configs: [{ file: '.vscode/settings.json', lang: 'json', code: '{\n  "oxc.fmt.configPath": "./vite.config.ts"\n}' }]
+                }),
+                type: o => ({
+                    tool: 'tsgolint（`vp check` の型チェック）', check: 'vp check', fix: '—（手で直す）',
+                    rules: [
+                        '`vite.config.ts` の `lint.options` で `typeAware: true` と `typeCheck: true` を有効にし、`vp check` で型チェックまで行う（MUST）',
+                        '型チェックだけを流すときは `vp check --no-fmt --no-lint` を使う（SHOULD）',
+                        '`tsconfig.json` は `strict: true` と `noUncheckedIndexedAccess: true` を有効にする（MUST）',
+                        '`any` は使わず `unknown` で受けて絞り込む。`@ts-ignore` は使わず、やむを得ない場合は `@ts-expect-error` に理由を添える（MUST）'
+                    ],
+                    configs: []
+                }),
+                test: o => ({
+                    tool: 'Vitest（`vp test`）', check: o.e2eKind === 'cli' && o.items.includes('e2e') ? 'vp test run --project unit' : 'vp test run', fix: '—',
+                    rules: [
+                        'テストは対象コードの隣に `*.test.ts` として置き、設定は `vite.config.ts` の `test` ブロックに書く（MUST）',
+                        '新機能には必ずテストを追加し、バグ修正では先に再現テストを書いてから直す（MUST）',
+                        '外部 I/O はモックし、時刻・乱数は `vi.useFakeTimers()` などで固定する（MUST）',
+                        'テストを `.skip` / `.only` のままコミットしない（MUST）',
+                        ...covRule(o.cov, '計測は `vp test run --coverage`')
+                    ],
+                    configs: []
+                }),
+                e2e: o => o.e2eKind === 'cli' ? {
+                    tool: 'Vitest（ビルド済み CLI を子プロセスで実行）', check: 'vp build && vp test run --project e2e', fix: '—',
+                    rules: [
+                        '`vite.config.ts` の `test.projects` でユニット（`unit`）と E2E（`e2e`）を分ける（MUST）',
+                        'テストは `e2e/` に置き、ビルド後の成果物を `node:child_process` で実際に実行する（MUST）',
+                        '終了コード・標準出力・標準エラーをすべて検証する（MUST）',
+                        'ファイルを読み書きするコマンドは一時ディレクトリで実行し、終了時に消す（MUST）'
+                    ],
+                    configs: []
+                } : {
+                    tool: 'Playwright（`vp exec playwright`）', check: 'vp exec playwright test', fix: '—',
+                    rules: [...(o.e2eKind === 'api' ? pwApiRules : pwRules), 'Playwright は `vp add -D @playwright/test` で追加し、`vp exec` でローカルのバイナリを実行する（SHOULD）'],
+                    configs: [pwConfig('vp dev', o.e2eKind === 'api' ? 'http://localhost:3000' : 'http://localhost:5173', o.e2eKind === 'api')]
+                }
+            },
+
+            go: {
+                label: 'Go', short: 'Go', sub: 'golangci-lint v2 / gofumpt / go test',
+                setup: [
+                    'ツールのバージョンは `go.mod` の `tool` ディレクティブ（`go get -tool`）か CI の設定で固定する（MUST）',
+                    '`go mod tidy` 後に差分が出ない状態でコミットする（MUST）'
+                ],
+                lint: o => ({
+                    tool: 'golangci-lint v2', check: 'golangci-lint run ./...', fix: 'golangci-lint run --fix ./...',
+                    rules: [
+                        '設定は `.golangci.yml`（`version: "2"`）に書く（MUST）',
+                        'エラーは必ず処理する。握りつぶす場合は `_ =` とし、理由をコメントで残す（MUST）',
+                        'エラーをラップするときは `fmt.Errorf("...: %w", err)` を使い、比較は `errors.Is` / `errors.As` で行う（MUST）',
+                        '`//nolint` はリンター名と理由を必ず書く（`//nolint:errcheck // 理由`）（MUST）'
+                    ],
+                    configs: [{
+                        file: '.golangci.yml', lang: 'yaml', code:
+                            `version: "2"
+
+linters:
+  default: standard
+  enable:
+    - bodyclose
+    - errorlint
+    - gocritic
+    - misspell
+    - nolintlint
+    - revive
+    - unconvert
+  settings:
+    nolintlint:
+      require-explanation: true
+      require-specific: true
+
+formatters:
+  enable:
+    - gofumpt
+    - goimports`
+                    }]
+                }),
+                fmt: o => ({
+                    tool: 'gofumpt + goimports（`golangci-lint fmt`）', check: 'golangci-lint fmt --diff', fix: 'golangci-lint fmt',
+                    rules: [
+                        'フォーマットは `.golangci.yml` の `formatters`（gofumpt・goimports）に従う（MUST）',
+                        'import は標準ライブラリ・外部・自モジュールの順にグループ分けする（goimports に任せる）（SHOULD）',
+                        'エディターの保存時フォーマットも gofumpt を使う（gopls の `"gofumpt": true`）（SHOULD）'
+                    ],
+                    configs: []
+                }),
+                type: o => ({
+                    tool: 'go build / go vet', check: 'go build ./... && go vet ./...', fix: '—（手で直す）',
+                    rules: [
+                        '`go build ./...` と `go vet ./...` が警告なしで通る（MUST）',
+                        '`interface{}` ではなく `any` と書き、型パラメータやインターフェイスで型を保つ（SHOULD）',
+                        'インターフェイスは使う側のパッケージで小さく定義する（SHOULD）'
+                    ],
+                    configs: []
+                }),
+                test: o => ({
+                    tool: 'go test（標準）', check: 'go test -race -shuffle=on ./...', fix: '—',
+                    rules: [
+                        'テストは対象と同じパッケージに `*_test.go` として置き、テーブル駆動で書く（SHOULD）',
+                        '`-race` を付けて実行し、データ競合がない状態を保つ（MUST）',
+                        '新機能には必ずテストを追加し、バグ修正では先に再現テストを書いてから直す（MUST）',
+                        '外部 I/O はインターフェイス越しに差し替え、HTTP は `httptest` を使う。ユニットテストは外部環境なしで通る（MUST）',
+                        '並列にできるテストは `t.Parallel()` を付ける。後片付けは `t.Cleanup` で行う（SHOULD）',
+                        ...covRule(o.cov, '計測は `go test -coverprofile=cover.out ./...` と `go tool cover -func=cover.out`')
+                    ],
+                    configs: []
+                }),
+                e2e: o => o.e2eKind === 'web' ? {
+                    tool: 'Playwright（Node）', check: 'pnpm --dir e2e exec playwright test', fix: '—',
+                    rules: [pwNodeNote, ...pwRules],
+                    configs: [pwConfig('go run ./cmd/server', 'http://localhost:8080', false)]
+                } : {
+                    tool: o.e2eKind === 'api' ? 'go test（`e2e` ビルドタグ + net/http）' : 'go test（`e2e` ビルドタグ + os/exec）',
+                    check: 'go test -tags=e2e ./e2e/...', fix: '—',
+                    rules: o.e2eKind === 'api' ? [
+                        'E2E は `e2e/` に置き、先頭に `//go:build e2e` を付けて通常の `go test` から外す（MUST）',
+                        '`TestMain` でサーバーを空いているポートで起動し、実際の HTTP リクエストで検証する（MUST）',
+                        'ステータスコード・ヘッダー・レスポンスボディの形を検証する（MUST）',
+                        'テストデータは各テストで作成し、`t.Cleanup` で片付ける（MUST）'
+                    ] : [
+                        'E2E は `e2e/` に置き、先頭に `//go:build e2e` を付けて通常の `go test` から外す（MUST）',
+                        '`TestMain` で `go build` したバイナリを `os/exec` で実行し、終了コード・標準出力・標準エラーを検証する（MUST）',
+                        '期待する出力は `testdata/*.golden` に置き、`-update` フラグで更新できるようにする（SHOULD）',
+                        'ファイルを扱うコマンドは `t.TempDir()` の中で実行する（MUST）'
+                    ],
+                    configs: []
+                }
+            },
+
+            python: {
+                label: 'Python', short: 'Python', sub: 'uv / Ruff / mypy / pytest',
+                setup: [
+                    'Python のバージョン・依存・仮想環境は uv で管理し、`uv.lock` をコミットする（MUST）',
+                    '開発用ツールは `uv add --dev` で追加し、`uv run <コマンド>` で実行する（MUST）',
+                    'ツールの設定は `pyproject.toml` にまとめる（SHOULD）'
+                ],
+                lint: o => ({
+                    tool: 'Ruff（linter）', check: 'uv run ruff check .', fix: 'uv run ruff check --fix .',
+                    rules: [
+                        'Lint は Ruff に統一する（flake8・isort・pyupgrade などは併用しない）（MUST）',
+                        '`# noqa` はルールコードを指定し（`# noqa: E501`）、理由をコメントで残す（MUST）',
+                        '`print` でのデバッグ出力を残さず、`logging` を使う（SHOULD）'
+                    ],
+                    configs: [{
+                        file: 'pyproject.toml（Ruff）', lang: 'toml', code:
+                            `[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "B", "UP", "SIM", "RUF"]`
+                    }]
+                }),
+                fmt: o => ({
+                    tool: 'Ruff（formatter）', check: 'uv run ruff format --check .', fix: 'uv run ruff format .',
+                    rules: [
+                        'フォーマットは `ruff format` に統一し、Black などは併用しない（MUST）',
+                        'import の並び替えは Ruff の `I` ルール（`ruff check --fix`）で行う（SHOULD）',
+                        'エディターの保存時フォーマットも Ruff を使う（SHOULD）'
+                    ],
+                    configs: []
+                }),
+                type: o => ({
+                    tool: 'mypy（strict）', check: 'uv run mypy .', fix: '—（手で直す）',
+                    rules: [
+                        '公開する関数・メソッドの引数と戻り値には型ヒントを書く（MUST）',
+                        'mypy を `strict = true` で通す（MUST）',
+                        '`Any` と `# type: ignore` は避け、使う場合はエラーコードを指定して理由を残す（`# type: ignore[attr-defined]`）（MUST）',
+                        '外部から来るデータは pydantic や dataclass で検証してから扱う（SHOULD）'
+                    ],
+                    configs: [{ file: 'pyproject.toml（mypy）', lang: 'toml', code: '[tool.mypy]\nstrict = true' }]
+                }),
+                test: o => ({
+                    tool: 'pytest', check: o.cov > 0 ? 'uv run pytest --cov' : 'uv run pytest', fix: '—',
+                    rules: [
+                        'テストは `tests/` に `test_*.py` として置く（MUST）',
+                        '新機能には必ずテストを追加し、バグ修正では先に再現テストを書いてから直す（MUST）',
+                        '前準備は fixture にまとめ、似たケースは `@pytest.mark.parametrize` で書く（SHOULD）',
+                        '外部 I/O はモック（`monkeypatch` など）し、ユニットテストは外部環境なしで通る（MUST）',
+                        '`--strict-markers` を有効にし、未登録のマーカーを使わない（MUST）',
+                        ...covRule(o.cov, '計測は pytest-cov')
+                    ],
+                    configs: [{
+                        file: 'pyproject.toml（pytest）', lang: 'toml', code:
+                            `[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers -m 'not e2e'"
+markers = ["e2e: E2E テスト（uv run pytest -m e2e で実行）"]${o.cov > 0 ? `
+
+[tool.coverage.report]
+fail_under = ${o.cov}
+show_missing = true` : ''}`
+                    }]
+                }),
+                e2e: o => ({
+                    tool: o.e2eKind === 'web' ? 'pytest-playwright' : o.e2eKind === 'api' ? 'pytest + httpx' : 'pytest + subprocess',
+                    check: 'uv run pytest -m e2e tests/e2e', fix: '—',
+                    rules: [
+                        'E2E は `tests/e2e/` に置き、`@pytest.mark.e2e` を付けて通常のテストから外す（MUST）',
+                        ...(o.e2eKind === 'web' ? [
+                            'ブラウザは `uv run playwright install --with-deps chromium` で入れる（SHOULD）',
+                            'ロケーターは `get_by_role` / `get_by_label` / `get_by_test_id` を優先し、CSS セレクタや XPath に頼らない（SHOULD）',
+                            '固定の `wait_for_timeout` は使わず、`expect(locator).to_be_visible()` のような自動待機のアサーションを使う（MUST）'
+                        ] : o.e2eKind === 'api' ? [
+                            'サーバーは session スコープの fixture で起動し、httpx で実際の HTTP リクエストを送る（MUST）',
+                            'ステータスコードとレスポンスの形を検証し、主要な異常系も確認する（MUST）'
+                        ] : [
+                            'インストールしたコマンドを `subprocess.run` で実行し、終了コード・標準出力・標準エラーを検証する（MUST）',
+                            'ファイルを扱うコマンドは `tmp_path` の中で実行する（MUST）'
+                        ]),
+                        '各テストは独立させ、テストデータは各テストで作成して片付ける（MUST）'
+                    ],
+                    configs: []
+                })
+            },
+
+            rust: {
+                label: 'Rust', short: 'Rust', sub: 'Clippy / rustfmt / nextest',
+                setup: [
+                    'ツールチェーンは `rust-toolchain.toml` で固定し、`Cargo.lock` をコミットする（MUST）',
+                    'ワークスペースの場合、コマンドは `--workspace` を付けて全クレートに対して実行する（MUST）'
+                ],
+                lint: o => ({
+                    tool: 'Clippy', check: 'cargo clippy --all-targets --all-features -- -D warnings', fix: 'cargo clippy --fix --all-targets --all-features',
+                    rules: [
+                        'Clippy の警告を 0 件にする（`-D warnings`）（MUST）',
+                        'リントの設定は `Cargo.toml` の `[lints]` に書く（SHOULD）',
+                        'ライブラリ・本番コードでは `unwrap()` / `expect()` を避け、`Result` で返す（テストは可）（MUST）',
+                        'リントを抑える場合は `#[allow]` ではなく `#[expect(..., reason = "...")]` を使い、理由を残す（MUST）',
+                        '`unsafe` は原則禁止。必要な場合は `// SAFETY:` コメントで安全である理由を書く（MUST）'
+                    ],
+                    configs: [{
+                        file: 'Cargo.toml（lints）', lang: 'toml', code:
+                            `[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+dbg_macro = "warn"
+todo = "warn"
+unwrap_used = "warn"`
+                    }]
+                }),
+                fmt: o => ({
+                    tool: 'rustfmt', check: 'cargo fmt --all -- --check', fix: 'cargo fmt --all',
+                    rules: [
+                        'フォーマットは rustfmt の出力に従う（MUST）',
+                        '設定は原則デフォルト。`rustfmt.toml` を置く場合は stable のオプションだけを使う（SHOULD）'
+                    ],
+                    configs: []
+                }),
+                type: o => ({
+                    tool: 'cargo check', check: 'cargo check --all-targets --all-features', fix: '—（手で直す）',
+                    rules: [
+                        'すべてのターゲット・フィーチャーでコンパイルが通る（MUST）',
+                        'エラー型はライブラリでは `thiserror`、アプリケーションでは `anyhow` などで定義・集約する（SHOULD）',
+                        '公開 API には doc コメント（`///`）を書く（SHOULD）'
+                    ],
+                    configs: []
+                }),
+                test: o => ({
+                    tool: 'cargo-nextest + doctest', check: 'cargo nextest run --all-features && cargo test --doc', fix: '—',
+                    rules: [
+                        'ユニットテストは同じファイルの `#[cfg(test)] mod tests` に、結合テストは `tests/` に置く（SHOULD）',
+                        '新機能には必ずテストを追加し、バグ修正では先に再現テストを書いてから直す（MUST）',
+                        'nextest は doctest を実行しないため、`cargo test --doc` も併せて実行する（MUST）',
+                        '外部 I/O はトレイト越しに差し替え、ユニットテストは外部環境なしで通る（MUST）',
+                        ...covRule(o.cov, '計測は `cargo llvm-cov nextest --fail-under-lines ' + o.cov + '`')
+                    ],
+                    configs: []
+                }),
+                e2e: o => o.e2eKind === 'web' ? {
+                    tool: 'Playwright（Node）', check: 'pnpm --dir e2e exec playwright test', fix: '—',
+                    rules: [pwNodeNote, ...pwRules],
+                    configs: [pwConfig('cargo run --release', 'http://localhost:8080', false)]
+                } : {
+                    tool: o.e2eKind === 'api' ? '結合テスト（`tests/e2e/` + reqwest）' : '結合テスト（`tests/e2e/` + assert_cmd）',
+                    check: 'cargo test --test e2e', fix: '—',
+                    rules: o.e2eKind === 'api' ? [
+                        'E2E は `tests/e2e/main.rs` をエントリにした結合テストとして置く（MUST）',
+                        'サーバーはポート 0 で起動して実際のポートを受け取り、reqwest で実際の HTTP リクエストを送る（MUST）',
+                        'ステータスコードとレスポンスの形を検証し、主要な異常系も確認する（MUST）'
+                    ] : [
+                        'E2E は `tests/e2e/main.rs` をエントリにした結合テストとして置く（MUST）',
+                        '`assert_cmd` でビルド済みバイナリを実行し、終了コード・標準出力・標準エラーを検証する（MUST）',
+                        '出力が長いコマンドは `insta` のスナップショットで比べる（SHOULD）',
+                        'ファイルを扱うコマンドは `tempfile` の一時ディレクトリで実行する（MUST）'
+                    ],
+                    configs: []
+                }
+            }
+        };
+
+        /* ---------- UI の構築 ---------- */
+        const defaults = { langs: ['ts_pnpm'], items: ITEMS.map(i => i.id), e2eKind: 'web', cov: 80, config: true, common: true, prompt: true };
+        let state = Object.assign({}, defaults);
+        try { const s = JSON.parse(lsGet(KEY, 'null')); if (s && typeof s === 'object') state = Object.assign(state, s); } catch (e) { }
+
+        const langGrid = $('#langGrid');
+        for (const [id, l] of Object.entries(LANGS)) {
+            const lab = document.createElement('label');
+            lab.className = 'lang';
+            lab.innerHTML = '<input type="checkbox" name="lang"><b></b><span></span>';
+            lab.querySelector('input').value = id;
+            lab.querySelector('input').checked = state.langs.includes(id);
+            lab.querySelector('b').textContent = l.short;
+            lab.querySelector('span').textContent = l.sub;
+            langGrid.appendChild(lab);
+        }
+        const itemList = $('#itemList');
+        for (const it of ITEMS) {
+            const lab = document.createElement('label');
+            lab.className = 'chk';
+            lab.innerHTML = '<input type="checkbox" name="item"><div><span></span><small></small></div>';
+            lab.querySelector('input').value = it.id;
+            lab.querySelector('input').checked = state.items.includes(it.id);
+            lab.querySelector('span').textContent = it.label;
+            lab.querySelector('small').textContent = it.sub;
+            itemList.appendChild(lab);
+        }
+        $('#e2eKind').value = ['web', 'api', 'cli'].includes(state.e2eKind) ? state.e2eKind : 'web';
+        $('#coverage').value = state.cov;
+        $('#optConfig').checked = !!state.config;
+        $('#optCommon').checked = !!state.common;
+        $('#optPrompt').checked = !!state.prompt;
+
+        function readState() {
+            const cov = Math.max(0, Math.min(100, Math.round(Number($('#coverage').value) || 0)));
+            return {
+                langs: $$('input[name="lang"]:checked').map(e => e.value),
+                items: $$('input[name="item"]:checked').map(e => e.value),
+                e2eKind: $('#e2eKind').value,
+                cov,
+                config: $('#optConfig').checked,
+                common: $('#optCommon').checked,
+                prompt: $('#optPrompt').checked
+            };
+        }
+
+        /* ---------- Markdown の生成 ---------- */
+        const fence = c => '```' + c.lang + '\n' + c.code + '\n```';
+        const cell = s => s.split(' && ').map(x => x === '—' || x.startsWith('—') ? x : '`' + x + '`').join(' → ');
+
+        function buildLang(id, o) {
+            const L = LANGS[id];
+            const on = Object.fromEntries(ITEMS.map(i => [i.id, o.items.includes(i.id)]));
+            const secs = ITEMS.filter(i => on[i.id]).map(i => ({ id: i.id, ...L[i.id](o) }));
+            const md = [];
+            md.push('## 品質ゲート: ' + L.label, '');
+            md.push('このプロジェクトの ' + L.label + ' のコードは、以下の確認コマンドがすべて成功しなければならない（MUST）。', '');
+            md.push('### コマンド一覧', '');
+            md.push('| 項目 | ツール | 確認（CI で実行） | 自動修正 |', '| --- | --- | --- | --- |');
+            for (const s of secs) md.push('| ' + ITEM_TITLE[s.id] + ' | ' + s.tool.replace(/\|/g, '\\|') + ' | ' + cell(s.check) + ' | ' + cell(s.fix) + ' |');
+            md.push('');
+            if (L.setup && L.setup.length) {
+                md.push('### 前提', '');
+                for (const r of L.setup) md.push('- ' + r);
+                md.push('');
+                if (o.config && L.extraConfig) {
+                    const c = L.extraConfig(on, o);
+                    if (c) md.push('設定例（`' + c.file + '`）:', '', fence(c), '');
+                }
+            }
+            for (const s of secs) {
+                md.push('### ' + ITEM_TITLE[s.id] + '（' + s.tool + '）', '');
+                for (const r of s.rules) md.push('- ' + r);
+                md.push('');
+                if (o.config) for (const c of s.configs) md.push('設定例（`' + c.file + '`）:', '', fence(c), '');
+            }
+            return md.join('\n');
+        }
+
+        function buildCommon(o) {
+            const r = [
+                '各言語の「確認」コマンドを CI で実行し、すべて成功しない変更はマージしない（MUST）',
+                'プッシュ前にローカルでも同じコマンドを実行する（SHOULD）',
+                'Lint・型エラー・失敗したテストを、ルールの無効化・テストの削除や skip で通さない。やむを得ない場合は理由と対応予定を PR に書く（MUST）',
+                'フォーマッター・自動修正による差分は、ロジックの変更と別のコミットにする（SHOULD）',
+                'ツールとそのバージョンはロックファイル・設定ファイルで固定し、更新は専用の PR で行う（SHOULD）',
+                'AI エージェントがタスクを完了とするのは、変更範囲の確認コマンドをすべて実行して成功したときに限る（MUST）'
+            ];
+            if (o.items.includes('e2e')) r.splice(2, 0, 'E2E は CI の別ジョブにしてよいが、main へのマージ前には必ず成功させる（MUST）');
+            return ['## 品質ゲート: 共通', '', ...r.map(x => '- ' + x), ''].join('\n');
+        }
+
+        function build(o) {
+            if (!o.langs.length || !o.items.length) return '';
+            const parts = [];
+            if (o.prompt) parts.push('以下の「品質ゲート」を constitution の原則として追加してください。MUST は必須、SHOULD は推奨として扱い、plan / tasks では各タスクの完了条件に該当する確認コマンドの実行を含めてください。\n');
+            for (const id of Object.keys(LANGS)) if (o.langs.includes(id)) parts.push(buildLang(id, o));
+            if (o.common) parts.push(buildCommon(o));
+            return parts.join('\n').replace(/\n{3,}/g, '\n\n').trim() + '\n';
+        }
+
+        const out = $('#out');
+        function update() {
+            state = readState();
+            lsSet(KEY, JSON.stringify(state));
+            const md = build(state);
+            out.textContent = md;
+            out.hidden = !md;
+            $('#outEmpty').hidden = !!md;
+            $('#btnCopy').disabled = $('#btnDownload').disabled = !md;
+            $('#outStat').textContent = md ? md.split('\n').length + ' 行 / ' + md.length.toLocaleString() + ' 文字' : '';
+            renderSkills();
+        }
+        const updateLater = debounce(update, 120);
+        document.addEventListener('change', e => { if (e.target.closest('main')) update(); });
+        $('#coverage').addEventListener('input', updateLater);
+
+        $('#btnCopy').addEventListener('click', () => copyText(out.textContent));
+        $('#btnDownload').addEventListener('click', () => {
+            const blob = new Blob([out.textContent], { type: 'text/markdown;charset=utf-8' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = 'quality-gates.md';
+            document.body.appendChild(a); a.click(); a.remove();
+            setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+            toast('ダウンロードしました');
+        });
+        /* ---------- 言語に関係ないスキル（SKILL.md） ---------- */
+        const JSZIP = '../vendor/jszip/3.10.2/jszip.min.js';
+        const front = (name, desc) => ['---', 'name: ' + name, 'description: ' + desc, '---', ''].join('\n');
+
+        const SKILL_TEST = () => [
+            front('test-design', 'テストケースを設計・追加するときに使う。C1（分岐網羅）と C2（条件網羅）を両方満たすようにケースを洗い出し、テストを書いて網羅できたかを確認する。「テストを書いて」「テストケースを考えて」「網羅できているか確認して」と言われたとき、または機能追加・バグ修正でテストを書くときに使う。'),
+            '# test-design',
+            '',
+            'テストは **C1（分岐網羅）+ C2（条件網羅）** を両方満たすように設計する。',
+            '',
+            '## 用語',
+            '',
+            '- C0（命令網羅）: すべての文を 1 回以上実行する（参考。C1 を満たせば満たされる）',
+            '- C1（分岐網羅）: すべての分岐を、真・偽それぞれ 1 回以上通す。if / else、switch の各 case と default、三項演算子、ループに「入る / 入らない」、早期 return、例外の catch を分岐として数える',
+            '- C2（条件網羅）: 分岐の中の個々の条件（`a && b` の `a` と `b`）を、それぞれ真・偽 1 回以上とる',
+            '- C1+C2: 両方を満たす。C2 だけでは分岐全体の真偽が揃わないことがある（例: `a || b` で (a, b) = (真, 偽), (偽, 真) は C2 を満たすが、分岐は真しか通らない）ので、必ず両方を確認する',
+            '',
+            '## 手順',
+            '',
+            '1. 対象の関数・メソッドを読み、分岐と条件を一覧にする。短絡評価（`&&` `||` `??`）、オプショナルチェーン（`?.`）、デフォルト引数、guard 節も分岐として数える',
+            '2. 次の表を作る',
+            '',
+            '   | # | 分岐（ファイル:行） | 条件 | 真になる入力 | 偽になる入力 |',
+            '   | --- | --- | --- | --- | --- |',
+            '',
+            '3. 表の各セルを満たす入力を決め、なるべく少ないテストケースで C1 と C2 を両方満たす組み合わせを選ぶ',
+            '4. 境界値（0・1・最大値・最大値 + 1・空文字・空配列・null / undefined / None）と異常系（例外・エラーの戻り値）のケースを加える',
+            '5. テストを書く。1 テスト 1 観点にし、テスト名に「条件」と「期待する結果」を書く（例: `数量が0のときエラーを返す`）。似たケースはテーブル駆動（`test.each` / `pytest.mark.parametrize` / テーブルテストなど）にまとめる',
+            '6. カバレッジツールで分岐カバレッジ（branch）を計測し、C1 の未達がないかを確認する。C2 はツールで測れないことが多いので、手順 2 の表で確認する',
+            '7. 到達できない分岐（防御的なコードなど）は、理由をコメントか報告に残す',
+            '',
+            '## 報告',
+            '',
+            'テストを書いたら、次をユーザーに報告する。',
+            '',
+            '- 手順 2 の表（各セルを満たしたテスト名を添える）',
+            '- 分岐カバレッジの数値と、未達の分岐・その理由',
+            '',
+            '## やらないこと',
+            '',
+            '- private な関数・変数など、実装の内部に依存したテストを書かない。公開された振る舞いで検証する',
+            '- カバレッジの数値を上げるためだけの、アサーションのないテストを書かない',
+            '- 失敗するテストを skip・削除して通さない',
+            ''
+        ].join('\n');
+
+        const SKILL_COMMIT = () => [
+            front('commit', '変更をコミットするときに使う。差分を確認し、feat / fix / refactor / test / chore のいずれかの type を付けた Conventional Commits 形式のメッセージでコミットする。「コミットして」「コミットメッセージを考えて」と言われたときに使う。'),
+            '# commit',
+            '',
+            '## 形式',
+            '',
+            '```text',
+            '<type>(<scope>): <要約>',
+            '',
+            '<本文（任意）: なぜ変えたか>',
+            '',
+            '<フッター（任意）: BREAKING CHANGE: … / Refs: #123>',
+            '```',
+            '',
+            '## type（この 5 つだけを使う）',
+            '',
+            '| type | 使うとき |',
+            '| --- | --- |',
+            '| `feat` | 新しい機能の追加。ユーザーから見える振る舞いの追加 |',
+            '| `fix` | バグの修正 |',
+            '| `refactor` | 振る舞いを変えないコードの改善（リネーム・分割・整理・性能改善） |',
+            '| `test` | テストの追加・修正だけの変更 |',
+            '| `chore` | 上記以外（ビルド・CI・依存の更新・設定・ドキュメント・フォーマット） |',
+            '',
+            '迷ったとき:',
+            '',
+            '- バグ修正とそのテスト → `fix`（テストは同じコミットに含める）',
+            '- 機能追加とそのテスト → `feat`',
+            '- フォーマッターや自動修正だけの差分 → `chore`',
+            '- `docs` / `style` / `ci` / `perf` / `build` に当たる変更 → `chore`（性能改善で振る舞いが変わらないものは `refactor`）',
+            '',
+            '## 手順',
+            '',
+            '1. `git status` と `git diff --staged`（何もステージされていなければ `git diff`）で差分を確認する',
+            '2. 複数の type が混ざっていたら、type ごとにコミットを分ける（`git add -p`）。1 コミット 1 目的',
+            '3. scope は変更した機能・モジュール名を短く書く（任意。決まらなければ省略）',
+            '4. 要約は 50 文字程度で、何をしたかを書く。末尾に句点を付けない',
+            '5. 本文には「なぜ変えたか」を書く。「何を変えたか」は差分で分かるので繰り返さない',
+            '6. 互換性を壊す変更は `feat!:` のように `!` を付け、フッターに `BREAKING CHANGE:` で内容を書く',
+            '7. コミットの前に、プロジェクトの Lint・テストが通ることを確認する',
+            '8. メッセージをユーザーに見せてからコミットする（「そのままコミットして」と言われた場合は確認を省く）',
+            '',
+            '## 例',
+            '',
+            '```text',
+            'feat(auth): パスワードリセットのメール送信を追加',
+            'fix(cart): 数量が0のとき合計金額がNaNになる問題を修正',
+            'refactor(api): レスポンスの変換処理をサービス層に移動',
+            'test(order): 送料計算の境界値テストを追加',
+            'chore(deps): vitest を更新',
+            '```',
+            '',
+            '## やらないこと',
+            '',
+            '- 上の 5 つ以外の type を使わない',
+            '- 「修正」「update」だけのような、中身の分からない要約にしない',
+            '- 関係のない変更を同じコミットに混ぜない',
+            '- `--no-verify` でフックを飛ばさない',
+            ''
+        ].join('\n');
+
+        const REVIEW_LABELS = [
+            ['must', '必ず修正して欲しいと考えている', 'このPRで修正必須。直るまで Approve しない'],
+            ['want', '修正して欲しいと考えている', 'このPRで修正してほしい。理由があれば見送り可'],
+            ['imo', '自分の意見としては修正した方が良いと感じている（他の人も多分そうかも）', '任意。対応するかは作成者が決める'],
+            ['nits', '些細な問題。重箱の隅をつつくレベルだが修正した方が良いかなーと感じてる', '任意'],
+            ['info', 'ただのアドバイスや共有事項。このプルリクエストで修正して欲しいとは思ってないがこれから気をつけるともっと良くなると感じている', '対応不要'],
+            ['ask', '単純に質問。修正して欲しいとは思ってない。意見交換', '返答が必要（修正は不要）']
+        ];
+        const SKILL_REVIEW = () => [
+            front('review', 'コードレビュー（PR・差分・ファイル）をするときに使う。指摘ごとに must / want / imo / nits / info / ask のラベルを付け、重要度と期待する対応が伝わるようにコメントする。「レビューして」「PR を見て」と言われたときに使う。'),
+            '# review',
+            '',
+            '## ラベル',
+            '',
+            '指摘には必ず次のラベルを 1 つだけ付ける。',
+            '',
+            '| ラベル | 意味 | 期待する対応 |',
+            '| --- | --- | --- |',
+            ...REVIEW_LABELS.map(([l, m, a]) => '| `' + l + '` | ' + m + ' | ' + a + ' |'),
+            '',
+            '## 判断の目安',
+            '',
+            '- `must`: バグ・データ破損・セキュリティの問題・仕様との不一致・必要なテストの欠落・プロジェクトの規約（Lint・型・テスト）違反',
+            '- `want`: 保守性を大きく下げる設計や命名、エラーハンドリングの不足、性能上の問題',
+            '- `imo`: 好みの要素はあるが、読みやすさや一貫性が上がる提案',
+            '- `nits`: typo、コメントの表現、細かい並び順など',
+            '- `info`: 関連する知識・ライブラリ・今後の注意点の共有。良い点を伝えるときにも使ってよい',
+            '- `ask`: 意図が読み取れない箇所への質問。確信が持てないときは、指摘の前にまず質問する',
+            '',
+            '## 手順',
+            '',
+            '1. PR の目的（説明・関連 issue・spec）を確認し、何を満たすべき変更かを把握する',
+            '2. 差分全体を見て構成を掴んでから、ファイルごとに詳しく見る',
+            '3. 次の観点で確認する: 正しさ（境界値・異常系・並行性）/ セキュリティ（入力検証・認可・秘密情報）/ テスト（C1+C2 を満たしているか）/ 設計・命名 / 性能 / 規約',
+            '4. 指摘ごとに、下の形式でコメントを書く',
+            '',
+            '## コメントの形式',
+            '',
+            '```text',
+            '[must] src/cart.ts:42',
+            '数量が 0 のとき total / quantity がゼロ除算になります。',
+            '提案: quantity が 0 のときは早期 return してください。',
+            '```',
+            '',
+            '- 先頭に `[ラベル]` と場所（ファイル:行）を書く',
+            '- 問題・理由・提案（可能ならコード）を書く',
+            '- 人ではなくコードについて書く',
+            '- 推測で `must` を付けない。確信がなければ `ask` にする',
+            '',
+            '## まとめ',
+            '',
+            '最後に次を出す。',
+            '',
+            '- 判定: `must` が 0 件なら「Approve 可」、1 件以上なら「Request changes」',
+            '- ラベルごとの件数（must ◯ / want ◯ / imo ◯ / nits ◯ / info ◯ / ask ◯）',
+            '- `must` と `want` の一覧（重要な順）',
+            ''
+        ].join('\n');
+
+        const SKILL_GATES = () => {
+            const o = Object.assign({}, state, { prompt: false });
+            const body = build(o);
+            if (!body) return '';
+            const names = o.langs.map(id => LANGS[id].short).join(' / ');
+            return [
+                front('quality-gates', 'コードを変更したあと、作業を完了とする前に必ず使う。変更した言語（' + names + '）の Lint・フォーマッター・型チェック・テスト・E2E の確認コマンドを実行し、すべて成功するまで直す。'),
+                '# quality-gates',
+                '',
+                '変更を完了とする前に、変更した言語の「確認」コマンドをすべて実行し、成功するまで直す。失敗をルールの無効化やテストの skip・削除で回避しない。最後に、実行したコマンドと結果をユーザーに報告する。',
+                '',
+                body
+            ].join('\n');
+        };
+
+        const SKILLS = [
+            { id: 'test-design', title: '🧪 テスト（C1+C2）', md: SKILL_TEST },
+            { id: 'commit', title: '📝 コミット（feat / fix / refactor / test / chore）', md: SKILL_COMMIT },
+            { id: 'review', title: '👀 レビュー（must / want / imo / nits / info / ask）', md: SKILL_REVIEW },
+            { id: 'quality-gates', title: '✅ 品質ゲート（①〜③ の選択から）', md: SKILL_GATES }
+        ];
+        const skillPath = id => '.claude/skills/' + id + '/SKILL.md';
+        const ZIP_KEY = KEY + ':zip';
+        let zipSel = SKILLS.map(s => s.id);
+        try { const z = JSON.parse(lsGet(ZIP_KEY, 'null')); if (Array.isArray(z)) zipSel = z; } catch (e) { }
+
+        function downloadBlob(blob, name) {
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = name;
+            document.body.appendChild(a); a.click(); a.remove();
+            setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+        }
+
+        const skillGrid = $('#skillGrid');
+        const zipPick = $('#zipPick');
+        for (const s of SKILLS) {
+            const card = document.createElement('section');
+            card.className = 'card skill-card';
+            card.id = 'skill-' + s.id;
+            card.innerHTML = '<h3></h3><div class="path"></div><pre></pre><p class="hint err" hidden>①〜③ で言語と項目を 1 つ以上選んでください。</p><div class="actions"><button type="button" class="primary" data-act="copy">📋 コピー</button><button type="button" data-act="dl">⬇ SKILL.md</button></div>';
+            card.querySelector('h3').textContent = s.title;
+            card.querySelector('.path').textContent = skillPath(s.id);
+            card.querySelector('[data-act="copy"]').addEventListener('click', () => copyText(s.md()));
+            card.querySelector('[data-act="dl"]').addEventListener('click', () => {
+                downloadBlob(new Blob([s.md()], { type: 'text/markdown;charset=utf-8' }), 'SKILL.md');
+                toast(skillPath(s.id) + ' として置いてください');
+            });
+            skillGrid.appendChild(card);
+
+            const lab = document.createElement('label');
+            lab.className = 'chk';
+            lab.innerHTML = '<input type="checkbox" name="zip"><span></span>';
+            lab.querySelector('input').value = s.id;
+            lab.querySelector('input').checked = zipSel.includes(s.id);
+            lab.querySelector('span').textContent = s.id;
+            zipPick.appendChild(lab);
+        }
+        zipPick.addEventListener('change', () => {
+            zipSel = $$('input[name="zip"]:checked').map(e => e.value);
+            lsSet(ZIP_KEY, JSON.stringify(zipSel));
+            $('#btnZip').disabled = !zipSel.length;
+        });
+        $('#btnZip').disabled = !zipSel.length;
+
+        function renderSkills() {
+            for (const s of SKILLS) {
+                const card = $('#skill-' + s.id);
+                const md = s.md();
+                card.querySelector('pre').textContent = md;
+                card.querySelector('pre').hidden = !md;
+                card.querySelector('.err').hidden = !!md;
+                card.querySelectorAll('button').forEach(b => { b.disabled = !md; });
+            }
+        }
+
+        $('#btnZip').addEventListener('click', async () => {
+            const err = $('#zipErr');
+            err.hidden = true;
+            try {
+                await loadScript(JSZIP);
+            } catch (e) {
+                err.textContent = 'ZIP ライブラリの読み込みに失敗しました。ページを再読み込みしてください。';
+                err.hidden = false;
+                return;
+            }
+            const zip = new window.JSZip();
+            let n = 0;
+            for (const s of SKILLS) {
+                if (!zipSel.includes(s.id)) continue;
+                const md = s.md();
+                if (!md) continue;
+                zip.file(skillPath(s.id), md);
+                n++;
+            }
+            if (!n) { err.textContent = '含めるスキルがありません。'; err.hidden = false; return; }
+            const blob = await zip.generateAsync({ type: 'blob' });
+            downloadBlob(blob, 'claude-skills.zip');
+            toast(n + ' 件のスキルを ZIP にしました');
+        });
+
+        update();
+
+        initCommon({
+            steps: () => [
+                { popover: { title: 'Speckit Rules', description: '言語を選ぶと、Lint・フォーマッター・型チェック・テスト・E2E の規約を Markdown でまとめて出力します。speckit の constitution にそのまま貼り付けられます。下には、テスト・コミット・レビューの Claude Code 用スキルもあります。' } },
+                { element: '#langCard', popover: { title: '① 言語', description: 'TS（pnpm）/ TS（Vite+）/ Go / Python / Rust から選びます。複数選ぶと言語ごとの節を続けて出力します。', side: 'right', align: 'start' } },
+                { element: '#itemsCard', popover: { title: '② 含める項目', description: '出力に含める項目を選びます。外した項目はコマンド一覧からも消えます。', side: 'right', align: 'start' } },
+                { element: '#optCard', popover: { title: '③ オプション', description: 'E2E の対象（Web UI / API / CLI）、カバレッジの下限、設定ファイル例や speckit への指示文を含めるかを選べます。設定は自動で保存されます。', side: 'right', align: 'start' } },
+                { element: '#outputCard', popover: { title: '④ 出力', description: '「まとめてコピー」で全文をコピーし、/speckit.constitution の後ろに貼り付けます。.md でも保存できます。ツールのバージョンや細かいルールは、プロジェクトに合わせて調整してください。', side: 'left', align: 'start' } },
+                { element: '#skillsHead', popover: { title: '⑤ 言語に関係ないスキル', description: 'テスト（C1+C2）・コミット・レビューの SKILL.md を、それぞれ下の枠からコピーできます。「まとめて ZIP」で .claude/skills/<スキル名>/SKILL.md の構成のまま一括ダウンロードできます。品質ゲートのスキルは ①〜③ の選択から作ります。', side: 'top', align: 'start' } },
+                { element: '#btnTheme', popover: { title: 'ライト / ダーク', description: '「自動」「ライト」「ダーク」を順に切り替えます。', side: 'bottom', align: 'end' } },
+                { element: '#btnHelp', popover: { title: 'ツアーをもう一度', description: 'このボタンでいつでも再表示できます。URLに ?onBoarding=1 を付けて開いても始まります。', side: 'bottom', align: 'end' } }
+            ]
+        });
+    </script>
+<style>@media print{#tool-backlink{display:none!important}}</style><footer id="tool-backlink" style="flex:none;max-width:1200px;margin:0 auto;padding:14px 16px calc(14px + env(safe-area-inset-bottom,0px));text-align:center"><a href="../index.html" style="display:inline-block;padding:6px 14px;border-radius:999px;background:rgba(127,127,127,.15);color:inherit;font:600 12px/1.4 ui-monospace,Menlo,monospace;letter-spacing:.08em;text-decoration:none;opacity:.85">&larr; 一覧に戻る</a></footer>
+</body>
+
+</html>

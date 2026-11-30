@@ -20,6 +20,7 @@
 | その他 | wrangler config | `docs/feat/wrangler_config.html` | フォーム入力から wrangler.jsonc / wrangler.toml を生成 |
 | その他 | vite plus check | `docs/feat/vite_plus_check.html` | チェックリストに答えて、Vite+ への移行が完全移行・部分的・非推奨のどれに向くかを判定 |
 | その他 | prompt guard | `docs/feat/prompt_guard.html` | AIに送る前のプロンプトから個人情報・社内情報・認証情報を検出して警告・マスク |
+| その他 | speckit rules | `docs/feat/speckit_rules.html` | 言語別の Lint・フォーマッター・テスト・E2E 規約と、テスト・コミット・レビューのスキル（SKILL.md）をまとめてコピー・ZIP出力 |
 
 ### crop
 
@@ -82,6 +83,19 @@ Cloudflare Workersの設定を入力し、`wrangler.jsonc` または `wrangler.t
 - 質問設定の JSON 書き出し。定義は `docs/feat/article_memo.questions.schema.json`（JSON Schema）に従う
 - 質問設定の JSON 読み込み（形式・frontmatter の項目・本文の質問と見出し）。本文の項目は `group: "本文"` と `heading` を持つ質問
 - AI 用プロンプトのコピー。この Schema を埋め込んだ、質問設定を AI に作らせるためのプロンプトを得られます
+
+### speckit rules
+
+`docs/feat/speckit_rules.html`
+
+speckit の constitution に貼る「品質ゲート」の規約と、Claude Code 用のスキルをまとめて作るツールです。
+
+- 言語: TS（pnpm）/ TS（Vite+）/ Go / Python / Rust（複数選択で言語ごとの節を続けて出力）
+- 項目: Lint・フォーマッター・型チェック・テスト・E2E（E2E の対象は Web UI / HTTP API / CLI から選択）
+- コマンド一覧の表（確認コマンド・自動修正コマンド）、MUST / SHOULD 付きのルール、設定ファイルの例
+- カバレッジの下限、共通ルール（CI・マージ条件）、speckit への指示文の有無を指定
+- 言語に関係ないスキルを別枠で出力: テスト（C1+C2）・コミット（feat / fix / refactor / test / chore）・レビュー（must / want / imo / nits / info / ask）、品質ゲート
+- スキルは個別にコピー・SKILL.md ダウンロード、または `.claude/skills/<スキル名>/SKILL.md` 構成の ZIP で一括ダウンロード
 
 ### prompt guard
 
