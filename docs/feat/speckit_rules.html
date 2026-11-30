@@ -430,7 +430,7 @@
         .lang-wrap {
             max-width: 1200px;
             margin: 0 auto;
-            padding: 12px 16px 0;
+            padding: 16px 16px 0;
         }
 
         .tabbar {
@@ -493,20 +493,20 @@
         <button id="btnHelp" type="button" title="使い方ツアー">？</button>
     </header>
 
+    <div class="lang-wrap">
+        <section class="card" id="langCard">
+            <h2>言語（下のどちらのタブでも共通・複数選択できます）</h2>
+            <div class="lang-grid" id="langGrid"></div>
+            <p class="hint">speckit 規約では言語ごとの規約を、汎用スキルでは品質ゲートのスキルとガードの依存ブロックを、選んだ言語に合わせて作ります。テスト・コミット・レビューのスキルだけを使うなら、言語は選ばなくてもかまいません。</p>
+        </section>
+
+    </div>
+
     <div class="tabs-wrap">
         <div class="tabbar" role="tablist" id="tabbar">
             <button type="button" class="tab" role="tab" id="tabBtnSpeckit" data-tab="speckit" aria-controls="tabSpeckit">📜 speckit 規約</button>
             <button type="button" class="tab" role="tab" id="tabBtnSkills" data-tab="skills" aria-controls="tabSkills">🧩 汎用スキル・ガード</button>
         </div>
-    </div>
-
-    <div class="lang-wrap">
-        <section class="card" id="langCard">
-            <h2>言語（両方のタブで共通・複数選択できます）</h2>
-            <div class="lang-grid" id="langGrid"></div>
-            <p class="hint">speckit 規約では言語ごとの規約を、汎用スキルでは品質ゲートのスキルとガードの依存ブロックを、選んだ言語に合わせて作ります。テスト・コミット・レビューのスキルだけを使うなら、言語は選ばなくてもかまいません。</p>
-        </section>
-
     </div>
 
     <main class="layout" id="tabSpeckit" role="tabpanel" aria-labelledby="tabBtnSpeckit">
@@ -1957,9 +1957,9 @@ unwrap_used = "warn"`
         showTab(tab);
 
         const TOUR_COMMON_HEAD = [
-            { popover: { title: 'Speckit Rules', description: '上のタブで「speckit 規約」と「汎用スキル・ガード」を切り替えます。speckit 規約は constitution に貼る言語別の品質ゲート、汎用スキル・ガードは Claude Code 用の SKILL.md と settings.json / guard.sh です。' } },
-            { element: '#tabbar', popover: { title: 'タブ', description: 'クリックか左右の矢印キーで切り替えます。URL の末尾（#speckit / #skills）でも開くタブを指定できます。', side: 'bottom', align: 'start' } },
-            { element: '#langCard', popover: { title: '言語（共通）', description: 'TS（pnpm）/ TS（Vite+）/ Go / Python / Rust から選びます。両方のタブで共通です。テスト・コミット・レビューのスキルだけなら選ばなくてもかまいません。', side: 'bottom', align: 'start' } }
+            { popover: { title: 'Speckit Rules', description: '言語を選んだあと、その下のタブで「speckit 規約」と「汎用スキル・ガード」を切り替えます。speckit 規約は constitution に貼る言語別の品質ゲート、汎用スキル・ガードは Claude Code 用の SKILL.md と settings.json / guard.sh です。' } },
+            { element: '#langCard', popover: { title: '言語（共通）', description: 'TS（pnpm）/ TS（Vite+）/ Go / Python / Rust から選びます。下のどちらのタブでも共通です。テスト・コミット・レビューのスキルだけなら選ばなくてもかまいません。', side: 'bottom', align: 'start' } },
+            { element: '#tabbar', popover: { title: 'タブ', description: 'クリックか左右の矢印キーで切り替えます。URL の末尾（#speckit / #skills）でも開くタブを指定できます。', side: 'bottom', align: 'start' } }
         ];
         const TOUR_TAIL = [
             { element: '#btnTheme', popover: { title: 'ライト / ダーク', description: '「自動」「ライト」「ダーク」を順に切り替えます。', side: 'bottom', align: 'end' } },
