@@ -415,6 +415,22 @@
             margin-top: 0;
         }
 
+        .seg {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 4px 14px;
+            margin: 8px 0 2px;
+            font-size: 13px;
+        }
+
+        .seg label {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            cursor: pointer;
+        }
+
         .zip-pick {
             display: flex;
             flex-wrap: wrap;
@@ -558,11 +574,16 @@
     <section class="skills-wrap" id="skillsWrap">
         <div class="card" id="skillsHead">
             <div class="out-head">
-                <h2>① スキル（Claude Code の SKILL.md）</h2>
+                <h2>① スキル（Claude Code の SKILL.md + CLAUDE.md）</h2>
                 <button id="btnZip" type="button" class="primary">🗜 まとめて ZIP ダウンロード（スキル + ガード）</button>
             </div>
+            <div class="seg" role="radiogroup" aria-label="スキルの言語" id="skillLangSeg">
+                <span class="hint">スキル・CLAUDE.md の言語:</span>
+                <label><input type="radio" name="skillLang" value="ja"> 日本語</label>
+                <label><input type="radio" name="skillLang" value="en"> English</label>
+            </div>
             <div class="zip-pick" id="zipPick"></div>
-            <p class="hint">ZIP は <code>.claude/skills/&lt;スキル名&gt;/SKILL.md</code> と、② の <code>.claude/settings.json</code> / <code>.claude/hooks/guard.sh</code> の構成です。プロジェクトのルートで展開するとそのまま使えます（<code>.claude</code> は隠しフォルダなので、Finder などでは表示されないことがあります）。品質ゲートだけは、上で選んだ言語と speckit タブの項目・オプションから作ります。</p>
+            <p class="hint">ZIP は <code>.claude/skills/&lt;スキル名&gt;/SKILL.md</code> と、② の <code>.claude/settings.json</code> / <code>.claude/hooks/guard.sh</code> の構成です。プロジェクトのルートで展開するとそのまま使えます（<code>.claude</code> は隠しフォルダなので、Finder などでは表示されないことがあります）。<code>CLAUDE.md</code> はプロジェクトのルートに入ります（既存のものがあれば追記してください）。中身は、上で選んだ言語と speckit タブの項目から作る品質ゲートのコマンドと、ZIP に含めるスキル・ガードの使い分けです。</p>
             <p class="hint err" id="zipErr" hidden></p>
         </div>
         <div class="skill-grid" id="skillGrid"></div>
@@ -1375,159 +1396,257 @@ unwrap_used = "warn"`
         const JSZIP = '../vendor/jszip/3.10.2/jszip.min.js';
         const front = (name, desc) => ['---', 'name: ' + name, 'description: ' + desc, '---', ''].join('\n');
 
-        const TEST_LAYERS = [
-            '## テストの役割分担',
-            '',
-            '| 層 | 何を確かめるか | 観点 | スキル |',
-            '| --- | --- | --- | --- |',
-            '| ユニット | ロジックが正しいか | C1（分岐網羅）+ C2（条件網羅） | `unit-test` |',
-            '| 結合 | 外部とのつなぎ目が正しく動くか | 入出力の境界と異常系 | `integration-test` |',
-            '| E2E | ユーザーが目的を達成できるか | 受け入れシナリオ | `e2e-scenario` |',
-            '',
-            '細かい分岐はユニット、DB・外部 API とのやりとりは結合、ユーザーの操作の流れは E2E で確認する。同じことを複数の層で重ねて確認しない。',
-            ''
-        ];
+        // スキル・CLAUDE.md の言語（ja / en）
+        const SKILL_LANG_KEY = KEY + ':skillLang';
+        let skillLang = lsGet(SKILL_LANG_KEY, 'ja') === 'en' ? 'en' : 'ja';
+        const pick = (ja, en) => skillLang === 'en' ? en : ja;
+        const lines = arr => arr.join('\n');
 
-        const SKILL_UNIT = () => [
-            front('unit-test', 'ユニットテストを設計・追加するときに使う。分岐・計算・変換・バリデーションなどロジックを持つ関数を対象に、C1（分岐網羅）と C2（条件網羅）を両方満たすケースを洗い出してテストを書き、網羅できたかを確認する。「ユニットテストを書いて」「テストケースを考えて」「網羅できているか確認して」と言われたとき、または機能追加・バグ修正でロジックのテストを書くときに使う。'),
+        const LAYERS = () => pick([
+            '## 役割分担',
+            '',
+            '- ユニット（`unit-test`）: ロジックの正しさ。C1（分岐網羅）+ C2（条件網羅）',
+            '- 結合（`integration-test`）: 外部とのつなぎ目。入出力の境界と異常系',
+            '- E2E（`e2e-scenario`）: ユーザーが目的を達成できるか。受け入れシナリオ',
+            '',
+            '同じことを複数の層で重ねて確認しない。',
+            ''
+        ], [
+            '## Test layers',
+            '',
+            '- Unit (`unit-test`): correctness of logic. C1 (branch coverage) + C2 (condition coverage)',
+            '- Integration (`integration-test`): boundaries with external systems. Input/output edges and failure cases',
+            '- E2E (`e2e-scenario`): whether users can achieve their goals. Acceptance scenarios',
+            '',
+            'Do not verify the same thing in more than one layer.',
+            ''
+        ]);
+
+        /* ----- unit-test ----- */
+        const SKILL_UNIT = () => lines(pick([
+            front('unit-test', 'ロジックを持つ関数（分岐・計算・変換・バリデーション・状態遷移）のユニットテストを設計・追加するときに使う。C1（分岐網羅）+ C2（条件網羅）を満たすケースを表で洗い出し、テストを書いて報告する。DB・外部 API とのつなぎ目のテストは integration-test、ユーザー操作の流れのテストは e2e-scenario を使う。'),
             '# unit-test',
             '',
-            'ロジックを持つ関数を、**C1（分岐網羅）+ C2（条件網羅）** を両方満たすようにテストする。',
-            '',
-            ...TEST_LAYERS,
+            ...LAYERS(),
             '## 対象',
             '',
-            '- 対象にする: 分岐・計算・変換・バリデーション・状態遷移など、ロジックを持つ関数やメソッド',
-            '- 対象にしない: 値を受け渡すだけの薄いコード（コントローラー・アダプター）、フレームワークの設定、自動生成されたコード。これらは結合テストや E2E で確認する',
-            '',
-            '## 用語',
-            '',
-            '- C0（命令網羅）: すべての文を 1 回以上実行する（参考。C1 を満たせば満たされる）',
-            '- C1（分岐網羅）: すべての分岐を、真・偽それぞれ 1 回以上通す。if / else、switch の各 case と default、三項演算子、ループに「入る / 入らない」、早期 return、例外の catch を分岐として数える',
-            '- C2（条件網羅）: 分岐の中の個々の条件（`a && b` の `a` と `b`）を、それぞれ真・偽 1 回以上とる',
-            '- C1+C2: 両方を満たす。C2 だけでは分岐全体の真偽が揃わないことがある（例: `a || b` で (a, b) = (真, 偽), (偽, 真) は C2 を満たすが、分岐は真しか通らない）ので、必ず両方を確認する',
+            '- 対象: ロジックを持つ関数・メソッド',
+            '- 対象外: 値を受け渡すだけのコード、フレームワークの設定、自動生成されたコード',
             '',
             '## 手順',
             '',
-            '1. 対象の関数を読み、分岐と条件を一覧にする。短絡評価（`&&` `||` `??`）、オプショナルチェーン（`?.`）、デフォルト引数、guard 節も分岐として数える',
-            '2. 次の表を作る',
+            '1. 分岐と条件を一覧にし、次の表を作る。短絡評価（`&&` `||` `??`）、`?.`、デフォルト引数、早期 return、catch も分岐として数える',
             '',
             '   | # | 分岐（ファイル:行） | 条件 | 真になる入力 | 偽になる入力 |',
             '   | --- | --- | --- | --- | --- |',
             '',
-            '3. 表の各セルを満たす入力を決め、なるべく少ないテストケースで C1 と C2 を両方満たす組み合わせを選ぶ',
-            '4. 境界値（0・1・最大値・最大値 + 1・空文字・空配列・null / undefined / None）と異常系（例外・エラーの戻り値）のケースを加える',
-            '5. テストを書く。1 テスト 1 観点にし、テスト名に「条件」と「期待する結果」を書く（例: `数量が0のときエラーを返す`）。似たケースはテーブル駆動（`test.each` / `pytest.mark.parametrize` / テーブルテストなど）にまとめる',
-            '6. DB・ネットワーク・ファイル・時刻・乱数は差し替え（モック・スタブ・固定）、外部環境なしで速く通るようにする',
-            '7. カバレッジツールで分岐カバレッジ（branch）を計測し、C1 の未達がないかを確認する。C2 はツールで測れないことが多いので、手順 2 の表で確認する',
-            '8. 到達できない分岐（防御的なコードなど）は、理由をコメントか報告に残す',
+            '2. 各分岐の真偽（C1）と各条件の真偽（C2）を両方満たす、なるべく少ないケースの組み合わせを選ぶ。C2 を満たしても C1 が欠けることがある（`a || b` で (真, 偽), (偽, 真)）ので、両方を確認する',
+            '3. 境界値と異常系のケースを加える',
+            '4. 外部 I/O・時刻・乱数は差し替え、外部環境なしで通るようにする',
+            '5. 分岐カバレッジ（branch）を計測して C1 の未達を確認する。C2 は表で確認する',
             '',
             '## 報告',
             '',
-            '- 手順 2 の表（各セルを満たしたテスト名を添える）',
-            '- 分岐カバレッジの数値と、未達の分岐・その理由',
+            '- 手順 1 の表（各セルを満たしたテスト名を添える）',
+            '- 分岐カバレッジの数値と、未達の分岐・その理由（到達できない防御的なコードなど）',
             '',
-            '## やらないこと',
+            '## 禁止',
             '',
-            '- private な関数・変数など、実装の内部に依存したテストを書かない。公開された振る舞いで検証する',
-            '- カバレッジの数値を上げるためだけの、アサーションのないテストを書かない',
-            '- 失敗するテストを skip・削除して通さない',
+            '- private な関数・変数など、実装の内部に依存したテスト',
+            '- アサーションのない、カバレッジを上げるためだけのテスト',
+            '- 失敗するテストの skip・削除',
             ''
-        ].join('\n');
+        ], [
+            front('unit-test', 'Use when designing or adding unit tests for functions with logic (branches, calculations, transformations, validation, state transitions). Lists cases in a table that satisfies C1 (branch coverage) + C2 (condition coverage), writes the tests, and reports. For tests at boundaries with a DB or external APIs use integration-test; for user flows use e2e-scenario.'),
+            '# unit-test',
+            '',
+            ...LAYERS(),
+            '## Scope',
+            '',
+            '- In scope: functions and methods that contain logic',
+            '- Out of scope: code that only passes values through, framework configuration, generated code',
+            '',
+            '## Steps',
+            '',
+            '1. List every branch and condition and build the table below. Count short-circuit operators (`&&` `||` `??`), `?.`, default parameters, early returns and catch blocks as branches',
+            '',
+            '   | # | Branch (file:line) | Condition | Input making it true | Input making it false |',
+            '   | --- | --- | --- | --- | --- |',
+            '',
+            '2. Choose as few cases as possible that cover both outcomes of every branch (C1) and of every individual condition (C2). C2 alone can miss a branch outcome (`a || b` with (T, F), (F, T) never takes the false branch), so check both',
+            '3. Add boundary values and error cases',
+            '4. Replace external I/O, time and randomness so the tests pass without any external environment',
+            '5. Measure branch coverage to find C1 gaps. Check C2 with the table',
+            '',
+            '## Report',
+            '',
+            '- The table from step 1, with the test name that covers each cell',
+            '- The branch coverage figure, and each uncovered branch with the reason (e.g. unreachable defensive code)',
+            '',
+            '## Do not',
+            '',
+            '- Test implementation details such as private functions or variables',
+            '- Write tests without assertions just to raise coverage',
+            '- Skip or delete failing tests',
+            ''
+        ]));
 
-        const SKILL_INTEGRATION = () => [
-            front('integration-test', '結合テストを設計・追加するときに使う。DB・外部 API・ファイル・キューなど外部とつながる部分（リポジトリ層・API ハンドラ・外部サービスのクライアント）を、本物に近い依存を使って、入出力の境界と異常系の観点でテストする。「結合テストを書いて」「DB まわりのテストを書いて」「API ハンドラのテストを書いて」と言われたときに使う。'),
+        /* ----- integration-test ----- */
+        const SKILL_INTEGRATION = () => lines(pick([
+            front('integration-test', 'DB・外部 API・ファイル・キューなど外部とつながる部分（リポジトリ層・API ハンドラ・外部サービスのクライアント）の結合テストを設計・追加するときに使う。本物に近い依存を使い、入出力の境界と異常系を確認する。ロジックの分岐のテストは unit-test、ユーザー操作の流れのテストは e2e-scenario を使う。'),
             '# integration-test',
             '',
-            '外部とのつなぎ目が正しく動くかを、**入出力の境界と異常系** の観点でテストする。',
-            '',
-            ...TEST_LAYERS,
-            '## 対象',
-            '',
-            '- リポジトリ層: DB の読み書き・クエリ・トランザクション',
-            '- API ハンドラ / コントローラー: ルーティング・リクエストの検証・レスポンスの形・認可',
-            '- 外部サービスのクライアント: HTTP API・ストレージ・メッセージキューなど',
-            '',
+            ...LAYERS(),
             '## 観点',
             '',
-            '1. 正常系の入出力: 書いた値が読める、検索条件・並び順・ページングが正しい、レスポンスのステータス・ヘッダー・ボディの形が正しい',
-            '2. 境界: 0 件・1 件・上限件数、null を許す項目、文字数の上限、マルチバイト文字、タイムゾーン',
-            '3. 制約: 一意制約・外部キーの違反、楽観ロックの競合、トランザクションのロールバック',
-            '4. 外部の異常: 接続失敗・タイムアウト・5xx・想定外のレスポンス・レート制限のとき、リトライやエラーの変換が意図どおりか',
-            '5. 認証・認可: 未認証・権限なし・他人のリソースへのアクセス',
-            '6. 冪等性: 同じリクエストを 2 回送ったときの結果',
+            '1. 正常系の入出力（検索条件・並び順・ページング・レスポンスの形）',
+            '2. 境界（0 件・1 件・上限、null を許す項目、文字数の上限、マルチバイト、タイムゾーン）',
+            '3. 制約（一意制約・外部キー違反、楽観ロックの競合、ロールバック）',
+            '4. 外部の異常（接続失敗・タイムアウト・5xx・想定外のレスポンス・レート制限）',
+            '5. 認証・認可（未認証・権限なし・他人のリソース）',
+            '6. 冪等性（同じリクエストを 2 回送る）',
             '',
             '## 手順',
             '',
-            '1. 対象の境界（何と何がつながっているか）を一覧にし、上の観点ごとにケースを表にする。当てはまらない観点は「対象外」と書く',
+            '1. 境界ごとに、観点のケースを表にする。当てはまらない観点は「対象外」と書く',
             '',
             '   | # | 境界 | 観点 | 入力・状態 | 期待する結果 |',
             '   | --- | --- | --- | --- | --- |',
             '',
-            '2. 本物に近い依存を使う。DB はテスト用のコンテナ（Testcontainers など）か使い捨ての DB を使い、モックしない。外部 HTTP API はスタブサーバーで置き換える',
-            '3. データはテストごとに用意し、トランザクションのロールバックかテーブルの初期化で片付ける。テスト間でデータを共有しない',
-            '4. 外部の異常（遅延・エラー応答・切断）はスタブサーバーで再現する',
-            '5. 時刻と ID の採番は固定できるようにする',
-            '6. 遅いテストは通常のユニットテストと分けて実行できるようにする（タグ・マーカー・ディレクトリなど）',
+            '2. DB はテスト用のコンテナか使い捨ての DB を使い、モックしない。外部 HTTP API はスタブサーバーにする',
+            '3. データはテストごとに作り、ロールバックか初期化で片付ける',
+            '4. 外部の異常（遅延・エラー応答・切断）はスタブで再現する',
+            '5. 遅いテストは、タグ・マーカー・ディレクトリでユニットテストと分けて実行できるようにする',
             '',
             '## 報告',
             '',
             '- 手順 1 の表（各ケースを確認したテスト名を添える）',
             '- 再現できなかった観点と、その理由',
             '',
-            '## やらないこと',
+            '## 禁止',
             '',
-            '- 本番や共有の DB・外部サービスに接続しない',
-            '- 分岐の網羅をここでやらない（ロジックの分岐は unit-test で確認する）',
-            '- 固定時間の sleep で待たない。状態の変化をポーリングするか、完了を通知で受け取る',
+            '- 本番や共有の DB・外部サービスへの接続',
+            '- ロジックの分岐の網羅（unit-test の役割）',
+            '- 固定時間の sleep での待機',
             ''
-        ].join('\n');
+        ], [
+            front('integration-test', 'Use when designing or adding integration tests for code that talks to external systems such as a DB, external APIs, files or queues (repositories, API handlers, service clients). Uses near-real dependencies and checks input/output edges and failure cases. For logic branches use unit-test; for user flows use e2e-scenario.'),
+            '# integration-test',
+            '',
+            ...LAYERS(),
+            '## What to check',
+            '',
+            '1. Normal input/output (filters, ordering, paging, response shape)',
+            '2. Edges (0 / 1 / max rows, nullable fields, length limits, multibyte text, time zones)',
+            '3. Constraints (unique and foreign key violations, optimistic lock conflicts, rollback)',
+            '4. External failures (connection errors, timeouts, 5xx, unexpected responses, rate limits)',
+            '5. Authentication and authorization (unauthenticated, forbidden, other users\' resources)',
+            '6. Idempotency (sending the same request twice)',
+            '',
+            '## Steps',
+            '',
+            '1. For each boundary, list the cases per check in a table. Mark checks that do not apply as "N/A"',
+            '',
+            '   | # | Boundary | Check | Input / state | Expected result |',
+            '   | --- | --- | --- | --- | --- |',
+            '',
+            '2. Use a test container or a disposable database; do not mock the DB. Replace external HTTP APIs with a stub server',
+            '3. Create data per test and clean it up with a rollback or reset',
+            '4. Reproduce external failures (latency, error responses, disconnects) with the stub',
+            '5. Make slow tests runnable separately from unit tests (tags, markers or a directory)',
+            '',
+            '## Report',
+            '',
+            '- The table from step 1, with the test name that covers each case',
+            '- Checks you could not reproduce, and why',
+            '',
+            '## Do not',
+            '',
+            '- Connect to production or shared databases or services',
+            '- Try to cover logic branches here (that is unit-test\'s job)',
+            '- Wait with fixed-time sleeps',
+            ''
+        ]));
 
-        const SKILL_E2E = () => [
-            front('e2e-scenario', 'E2E テストを設計・追加するときに使う。spec（speckit の spec.md など）のユーザーストーリーと受け入れシナリオ（Given / When / Then）から、ユーザーが目的を達成できるかを確かめるシナリオテストを作る。「E2E を書いて」「シナリオテストを作って」「受け入れテストを書いて」と言われたときに使う。'),
+        /* ----- e2e-scenario ----- */
+        const SKILL_E2E = () => lines(pick([
+            front('e2e-scenario', 'E2E テストを設計・追加するときに使う。spec（speckit の spec.md など）の受け入れシナリオ（Given / When / Then）1 つにつき 1 本のシナリオテストを作り、ユーザーが目的を達成できるかを確認する。ロジックの分岐のテストは unit-test、外部とのつなぎ目のテストは integration-test を使う。'),
             '# e2e-scenario',
             '',
-            'E2E はコードの網羅ではなく、**ユーザーが目的を達成できるか** を受け入れシナリオで確かめる。',
-            '',
-            ...TEST_LAYERS,
-            '## シナリオの出し方',
+            ...LAYERS(),
+            '## シナリオの選び方',
             '',
             '1. spec のユーザーストーリーと受け入れシナリオを読む（speckit なら `specs/<機能>/spec.md`）。spec がなければ、ユーザーに目的と主な流れを確認する',
-            '2. 受け入れシナリオ 1 つにつき E2E 1 本を基本にする',
-            '3. 本数の目安',
-            '   - 優先度の高いストーリー（P1）: 正常系を必ず 1 本',
+            '2. 本数の目安',
+            '   - P1 のストーリー: 正常系を必ず 1 本',
             '   - 主要な異常系（認証エラー・入力エラー・権限なしなど）: ストーリーごとに 0〜2 本',
-            '   - P2 以降: 正常系を 1 本。実行時間が厳しければ省いてよい',
-            '   - 入力の組み合わせや細かい分岐は、ユニット・結合テストで確認し、E2E で網羅しない',
-            '4. 一覧表を作る',
+            '   - P2 以降: 正常系を 1 本（実行時間が厳しければ省いてよい）',
+            '   - 入力の組み合わせは網羅しない（ユニット・結合テストで確認する）',
+            '3. 次の表を作る',
             '',
             '   | # | ストーリー（優先度） | シナリオ | Given | When | Then | テスト名 |',
             '   | --- | --- | --- | --- | --- | --- | --- |',
             '',
             '## 書き方',
             '',
-            '- テスト名はシナリオ名にし、Given / When / Then をテストのステップ（コメントや `test.step` など）に対応させる',
-            '- Given（前提）は UI を操作せず、API やシードデータで作る（速く、安定させるため）',
-            '- When は実際のユーザーの操作どおりに行う（Web ならクリック・入力、API ならリクエスト、CLI ならコマンドの実行）',
-            '- Then はユーザーから見える結果で確認する（画面の表示・レスポンス・出力・保存されたデータ）。内部の状態や実装の詳細は見ない',
-            '- 固定時間の待ちを使わず、表示や応答を待つアサーションを使う',
-            '- 各シナリオは独立させ、実行順に依存しない。データは各シナリオで作って片付ける',
-            '- たまに落ちる不安定なテストは放置せず原因を直す。リトライで隠さない',
+            '- テスト名をシナリオ名にし、Given / When / Then をテストのステップに対応させる',
+            '- Given はシードデータや API で用意し、UI 操作で作らない',
+            '- When は実際のユーザー操作どおりに行う',
+            '- Then はユーザーから見える結果で確認し、内部の状態は見ない',
+            '- 不安定なテストはリトライで隠さず、原因を直す',
             '',
             '## 報告',
             '',
-            '- 一覧表（spec の受け入れシナリオとの対応つき）',
-            '- E2E にしなかったシナリオと、その理由（ユニット・結合テストで確認した、など）',
+            '- 表（spec の受け入れシナリオとの対応つき）',
+            '- E2E にしなかったシナリオと、その理由',
             '',
-            '## やらないこと',
+            '## 禁止',
             '',
-            '- カバレッジの数値を目標にしない',
-            '- 1 本のテストに複数のストーリーを詰め込まない',
-            '- spec にない振る舞いを E2E で固定しない。必要なら spec の更新をユーザーに提案する',
+            '- カバレッジの数値を目標にすること',
+            '- 1 本のテストに複数のストーリーを詰め込むこと',
+            '- spec にない振る舞いを E2E で固定すること（必要なら spec の更新をユーザーに提案する）',
             ''
-        ].join('\n');
+        ], [
+            front('e2e-scenario', 'Use when designing or adding E2E tests. Creates one scenario test per acceptance scenario (Given / When / Then) in the spec (e.g. speckit spec.md) to confirm users can achieve their goals. For logic branches use unit-test; for boundaries with external systems use integration-test.'),
+            '# e2e-scenario',
+            '',
+            ...LAYERS(),
+            '## Choosing scenarios',
+            '',
+            '1. Read the user stories and acceptance scenarios in the spec (`specs/<feature>/spec.md` with speckit). If there is no spec, ask the user for the goal and the main flow',
+            '2. How many tests',
+            '   - P1 stories: always one happy-path test',
+            '   - Key failure cases (auth errors, invalid input, forbidden): 0–2 per story',
+            '   - P2 and below: one happy-path test (may be skipped if run time is tight)',
+            '   - Do not cover input combinations (unit and integration tests do that)',
+            '3. Build this table',
+            '',
+            '   | # | Story (priority) | Scenario | Given | When | Then | Test name |',
+            '   | --- | --- | --- | --- | --- | --- | --- |',
+            '',
+            '## Writing the tests',
+            '',
+            '- Name each test after its scenario and map Given / When / Then to test steps',
+            '- Set up Given with seed data or API calls, not through the UI',
+            '- Perform When exactly as a user would',
+            '- Assert Then on what the user can see, not on internal state',
+            '- Fix flaky tests at the root cause; do not hide them with retries',
+            '',
+            '## Report',
+            '',
+            '- The table, mapped to the acceptance scenarios in the spec',
+            '- Scenarios you did not turn into E2E tests, and why',
+            '',
+            '## Do not',
+            '',
+            '- Aim for a coverage number',
+            '- Put more than one story into a single test',
+            '- Lock in behavior that is not in the spec (suggest a spec update to the user instead)',
+            ''
+        ]));
 
-        const SKILL_COMMIT = () => [
+        /* ----- commit ----- */
+        const SKILL_COMMIT = () => lines(pick([
             front('commit', '変更をコミットするときに使う。差分を確認し、feat / fix / refactor / test / chore のいずれかの type を付けた Conventional Commits 形式のメッセージでコミットする。「コミットして」「コミットメッセージを考えて」と言われたときに使う。'),
             '# commit',
             '',
@@ -1545,29 +1664,23 @@ unwrap_used = "warn"`
             '',
             '| type | 使うとき |',
             '| --- | --- |',
-            '| `feat` | 新しい機能の追加。ユーザーから見える振る舞いの追加 |',
+            '| `feat` | 機能の追加。ユーザーから見える振る舞いの追加 |',
             '| `fix` | バグの修正 |',
-            '| `refactor` | 振る舞いを変えないコードの改善（リネーム・分割・整理・性能改善） |',
-            '| `test` | テストの追加・修正だけの変更 |',
+            '| `refactor` | 振る舞いを変えないコードの改善（性能改善を含む） |',
+            '| `test` | テストだけの変更 |',
             '| `chore` | 上記以外（ビルド・CI・依存の更新・設定・ドキュメント・フォーマット） |',
             '',
-            '迷ったとき:',
-            '',
-            '- バグ修正とそのテスト → `fix`（テストは同じコミットに含める）',
-            '- 機能追加とそのテスト → `feat`',
-            '- フォーマッターや自動修正だけの差分 → `chore`',
-            '- `docs` / `style` / `ci` / `perf` / `build` に当たる変更 → `chore`（性能改善で振る舞いが変わらないものは `refactor`）',
+            '- バグ修正とそのテスト → `fix`、機能追加とそのテスト → `feat`（テストは同じコミットに含める）',
+            '- `docs` / `style` / `ci` / `build` に当たる変更 → `chore`、`perf` → `refactor`',
             '',
             '## 手順',
             '',
             '1. `git status` と `git diff --staged`（何もステージされていなければ `git diff`）で差分を確認する',
-            '2. 複数の type が混ざっていたら、type ごとにコミットを分ける（`git add -p`）。1 コミット 1 目的',
-            '3. scope は変更した機能・モジュール名を短く書く（任意。決まらなければ省略）',
-            '4. 要約は 50 文字程度で、何をしたかを書く。末尾に句点を付けない',
-            '5. 本文には「なぜ変えたか」を書く。「何を変えたか」は差分で分かるので繰り返さない',
-            '6. 互換性を壊す変更は `feat!:` のように `!` を付け、フッターに `BREAKING CHANGE:` で内容を書く',
-            '7. コミットの前に、プロジェクトの Lint・テストが通ることを確認する',
-            '8. メッセージをユーザーに見せてからコミットする（「そのままコミットして」と言われた場合は確認を省く）',
+            '2. 複数の type が混ざっていたら、type ごとにコミットを分ける（`git add -p`）',
+            '3. scope は変更した機能・モジュール名（決まらなければ省略）。要約は 50 文字程度で、末尾に句点を付けない',
+            '4. 本文には「なぜ変えたか」を書く。差分を見れば分かる「何を変えたか」は繰り返さない',
+            '5. 互換性を壊す変更は `feat!:` のように `!` を付け、フッターに `BREAKING CHANGE:` を書く',
+            '6. メッセージをユーザーに見せてからコミットする（「そのままコミットして」と言われたら省く）',
             '',
             '## 例',
             '',
@@ -1579,50 +1692,105 @@ unwrap_used = "warn"`
             'chore(deps): vitest を更新',
             '```',
             '',
-            '## やらないこと',
+            '## 禁止',
             '',
-            '- 上の 5 つ以外の type を使わない',
-            '- 「修正」「update」だけのような、中身の分からない要約にしない',
-            '- 関係のない変更を同じコミットに混ぜない',
-            '- `--no-verify` でフックを飛ばさない',
+            '- 上の 5 つ以外の type',
+            '- 「修正」「update」だけのような、中身の分からない要約',
+            '- 関係のない変更を同じコミットに混ぜること',
             ''
-        ].join('\n');
+        ], [
+            front('commit', 'Use when committing changes. Reviews the diff and commits with a Conventional Commits message using exactly one of the types feat / fix / refactor / test / chore. Use when asked to "commit" or to "write a commit message".'),
+            '# commit',
+            '',
+            '## Format',
+            '',
+            '```text',
+            '<type>(<scope>): <summary>',
+            '',
+            '<body (optional): why the change was made>',
+            '',
+            '<footer (optional): BREAKING CHANGE: … / Refs: #123>',
+            '```',
+            '',
+            '## Types (use only these five)',
+            '',
+            '| type | When |',
+            '| --- | --- |',
+            '| `feat` | New functionality; new user-visible behavior |',
+            '| `fix` | Bug fixes |',
+            '| `refactor` | Code improvements that do not change behavior (including performance) |',
+            '| `test` | Test-only changes |',
+            '| `chore` | Everything else (build, CI, dependency updates, config, docs, formatting) |',
+            '',
+            '- A bug fix with its test → `fix`; a feature with its test → `feat` (keep the test in the same commit)',
+            '- What would be `docs` / `style` / `ci` / `build` → `chore`; `perf` → `refactor`',
+            '',
+            '## Steps',
+            '',
+            '1. Check `git status` and `git diff --staged` (or `git diff` if nothing is staged)',
+            '2. If the changes mix types, split them into one commit per type (`git add -p`)',
+            '3. The scope is the feature or module name (omit if unclear). Keep the summary around 50 characters, imperative mood, no trailing period',
+            '4. Use the body to explain why. Do not repeat what the diff already shows',
+            '5. For breaking changes add `!` (e.g. `feat!:`) and a `BREAKING CHANGE:` footer',
+            '6. Show the message to the user before committing (skip this if they said to just commit)',
+            '',
+            '## Examples',
+            '',
+            '```text',
+            'feat(auth): add password reset email',
+            'fix(cart): return 0 instead of NaN when quantity is 0',
+            'refactor(api): move response mapping into the service layer',
+            'test(order): add boundary tests for shipping fees',
+            'chore(deps): update vitest',
+            '```',
+            '',
+            '## Do not',
+            '',
+            '- Use any type other than the five above',
+            '- Write vague summaries such as "fix" or "update"',
+            '- Mix unrelated changes in one commit',
+            ''
+        ]));
 
-        const REVIEW_LABELS = [
-            ['must', '必ず修正して欲しいと考えている', 'このPRで修正必須。直るまで Approve しない'],
-            ['want', '修正して欲しいと考えている', 'このPRで修正してほしい。理由があれば見送り可'],
-            ['imo', '自分の意見としては修正した方が良いと感じている（他の人も多分そうかも）', '任意。対応するかは作成者が決める'],
-            ['nits', '些細な問題。重箱の隅をつつくレベルだが修正した方が良いかなーと感じてる', '任意'],
-            ['info', 'ただのアドバイスや共有事項。このプルリクエストで修正して欲しいとは思ってないがこれから気をつけるともっと良くなると感じている', '対応不要'],
-            ['ask', '単純に質問。修正して欲しいとは思ってない。意見交換', '返答が必要（修正は不要）']
-        ];
-        const SKILL_REVIEW = () => [
+        /* ----- review ----- */
+        const REVIEW_LABELS = {
+            ja: [
+                ['must', '必ず修正して欲しいと考えている', 'このPRで修正必須。直るまで Approve しない'],
+                ['want', '修正して欲しいと考えている', 'このPRで修正してほしい。理由があれば見送り可'],
+                ['imo', '自分の意見としては修正した方が良いと感じている（他の人も多分そうかも）', '任意。対応するかは作成者が決める'],
+                ['nits', '些細な問題。重箱の隅をつつくレベルだが修正した方が良いかなーと感じてる', '任意'],
+                ['info', 'ただのアドバイスや共有事項。このプルリクエストで修正して欲しいとは思ってないがこれから気をつけるともっと良くなると感じている', '対応不要'],
+                ['ask', '単純に質問。修正して欲しいとは思ってない。意見交換', '返答が必要（修正は不要）']
+            ],
+            en: [
+                ['must', 'Must be fixed', 'Required in this PR; do not approve until fixed'],
+                ['want', 'I would like this fixed', 'Fix in this PR unless there is a reason not to'],
+                ['imo', 'In my opinion this should change (others would probably agree)', 'Optional; the author decides'],
+                ['nits', 'A minor nitpick, but probably worth fixing', 'Optional'],
+                ['info', 'Advice or something to share. Not asking for a change in this PR, but worth keeping in mind', 'No action needed'],
+                ['ask', 'Just a question, not a change request. Open to discussion', 'A reply is needed (no change required)']
+            ]
+        };
+        const SKILL_REVIEW = () => lines(pick([
             front('review', 'コードレビュー（PR・差分・ファイル）をするときに使う。指摘ごとに must / want / imo / nits / info / ask のラベルを付け、重要度と期待する対応が伝わるようにコメントする。「レビューして」「PR を見て」と言われたときに使う。'),
             '# review',
             '',
-            '## ラベル',
-            '',
-            '指摘には必ず次のラベルを 1 つだけ付ける。',
+            '## ラベル（指摘ごとに 1 つだけ付ける）',
             '',
             '| ラベル | 意味 | 期待する対応 |',
             '| --- | --- | --- |',
-            ...REVIEW_LABELS.map(([l, m, a]) => '| `' + l + '` | ' + m + ' | ' + a + ' |'),
+            ...REVIEW_LABELS.ja.map(([l, m, a]) => '| `' + l + '` | ' + m + ' | ' + a + ' |'),
             '',
             '## 判断の目安',
             '',
-            '- `must`: バグ・データ破損・セキュリティの問題・仕様との不一致・必要なテストの欠落・プロジェクトの規約（Lint・型・テスト）違反',
-            '- `want`: 保守性を大きく下げる設計や命名、エラーハンドリングの不足、性能上の問題',
-            '- `imo`: 好みの要素はあるが、読みやすさや一貫性が上がる提案',
-            '- `nits`: typo、コメントの表現、細かい並び順など',
-            '- `info`: 関連する知識・ライブラリ・今後の注意点の共有。良い点を伝えるときにも使ってよい',
-            '- `ask`: 意図が読み取れない箇所への質問。確信が持てないときは、指摘の前にまず質問する',
+            '- `must`: バグ・データ破損・セキュリティの問題・仕様との不一致・必要なテストの欠落・規約（Lint・型・テスト）違反',
+            '- `want`: 保守性を大きく下げる設計や命名、エラーハンドリングの不足、性能の問題',
+            '- `imo`: 読みやすさや一貫性が上がる提案',
+            '- `nits`: typo、コメントの表現、細かい並び順',
+            '- `info`: 知識・今後の注意点の共有。良い点を伝えるときにも使う',
+            '- `ask`: 意図が読み取れない箇所の質問。確信がなければ `must` ではなく `ask` にする',
             '',
-            '## 手順',
-            '',
-            '1. PR の目的（説明・関連 issue・spec）を確認し、何を満たすべき変更かを把握する',
-            '2. 差分全体を見て構成を掴んでから、ファイルごとに詳しく見る',
-            '3. 次の観点で確認する: 正しさ（境界値・異常系・並行性）/ セキュリティ（入力検証・認可・秘密情報）/ テスト（ユニットは C1+C2、結合は境界と異常系、E2E は受け入れシナリオを満たしているか）/ 設計・命名 / 性能 / 規約',
-            '4. 指摘ごとに、下の形式でコメントを書く',
+            'テストは、ユニットが C1+C2、結合が境界と異常系、E2E が受け入れシナリオを満たしているかで見る。',
             '',
             '## コメントの形式',
             '',
@@ -1632,34 +1800,103 @@ unwrap_used = "warn"`
             '提案: quantity が 0 のときは早期 return してください。',
             '```',
             '',
-            '- 先頭に `[ラベル]` と場所（ファイル:行）を書く',
-            '- 問題・理由・提案（可能ならコード）を書く',
-            '- 人ではなくコードについて書く',
-            '- 推測で `must` を付けない。確信がなければ `ask` にする',
+            '先頭に `[ラベル]` と場所（ファイル:行）、続けて問題・理由・提案を書く。人ではなくコードについて書く。',
             '',
             '## まとめ',
-            '',
-            '最後に次を出す。',
             '',
             '- 判定: `must` が 0 件なら「Approve 可」、1 件以上なら「Request changes」',
             '- ラベルごとの件数（must ◯ / want ◯ / imo ◯ / nits ◯ / info ◯ / ask ◯）',
             '- `must` と `want` の一覧（重要な順）',
             ''
-        ].join('\n');
+        ], [
+            front('review', 'Use when reviewing code (a PR, a diff or files). Labels every comment with one of must / want / imo / nits / info / ask so the severity and the expected action are clear. Use when asked to "review" or to "look at the PR".'),
+            '# review',
+            '',
+            '## Labels (exactly one per comment)',
+            '',
+            '| Label | Meaning | Expected action |',
+            '| --- | --- | --- |',
+            ...REVIEW_LABELS.en.map(([l, m, a]) => '| `' + l + '` | ' + m + ' | ' + a + ' |'),
+            '',
+            '## Choosing a label',
+            '',
+            '- `must`: bugs, data corruption, security issues, mismatches with the spec, missing required tests, violations of project rules (lint, types, tests)',
+            '- `want`: design or naming that seriously hurts maintainability, missing error handling, performance problems',
+            '- `imo`: suggestions that improve readability or consistency',
+            '- `nits`: typos, comment wording, minor ordering',
+            '- `info`: sharing knowledge or things to watch for. Also for pointing out what is good',
+            '- `ask`: questions where the intent is unclear. If you are not sure, use `ask` rather than `must`',
+            '',
+            'Review tests by layer: unit tests should satisfy C1+C2, integration tests should cover edges and failure cases, and E2E tests should follow the acceptance scenarios.',
+            '',
+            '## Comment format',
+            '',
+            '```text',
+            '[must] src/cart.ts:42',
+            'total / quantity divides by zero when quantity is 0.',
+            'Suggestion: return early when quantity is 0.',
+            '```',
+            '',
+            'Start with `[label]` and the location (file:line), then the problem, the reason and a suggestion. Comment on the code, not the person.',
+            '',
+            '## Summary',
+            '',
+            '- Verdict: "Approve" if there are no `must` comments, otherwise "Request changes"',
+            '- Count per label (must N / want N / imo N / nits N / info N / ask N)',
+            '- A list of `must` and `want` comments, most important first',
+            ''
+        ]));
 
-        const SKILL_GATES = () => {
-            const o = Object.assign({}, state, { prompt: false });
-            const body = build(o);
-            if (!body) return '';
-            const names = o.langs.map(id => LANGS[id].short).join(' / ');
-            return [
-                front('quality-gates', 'コードを変更したあと、作業を完了とする前に必ず使う。変更した言語（' + names + '）の Lint・フォーマッター・型チェック・テスト・E2E の確認コマンドを実行し、すべて成功するまで直す。'),
-                '# quality-gates',
-                '',
-                '変更を完了とする前に、変更した言語の「確認」コマンドをすべて実行し、成功するまで直す。失敗をルールの無効化やテストの skip・削除で回避しない。最後に、実行したコマンドと結果をユーザーに報告する。',
-                '',
-                body
-            ].join('\n');
+        /* ----- CLAUDE.md（品質ゲートのコマンドとスキルの使い分け） ----- */
+        const LANG_EN = { ts_pnpm: 'TypeScript (pnpm)', ts_vp: 'TypeScript (Vite+)', go: 'Go', python: 'Python', rust: 'Rust' };
+        const ITEM_EN = { lint: 'Lint', fmt: 'Format', type: 'Type check / build', test: 'Test', e2e: 'E2E' };
+        const CLAUDE_SKILL_LINES = {
+            'unit-test': ['ロジック（分岐・計算・バリデーション）のユニットテスト: `unit-test`', 'Unit tests for logic (branches, calculations, validation): `unit-test`'],
+            'integration-test': ['DB・外部 API とのつなぎ目の結合テスト: `integration-test`', 'Integration tests at DB / external API boundaries: `integration-test`'],
+            'e2e-scenario': ['spec の受け入れシナリオに沿った E2E: `e2e-scenario`', 'E2E tests following the spec\'s acceptance scenarios: `e2e-scenario`'],
+            commit: ['コミット: `commit`', 'Commits: `commit`'],
+            review: ['コードレビュー: `review`', 'Code review: `review`']
+        };
+        const CLAUDE_MD = () => {
+            const o = state;
+            const en = skillLang === 'en';
+            const md = [en ? '# Development rules' : '# 開発ルール', ''];
+            const langs = Object.keys(LANGS).filter(id => o.langs.includes(id));
+            const items = ITEMS.filter(i => o.items.includes(i.id));
+            let body = false;
+            if (langs.length && items.length) {
+                body = true;
+                md.push(en ? '## Quality gates' : '## 品質ゲート', '');
+                md.push(en
+                    ? 'Before you consider any task done, run every check command for the languages you changed and fix things until they all pass. Never get a check to pass by disabling rules or by skipping or deleting tests. Finish by reporting the commands you ran and their results.'
+                    : '作業を完了とする前に、変更した言語の確認コマンドをすべて実行し、すべて成功するまで直す。ルールの無効化やテストの skip・削除で通さない。最後に、実行したコマンドと結果を報告する。', '');
+                for (const id of langs) {
+                    md.push('### ' + (en ? LANG_EN[id] : LANGS[id].label), '');
+                    md.push(en ? '| Item | Check | Auto-fix |' : '| 項目 | 確認 | 自動修正 |', '| --- | --- | --- |');
+                    for (const it of items) {
+                        const s = LANGS[id][it.id](o);
+                        const fix = s.fix.startsWith('—') ? '—' : cell(s.fix);
+                        md.push('| ' + (en ? ITEM_EN[it.id] : ITEM_TITLE[it.id]) + ' | ' + cell(s.check) + ' | ' + fix + ' |');
+                    }
+                    md.push('');
+                }
+            }
+            const sk = Object.keys(CLAUDE_SKILL_LINES).filter(id => zipSel.includes(id));
+            if (sk.length) {
+                body = true;
+                md.push(en ? '## Skills' : '## スキル', '');
+                md.push(en ? 'Use the skills in `.claude/skills/` for these tasks.' : '次の作業では `.claude/skills/` のスキルを使う。', '');
+                for (const id of sk) md.push('- ' + CLAUDE_SKILL_LINES[id][en ? 1 : 0]);
+                md.push('');
+            }
+            if (zipSel.includes('guard') && guardSel.length) {
+                body = true;
+                md.push(en ? '## Guard' : '## ガード', '');
+                md.push(en
+                    ? '`.claude/hooks/guard.sh` blocks deleting files, destructive Git operations, adding dependencies and reading `.env` files. When one of these is needed, ask the user to run it instead of working around the guard.'
+                    : '`.claude/hooks/guard.sh` が、削除・破壊的な Git 操作・依存の追加・`.env` の読み取りをブロックする。必要な場合はガードを回避せず、ユーザーに実行を依頼する。', '');
+            }
+            return body ? md.join('\n').trim() + '\n' : '';
         };
 
         /* ---------- ガード（.claude/settings.json + .claude/hooks/guard.sh） ---------- */
@@ -1676,15 +1913,16 @@ unwrap_used = "warn"`
                 deny: ['rm', 'rmdir', 'unlink', 'shred'].map(c => 'Bash(' + c + ' *)')
             },
             {
-                id: 'git', label: 'Git の破壊的な操作', sub: 'git rm / clean / branch -D / push --force / reset --hard',
+                id: 'git', label: 'Git の破壊的な操作', sub: 'git rm / clean / branch -D / push --force / reset --hard / --no-verify',
                 bash: [
                     '    # --- Git の破壊的な操作 ---',
                     G('git[[:space:]]+(rm|clean)([[:space:]]|$)', 'git rm / git clean' + ASK),
                     G('git[[:space:]]+branch[[:space:]]+.*(-D|--delete)', 'ブランチの削除' + ASK),
                     G('git[[:space:]]+push([[:space:]].*)?[[:space:]](--force(-with-lease)?|-f|--delete|-d)([[:space:]]|=|$)', 'git push --force / --delete' + ASK),
-                    G('git[[:space:]]+reset[[:space:]]+(.*[[:space:]])?--hard', 'git reset --hard' + ASK)
+                    G('git[[:space:]]+reset[[:space:]]+(.*[[:space:]])?--hard', 'git reset --hard' + ASK),
+                    G('git[[:space:]]+(commit|push|merge|rebase|am|cherry-pick)([[:space:]].*)?[[:space:]]--no-verify', '--no-verify（フックの省略）。フックが失敗する原因を直してください')
                 ],
-                deny: ['git rm *', 'git clean *', 'git branch -D *', 'git push --force *', 'git push -f *', 'git reset --hard *'].map(c => 'Bash(' + c + ')')
+                deny: ['git rm *', 'git clean *', 'git branch -D *', 'git push --force *', 'git push -f *', 'git reset --hard *', 'git commit --no-verify *', 'git push --no-verify *'].map(c => 'Bash(' + c + ')')
             },
             {
                 id: 'install', label: '依存の追加・更新（上で選んだ言語）', sub: '言語ごとに差し替え。lockfile どおりのインストールは許可',
@@ -1831,12 +2069,12 @@ unwrap_used = "warn"`
         });
 
         const SKILLS = [
+            { id: 'claude-md', title: '📘 CLAUDE.md（品質ゲートのコマンド・スキルの使い分け）', md: CLAUDE_MD, path: 'CLAUDE.md', dl: 'CLAUDE.md', err: '言語（と speckit タブの項目）か、ZIP に含めるスキルを 1 つ以上選んでください。' },
             { id: 'unit-test', title: '🧪 ユニットテスト（C1+C2）', md: SKILL_UNIT },
             { id: 'integration-test', title: '🔌 結合テスト（境界・異常系）', md: SKILL_INTEGRATION },
             { id: 'e2e-scenario', title: '🎬 E2E（受け入れシナリオ）', md: SKILL_E2E },
             { id: 'commit', title: '📝 コミット（feat / fix / refactor / test / chore）', md: SKILL_COMMIT },
             { id: 'review', title: '👀 レビュー（must / want / imo / nits / info / ask）', md: SKILL_REVIEW },
-            { id: 'quality-gates', title: '✅ 品質ゲート（言語 + speckit タブの項目から）', err: '言語を 1 つ以上選んでください（項目は speckit タブの ① で選びます）。', md: SKILL_GATES },
             { id: 'settings', title: '🛡️ settings.json（deny + フックの登録）', md: GUARD_SETTINGS, path: '.claude/settings.json', dl: 'settings.json', grid: 'guardGrid', err: '② でブロックする項目を 1 つ以上選んでください。' },
             { id: 'guard', title: '🛡️ guard.sh（PreToolUse フック）', md: GUARD_SH, path: '.claude/hooks/guard.sh', dl: 'guard.sh', grid: 'guardGrid', err: '② でブロックする項目を 1 つ以上選んでください。' }
         ];
@@ -1887,8 +2125,17 @@ unwrap_used = "warn"`
             zipSel = $$('input[name="zip"]:checked').map(e => e.value);
             lsSet(ZIP_KEY, JSON.stringify({ sel: zipSel, known: SKILLS.map(s => s.id) }));
             $('#btnZip').disabled = !zipSel.length;
+            renderSkills();
         });
         $('#btnZip').disabled = !zipSel.length;
+
+        $$('input[name="skillLang"]').forEach(r => { r.checked = r.value === skillLang; });
+        $('#skillLangSeg').addEventListener('change', e => {
+            if (e.target.name !== 'skillLang') return;
+            skillLang = e.target.value === 'en' ? 'en' : 'ja';
+            lsSet(SKILL_LANG_KEY, skillLang);
+            renderSkills();
+        });
 
         function renderSkills() {
             for (const s of SKILLS) {
@@ -1973,7 +2220,7 @@ unwrap_used = "warn"`
                     { element: '#optCard', popover: { title: '② オプション', description: 'E2E の対象（Web UI / API / CLI）、カバレッジの下限、設定ファイル例や speckit への指示文を含めるかを選べます。設定は自動で保存されます。', side: 'right', align: 'start' } },
                     { element: '#outputCard', popover: { title: '③ 出力', description: '「まとめてコピー」で全文をコピーし、/speckit.constitution の後ろに貼り付けます。.md でも保存できます。ツールのバージョンや細かいルールは、プロジェクトに合わせて調整してください。', side: 'left', align: 'start' } }
                 ] : [
-                    { element: '#skillsHead', popover: { title: '① スキル', description: 'ユニット（C1+C2）・結合（境界・異常系）・E2E（受け入れシナリオ）のテストと、コミット・レビューの SKILL.md を、それぞれ下の枠からコピーできます。「まとめて ZIP」で .claude/ 以下の構成のまま一括ダウンロードできます。品質ゲートのスキルだけは、言語と speckit タブの項目から作ります。', side: 'bottom', align: 'start' } },
+                    { element: '#skillsHead', popover: { title: '① スキル', description: 'ユニット（C1+C2）・結合（境界・異常系）・E2E（受け入れシナリオ）のテストと、コミット・レビューの SKILL.md を、それぞれ下の枠からコピーできます。「まとめて ZIP」で .claude/ 以下の構成のまま一括ダウンロードできます。スキルと CLAUDE.md は日本語 / English を切り替えられます。CLAUDE.md には、言語と speckit タブの項目から作る品質ゲートのコマンドと、スキルの使い分けが入ります。', side: 'bottom', align: 'start' } },
                     { element: '#guardHead', popover: { title: '② ガード', description: 'Claude Code に削除・破壊的な Git 操作・依存の追加・.env の読み取りをさせないための settings.json と guard.sh を作ります。依存の追加は、上で選んだ言語のコマンドに差し替わります。', side: 'top', align: 'start' } }
                 ]),
                 ...TOUR_TAIL
