@@ -1228,6 +1228,17 @@ unwrap_used = "warn"`
         const fence = c => '```' + c.lang + '\n' + c.code + '\n```';
         const cell = s => s.split(' && ').map(x => x === '—' || x.startsWith('—') ? x : '`' + x + '`').join(' → ');
 
+        // テストの層ごとの観点（言語に関係なく先頭に付ける）
+        const LAYER_RULES = {
+            test: [
+                'ロジックを持つ関数のユニットテストは、C1（分岐網羅）+ C2（条件網羅）を満たす（MUST）',
+                'DB・外部 API など外部とつながる部分の結合テストは、入出力の境界と異常系（接続失敗・タイムアウト・制約違反など）を確認する（SHOULD）'
+            ],
+            e2e: [
+                'E2E は spec の受け入れシナリオ（Given / When / Then）1 つにつき 1 本を基本とし、細かい分岐はユニット・結合テストで確認する（MUST）'
+            ]
+        };
+
         function buildLang(id, o) {
             const L = LANGS[id];
             const on = Object.fromEntries(ITEMS.map(i => [i.id, o.items.includes(i.id)]));
@@ -1250,7 +1261,7 @@ unwrap_used = "warn"`
             }
             for (const s of secs) {
                 md.push('### ' + ITEM_TITLE[s.id] + '（' + s.tool + '）', '');
-                for (const r of s.rules) md.push('- ' + r);
+                for (const r of [...(LAYER_RULES[s.id] || []), ...s.rules]) md.push('- ' + r);
                 md.push('');
                 if (o.config) for (const c of s.configs) md.push('設定例（`' + c.file + '`）:', '', fence(c), '');
             }
@@ -1309,11 +1320,30 @@ unwrap_used = "warn"`
         const JSZIP = '../vendor/jszip/3.10.2/jszip.min.js';
         const front = (name, desc) => ['---', 'name: ' + name, 'description: ' + desc, '---', ''].join('\n');
 
-        const SKILL_TEST = () => [
-            front('test-design', 'テストケースを設計・追加するときに使う。C1（分岐網羅）と C2（条件網羅）を両方満たすようにケースを洗い出し、テストを書いて網羅できたかを確認する。「テストを書いて」「テストケースを考えて」「網羅できているか確認して」と言われたとき、または機能追加・バグ修正でテストを書くときに使う。'),
-            '# test-design',
+        const TEST_LAYERS = [
+            '## テストの役割分担',
             '',
-            'テストは **C1（分岐網羅）+ C2（条件網羅）** を両方満たすように設計する。',
+            '| 層 | 何を確かめるか | 観点 | スキル |',
+            '| --- | --- | --- | --- |',
+            '| ユニット | ロジックが正しいか | C1（分岐網羅）+ C2（条件網羅） | `unit-test` |',
+            '| 結合 | 外部とのつなぎ目が正しく動くか | 入出力の境界と異常系 | `integration-test` |',
+            '| E2E | ユーザーが目的を達成できるか | 受け入れシナリオ | `e2e-scenario` |',
+            '',
+            '細かい分岐はユニット、DB・外部 API とのやりとりは結合、ユーザーの操作の流れは E2E で確認する。同じことを複数の層で重ねて確認しない。',
+            ''
+        ];
+
+        const SKILL_UNIT = () => [
+            front('unit-test', 'ユニットテストを設計・追加するときに使う。分岐・計算・変換・バリデーションなどロジックを持つ関数を対象に、C1（分岐網羅）と C2（条件網羅）を両方満たすケースを洗い出してテストを書き、網羅できたかを確認する。「ユニットテストを書いて」「テストケースを考えて」「網羅できているか確認して」と言われたとき、または機能追加・バグ修正でロジックのテストを書くときに使う。'),
+            '# unit-test',
+            '',
+            'ロジックを持つ関数を、**C1（分岐網羅）+ C2（条件網羅）** を両方満たすようにテストする。',
+            '',
+            ...TEST_LAYERS,
+            '## 対象',
+            '',
+            '- 対象にする: 分岐・計算・変換・バリデーション・状態遷移など、ロジックを持つ関数やメソッド',
+            '- 対象にしない: 値を受け渡すだけの薄いコード（コントローラー・アダプター）、フレームワークの設定、自動生成されたコード。これらは結合テストや E2E で確認する',
             '',
             '## 用語',
             '',
@@ -1324,7 +1354,7 @@ unwrap_used = "warn"`
             '',
             '## 手順',
             '',
-            '1. 対象の関数・メソッドを読み、分岐と条件を一覧にする。短絡評価（`&&` `||` `??`）、オプショナルチェーン（`?.`）、デフォルト引数、guard 節も分岐として数える',
+            '1. 対象の関数を読み、分岐と条件を一覧にする。短絡評価（`&&` `||` `??`）、オプショナルチェーン（`?.`）、デフォルト引数、guard 節も分岐として数える',
             '2. 次の表を作る',
             '',
             '   | # | 分岐（ファイル:行） | 条件 | 真になる入力 | 偽になる入力 |',
@@ -1333,12 +1363,11 @@ unwrap_used = "warn"`
             '3. 表の各セルを満たす入力を決め、なるべく少ないテストケースで C1 と C2 を両方満たす組み合わせを選ぶ',
             '4. 境界値（0・1・最大値・最大値 + 1・空文字・空配列・null / undefined / None）と異常系（例外・エラーの戻り値）のケースを加える',
             '5. テストを書く。1 テスト 1 観点にし、テスト名に「条件」と「期待する結果」を書く（例: `数量が0のときエラーを返す`）。似たケースはテーブル駆動（`test.each` / `pytest.mark.parametrize` / テーブルテストなど）にまとめる',
-            '6. カバレッジツールで分岐カバレッジ（branch）を計測し、C1 の未達がないかを確認する。C2 はツールで測れないことが多いので、手順 2 の表で確認する',
-            '7. 到達できない分岐（防御的なコードなど）は、理由をコメントか報告に残す',
+            '6. DB・ネットワーク・ファイル・時刻・乱数は差し替え（モック・スタブ・固定）、外部環境なしで速く通るようにする',
+            '7. カバレッジツールで分岐カバレッジ（branch）を計測し、C1 の未達がないかを確認する。C2 はツールで測れないことが多いので、手順 2 の表で確認する',
+            '8. 到達できない分岐（防御的なコードなど）は、理由をコメントか報告に残す',
             '',
             '## 報告',
-            '',
-            'テストを書いたら、次をユーザーに報告する。',
             '',
             '- 手順 2 の表（各セルを満たしたテスト名を添える）',
             '- 分岐カバレッジの数値と、未達の分岐・その理由',
@@ -1348,6 +1377,98 @@ unwrap_used = "warn"`
             '- private な関数・変数など、実装の内部に依存したテストを書かない。公開された振る舞いで検証する',
             '- カバレッジの数値を上げるためだけの、アサーションのないテストを書かない',
             '- 失敗するテストを skip・削除して通さない',
+            ''
+        ].join('\n');
+
+        const SKILL_INTEGRATION = () => [
+            front('integration-test', '結合テストを設計・追加するときに使う。DB・外部 API・ファイル・キューなど外部とつながる部分（リポジトリ層・API ハンドラ・外部サービスのクライアント）を、本物に近い依存を使って、入出力の境界と異常系の観点でテストする。「結合テストを書いて」「DB まわりのテストを書いて」「API ハンドラのテストを書いて」と言われたときに使う。'),
+            '# integration-test',
+            '',
+            '外部とのつなぎ目が正しく動くかを、**入出力の境界と異常系** の観点でテストする。',
+            '',
+            ...TEST_LAYERS,
+            '## 対象',
+            '',
+            '- リポジトリ層: DB の読み書き・クエリ・トランザクション',
+            '- API ハンドラ / コントローラー: ルーティング・リクエストの検証・レスポンスの形・認可',
+            '- 外部サービスのクライアント: HTTP API・ストレージ・メッセージキューなど',
+            '',
+            '## 観点',
+            '',
+            '1. 正常系の入出力: 書いた値が読める、検索条件・並び順・ページングが正しい、レスポンスのステータス・ヘッダー・ボディの形が正しい',
+            '2. 境界: 0 件・1 件・上限件数、null を許す項目、文字数の上限、マルチバイト文字、タイムゾーン',
+            '3. 制約: 一意制約・外部キーの違反、楽観ロックの競合、トランザクションのロールバック',
+            '4. 外部の異常: 接続失敗・タイムアウト・5xx・想定外のレスポンス・レート制限のとき、リトライやエラーの変換が意図どおりか',
+            '5. 認証・認可: 未認証・権限なし・他人のリソースへのアクセス',
+            '6. 冪等性: 同じリクエストを 2 回送ったときの結果',
+            '',
+            '## 手順',
+            '',
+            '1. 対象の境界（何と何がつながっているか）を一覧にし、上の観点ごとにケースを表にする。当てはまらない観点は「対象外」と書く',
+            '',
+            '   | # | 境界 | 観点 | 入力・状態 | 期待する結果 |',
+            '   | --- | --- | --- | --- | --- |',
+            '',
+            '2. 本物に近い依存を使う。DB はテスト用のコンテナ（Testcontainers など）か使い捨ての DB を使い、モックしない。外部 HTTP API はスタブサーバーで置き換える',
+            '3. データはテストごとに用意し、トランザクションのロールバックかテーブルの初期化で片付ける。テスト間でデータを共有しない',
+            '4. 外部の異常（遅延・エラー応答・切断）はスタブサーバーで再現する',
+            '5. 時刻と ID の採番は固定できるようにする',
+            '6. 遅いテストは通常のユニットテストと分けて実行できるようにする（タグ・マーカー・ディレクトリなど）',
+            '',
+            '## 報告',
+            '',
+            '- 手順 1 の表（各ケースを確認したテスト名を添える）',
+            '- 再現できなかった観点と、その理由',
+            '',
+            '## やらないこと',
+            '',
+            '- 本番や共有の DB・外部サービスに接続しない',
+            '- 分岐の網羅をここでやらない（ロジックの分岐は unit-test で確認する）',
+            '- 固定時間の sleep で待たない。状態の変化をポーリングするか、完了を通知で受け取る',
+            ''
+        ].join('\n');
+
+        const SKILL_E2E = () => [
+            front('e2e-scenario', 'E2E テストを設計・追加するときに使う。spec（speckit の spec.md など）のユーザーストーリーと受け入れシナリオ（Given / When / Then）から、ユーザーが目的を達成できるかを確かめるシナリオテストを作る。「E2E を書いて」「シナリオテストを作って」「受け入れテストを書いて」と言われたときに使う。'),
+            '# e2e-scenario',
+            '',
+            'E2E はコードの網羅ではなく、**ユーザーが目的を達成できるか** を受け入れシナリオで確かめる。',
+            '',
+            ...TEST_LAYERS,
+            '## シナリオの出し方',
+            '',
+            '1. spec のユーザーストーリーと受け入れシナリオを読む（speckit なら `specs/<機能>/spec.md`）。spec がなければ、ユーザーに目的と主な流れを確認する',
+            '2. 受け入れシナリオ 1 つにつき E2E 1 本を基本にする',
+            '3. 本数の目安',
+            '   - 優先度の高いストーリー（P1）: 正常系を必ず 1 本',
+            '   - 主要な異常系（認証エラー・入力エラー・権限なしなど）: ストーリーごとに 0〜2 本',
+            '   - P2 以降: 正常系を 1 本。実行時間が厳しければ省いてよい',
+            '   - 入力の組み合わせや細かい分岐は、ユニット・結合テストで確認し、E2E で網羅しない',
+            '4. 一覧表を作る',
+            '',
+            '   | # | ストーリー（優先度） | シナリオ | Given | When | Then | テスト名 |',
+            '   | --- | --- | --- | --- | --- | --- | --- |',
+            '',
+            '## 書き方',
+            '',
+            '- テスト名はシナリオ名にし、Given / When / Then をテストのステップ（コメントや `test.step` など）に対応させる',
+            '- Given（前提）は UI を操作せず、API やシードデータで作る（速く、安定させるため）',
+            '- When は実際のユーザーの操作どおりに行う（Web ならクリック・入力、API ならリクエスト、CLI ならコマンドの実行）',
+            '- Then はユーザーから見える結果で確認する（画面の表示・レスポンス・出力・保存されたデータ）。内部の状態や実装の詳細は見ない',
+            '- 固定時間の待ちを使わず、表示や応答を待つアサーションを使う',
+            '- 各シナリオは独立させ、実行順に依存しない。データは各シナリオで作って片付ける',
+            '- たまに落ちる不安定なテストは放置せず原因を直す。リトライで隠さない',
+            '',
+            '## 報告',
+            '',
+            '- 一覧表（spec の受け入れシナリオとの対応つき）',
+            '- E2E にしなかったシナリオと、その理由（ユニット・結合テストで確認した、など）',
+            '',
+            '## やらないこと',
+            '',
+            '- カバレッジの数値を目標にしない',
+            '- 1 本のテストに複数のストーリーを詰め込まない',
+            '- spec にない振る舞いを E2E で固定しない。必要なら spec の更新をユーザーに提案する',
             ''
         ].join('\n');
 
@@ -1445,7 +1566,7 @@ unwrap_used = "warn"`
             '',
             '1. PR の目的（説明・関連 issue・spec）を確認し、何を満たすべき変更かを把握する',
             '2. 差分全体を見て構成を掴んでから、ファイルごとに詳しく見る',
-            '3. 次の観点で確認する: 正しさ（境界値・異常系・並行性）/ セキュリティ（入力検証・認可・秘密情報）/ テスト（C1+C2 を満たしているか）/ 設計・命名 / 性能 / 規約',
+            '3. 次の観点で確認する: 正しさ（境界値・異常系・並行性）/ セキュリティ（入力検証・認可・秘密情報）/ テスト（ユニットは C1+C2、結合は境界と異常系、E2E は受け入れシナリオを満たしているか）/ 設計・命名 / 性能 / 規約',
             '4. 指摘ごとに、下の形式でコメントを書く',
             '',
             '## コメントの形式',
@@ -1655,7 +1776,9 @@ unwrap_used = "warn"`
         });
 
         const SKILLS = [
-            { id: 'test-design', title: '🧪 テスト（C1+C2）', md: SKILL_TEST },
+            { id: 'unit-test', title: '🧪 ユニットテスト（C1+C2）', md: SKILL_UNIT },
+            { id: 'integration-test', title: '🔌 結合テスト（境界・異常系）', md: SKILL_INTEGRATION },
+            { id: 'e2e-scenario', title: '🎬 E2E（受け入れシナリオ）', md: SKILL_E2E },
             { id: 'commit', title: '📝 コミット（feat / fix / refactor / test / chore）', md: SKILL_COMMIT },
             { id: 'review', title: '👀 レビュー（must / want / imo / nits / info / ask）', md: SKILL_REVIEW },
             { id: 'quality-gates', title: '✅ 品質ゲート（①〜③ の選択から）', md: SKILL_GATES },
@@ -1664,8 +1787,12 @@ unwrap_used = "warn"`
         ];
         const skillPath = id => { const s = SKILLS.find(x => x.id === id); return (s && s.path) || '.claude/skills/' + id + '/SKILL.md'; };
         const ZIP_KEY = KEY + ':zip';
+        // 保存形式: { sel: [選んだ id], known: [保存時にあった id] }。後から増えた id は選んだ状態で始める
         let zipSel = SKILLS.map(s => s.id);
-        try { const z = JSON.parse(lsGet(ZIP_KEY, 'null')); if (Array.isArray(z)) zipSel = z; } catch (e) { }
+        try {
+            const z = JSON.parse(lsGet(ZIP_KEY, 'null'));
+            if (z && Array.isArray(z.sel) && Array.isArray(z.known)) zipSel = SKILLS.map(s => s.id).filter(id => z.sel.includes(id) || !z.known.includes(id));
+        } catch (e) { }
 
         function downloadBlob(blob, name) {
             const a = document.createElement('a');
@@ -1703,7 +1830,7 @@ unwrap_used = "warn"`
         }
         zipPick.addEventListener('change', () => {
             zipSel = $$('input[name="zip"]:checked').map(e => e.value);
-            lsSet(ZIP_KEY, JSON.stringify(zipSel));
+            lsSet(ZIP_KEY, JSON.stringify({ sel: zipSel, known: SKILLS.map(s => s.id) }));
             $('#btnZip').disabled = !zipSel.length;
         });
         $('#btnZip').disabled = !zipSel.length;
@@ -1748,12 +1875,12 @@ unwrap_used = "warn"`
 
         initCommon({
             steps: () => [
-                { popover: { title: 'Speckit Rules', description: '言語を選ぶと、Lint・フォーマッター・型チェック・テスト・E2E の規約を Markdown でまとめて出力します。speckit の constitution にそのまま貼り付けられます。下には、テスト・コミット・レビューの Claude Code 用スキルもあります。' } },
+                { popover: { title: 'Speckit Rules', description: '言語を選ぶと、Lint・フォーマッター・型チェック・テスト・E2E の規約を Markdown でまとめて出力します。speckit の constitution にそのまま貼り付けられます。下には、テスト（ユニット・結合・E2E）・コミット・レビューの Claude Code 用スキルと、ガードの設定もあります。' } },
                 { element: '#langCard', popover: { title: '① 言語', description: 'TS（pnpm）/ TS（Vite+）/ Go / Python / Rust から選びます。複数選ぶと言語ごとの節を続けて出力します。', side: 'right', align: 'start' } },
                 { element: '#itemsCard', popover: { title: '② 含める項目', description: '出力に含める項目を選びます。外した項目はコマンド一覧からも消えます。', side: 'right', align: 'start' } },
                 { element: '#optCard', popover: { title: '③ オプション', description: 'E2E の対象（Web UI / API / CLI）、カバレッジの下限、設定ファイル例や speckit への指示文を含めるかを選べます。設定は自動で保存されます。', side: 'right', align: 'start' } },
                 { element: '#outputCard', popover: { title: '④ 出力', description: '「まとめてコピー」で全文をコピーし、/speckit.constitution の後ろに貼り付けます。.md でも保存できます。ツールのバージョンや細かいルールは、プロジェクトに合わせて調整してください。', side: 'left', align: 'start' } },
-                { element: '#skillsHead', popover: { title: '⑤ 言語に関係ないスキル', description: 'テスト（C1+C2）・コミット・レビューの SKILL.md を、それぞれ下の枠からコピーできます。「まとめて ZIP」で .claude/skills/<スキル名>/SKILL.md の構成のまま一括ダウンロードできます。品質ゲートのスキルは ①〜③ の選択から作ります。', side: 'top', align: 'start' } },
+                { element: '#skillsHead', popover: { title: '⑤ 言語に関係ないスキル', description: 'ユニット（C1+C2）・結合（境界・異常系）・E2E（受け入れシナリオ）のテストと、コミット・レビューの SKILL.md を、それぞれ下の枠からコピーできます。「まとめて ZIP」で .claude/skills/<スキル名>/SKILL.md の構成のまま一括ダウンロードできます。品質ゲートのスキルは ①〜③ の選択から作ります。', side: 'top', align: 'start' } },
                 { element: '#guardHead', popover: { title: '⑥ ガード', description: 'Claude Code に削除・破壊的な Git 操作・依存の追加・.env の読み取りをさせないための settings.json と guard.sh を作ります。依存の追加は ① で選んだ言語のコマンドに差し替わります。', side: 'top', align: 'start' } },
                 { element: '#btnTheme', popover: { title: 'ライト / ダーク', description: '「自動」「ライト」「ダーク」を順に切り替えます。', side: 'bottom', align: 'end' } },
                 { element: '#btnHelp', popover: { title: 'ツアーをもう一度', description: 'このボタンでいつでも再表示できます。URLに ?onBoarding=1 を付けて開いても始まります。', side: 'bottom', align: 'end' } }
