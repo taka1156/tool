@@ -20,7 +20,7 @@
 | その他 | wrangler config | `docs/feat/wrangler_config.html` | フォーム入力から wrangler.jsonc / wrangler.toml を生成 |
 | その他 | vite plus check | `docs/feat/vite_plus_check.html` | チェックリストに答えて、Vite+ への移行が完全移行・部分的・非推奨のどれに向くかを判定 |
 | その他 | prompt guard | `docs/feat/prompt_guard.html` | AIに送る前のプロンプトから個人情報・社内情報・認証情報を検出して警告・マスク |
-| その他 | speckit rules | `docs/feat/speckit_rules.html` | 言語別の Lint・フォーマッター・テスト・E2E 規約と、テスト・コミット・レビューのスキル（SKILL.md）をまとめてコピー・ZIP出力 |
+| その他 | speckit rules | `docs/feat/speckit_rules.html` | 言語別の Lint・フォーマッター・テスト・E2E 規約と、テスト・コミット・レビューのスキル（SKILL.md）・ガード（settings.json + guard.sh）をまとめてコピー・ZIP出力 |
 
 ### crop
 
@@ -95,7 +95,8 @@ speckit の constitution に貼る「品質ゲート」の規約と、Claude Cod
 - コマンド一覧の表（確認コマンド・自動修正コマンド）、MUST / SHOULD 付きのルール、設定ファイルの例
 - カバレッジの下限、共通ルール（CI・マージ条件）、speckit への指示文の有無を指定
 - 言語に関係ないスキルを別枠で出力: テスト（C1+C2）・コミット（feat / fix / refactor / test / chore）・レビュー（must / want / imo / nits / info / ask）、品質ゲート
-- スキルは個別にコピー・SKILL.md ダウンロード、または `.claude/skills/<スキル名>/SKILL.md` 構成の ZIP で一括ダウンロード
+- ガード: `.claude/settings.json`（`permissions.deny` + PreToolUse フックの登録）と `.claude/hooks/guard.sh` を生成。削除・Git の破壊的な操作・システム / グローバルのインストール・.env の読み取りは共通、依存の追加・更新は選んだ言語のコマンド（pnpm / vp / go / uv / cargo）に差し替え。lockfile どおりのインストール（`pnpm install` / `vp install` / `uv sync` など）は許可
+- スキルとガードは個別にコピー・ダウンロード、または `.claude/` 以下の構成のまま ZIP で一括ダウンロード
 
 ### prompt guard
 

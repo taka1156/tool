@@ -6,7 +6,7 @@
 <!-- tool:csp（外部への通信をブラウザに禁止させる。scripts/tool.py が自動で入れる。手で編集しない） -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="言語別の Lint・フォーマッター・テスト・E2E 規約と、テスト・コミット・レビューのスキル（SKILL.md）をまとめてコピー・ZIP出力">
+    <meta name="description" content="言語別の Lint・テスト・E2E 規約と、スキル（SKILL.md）・ガード（settings.json + guard.sh）をコピー・ZIP出力">
     <title>speckit 規約ジェネレーター</title>
 <!-- tool:head（scripts/tool.py が自動生成。手で編集しない） -->
 <link rel="canonical" href="https://tool.taka1156.site/feat/speckit_rules.html">
@@ -16,7 +16,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="tool">
 <meta property="og:title" content="speckit 規約ジェネレーター | tool">
-<meta property="og:description" content="言語別の Lint・フォーマッター・テスト・E2E 規約と、テスト・コミット・レビューのスキル（SKILL.md）をまとめてコピー・ZIP出力">
+<meta property="og:description" content="言語別の Lint・テスト・E2E 規約と、スキル（SKILL.md）・ガード（settings.json + guard.sh）をコピー・ZIP出力">
 <meta property="og:url" content="https://tool.taka1156.site/feat/speckit_rules.html">
 <meta property="og:image" content="https://tool.taka1156.site/assets/ogp.png?v=d6b7431c">
 <meta property="og:image:width" content="1200">
@@ -505,14 +505,67 @@
         <div class="card" id="skillsHead">
             <div class="out-head">
                 <h2>⑤ 言語に関係ないスキル（Claude Code の SKILL.md）</h2>
-                <button id="btnZip" type="button" class="primary">🗜 まとめて ZIP ダウンロード</button>
+                <button id="btnZip" type="button" class="primary">🗜 まとめて ZIP ダウンロード（⑤ + ⑥）</button>
             </div>
             <div class="zip-pick" id="zipPick"></div>
-            <p class="hint">ZIP は <code>.claude/skills/&lt;スキル名&gt;/SKILL.md</code> の構成です。プロジェクトのルートで展開するとそのまま使えます（<code>.claude</code> は隠しフォルダなので、Finder などでは表示されないことがあります）。品質ゲートは ①〜③ の選択内容から作ります。</p>
+            <p class="hint">ZIP は <code>.claude/skills/&lt;スキル名&gt;/SKILL.md</code> と ⑥ の <code>.claude/settings.json</code> / <code>.claude/hooks/guard.sh</code> の構成です。プロジェクトのルートで展開するとそのまま使えます（<code>.claude</code> は隠しフォルダなので、Finder などでは表示されないことがあります）。品質ゲートは ①〜③ の選択内容から作ります。</p>
             <p class="hint err" id="zipErr" hidden></p>
         </div>
         <div class="skill-grid" id="skillGrid"></div>
     </section>
+
+    <section class="skills-wrap" id="guardWrap">
+        <div class="card" id="guardHead">
+            <h2>⑥ ガード（.claude/settings.json + .claude/hooks/guard.sh）</h2>
+            <p class="hint" style="margin-top:0">Claude Code が削除・破壊的な Git 操作・依存の追加・.env の読み取りをしないよう、<code>permissions.deny</code> と PreToolUse フックの両方で止めます。依存の追加は ① で選んだ言語のコマンドに差し替わります。</p>
+            <div class="zip-pick guard-pick" id="guardPick"></div>
+            <p class="hint">フックの実行には <code>jq</code> が必要です（ない場合は安全側に倒して、対象のツール呼び出しをすべてブロックします）。既存の <code>.claude/settings.json</code> がある場合は、<code>permissions.deny</code> と <code>hooks</code> を手で統合してください。ZIP には ⑤ のボタンからまとめて入れられます。</p>
+        </div>
+        <div class="skill-grid" id="guardGrid"></div>
+    </section>
+
+    <!-- ⑥ guard.sh のひな形（#@...@# を JS で差し替える） -->
+    <script type="text/plain" id="guardTpl">
+#!/usr/bin/env bash
+# PreToolUse guard: 削除・破壊的な Git 操作・依存の追加・.env の読み取りをブロックする。
+# 生成元: speckit rules（https://tool.taka1156.site/feat/speckit_rules.html）
+# exit 2 = ツール呼び出しをブロック。stderr の内容が理由として Claude に渡る。
+# 対象言語: #@LANGS@#
+set -u
+
+input="$(cat)"
+
+block() {
+  echo "Blocked by .claude/hooks/guard.sh: $1" >&2
+  exit 2
+}
+
+# jq がないと判定できないため、ガードが素通りにならないようブロックする
+command -v jq >/dev/null 2>&1 || block "jq が見つかりません。jq をインストールしてからやり直してください"
+
+tool="$(jq -r '.tool_name // ""' <<<"$input")"
+
+# .env / .env.local / .env.production などに一致し、.env.example / process.env / .envrc には一致しない
+ENV_RE='(^|[^A-Za-z0-9_])\.env(\.[A-Za-z0-9_.-]+)?($|[^A-Za-z0-9_.-])'
+
+is_env_path() {
+  local base
+  base="$(basename -- "$1")"
+  [[ "$base" == ".env.example" ]] && return 1
+  [[ "$base" =~ ^\.env(\..+)?$ ]]
+}
+
+case "$tool" in
+  Bash)
+    cmd="$(jq -r '.tool_input.command // ""' <<<"$input")"
+    S="(^|[;&|(\`\"'[:space:]])"   # コマンドの区切り（bash -c "..." の引用符も含む）
+#@BASH@#
+    ;;
+#@FILE@#
+esac
+
+exit 0
+</script>
 
     <script>
         /* ===================== common utilities ===================== */
@@ -1433,13 +1486,183 @@ unwrap_used = "warn"`
             ].join('\n');
         };
 
+        /* ---------- ガード（.claude/settings.json + .claude/hooks/guard.sh） ---------- */
+        const G = (re, msg) => '    grep -qE "${S}' + re + '" <<<"$cmd" && block "' + msg + '"';
+        const ASK = '。必要ならユーザーに実行を依頼してください';
+        const GUARD_GROUPS = [
+            {
+                id: 'del', label: '削除コマンド', sub: 'rm / rmdir / unlink / shred / find -delete',
+                bash: [
+                    '    # --- 削除 ---',
+                    G('(sudo[[:space:]]+)?(rm|rmdir|unlink|shred)([[:space:]]|$)', '削除コマンド（rm/rmdir/unlink/shred）' + ASK),
+                    G('find[[:space:]].*-delete', 'find -delete' + ASK)
+                ],
+                deny: ['rm', 'rmdir', 'unlink', 'shred'].map(c => 'Bash(' + c + ' *)')
+            },
+            {
+                id: 'git', label: 'Git の破壊的な操作', sub: 'git rm / clean / branch -D / push --force / reset --hard',
+                bash: [
+                    '    # --- Git の破壊的な操作 ---',
+                    G('git[[:space:]]+(rm|clean)([[:space:]]|$)', 'git rm / git clean' + ASK),
+                    G('git[[:space:]]+branch[[:space:]]+.*(-D|--delete)', 'ブランチの削除' + ASK),
+                    G('git[[:space:]]+push([[:space:]].*)?[[:space:]](--force(-with-lease)?|-f|--delete|-d)([[:space:]]|=|$)', 'git push --force / --delete' + ASK),
+                    G('git[[:space:]]+reset[[:space:]]+(.*[[:space:]])?--hard', 'git reset --hard' + ASK)
+                ],
+                deny: ['git rm *', 'git clean *', 'git branch -D *', 'git push --force *', 'git push -f *', 'git reset --hard *'].map(c => 'Bash(' + c + ')')
+            },
+            {
+                id: 'install', label: '依存の追加・更新（① で選んだ言語）', sub: '言語ごとに差し替え。lockfile どおりのインストールは許可',
+                byLang: true
+            },
+            {
+                id: 'sys', label: 'システム・グローバルのインストール', sub: 'apt / apt-get / yum / dnf / apk / brew / pip install（言語に関係なく）',
+                bash: [
+                    '    # --- システム・グローバルのインストール ---',
+                    G('(sudo[[:space:]]+)?(apt|apt-get|yum|dnf|apk)[[:space:]]+(install|add)', 'システムパッケージのインストール' + ASK),
+                    G('brew[[:space:]]+install', 'brew install' + ASK),
+                    G('(pip|pip3|pipx|uv[[:space:]]+pip)[[:space:]]+install', 'pip install' + ASK),
+                    G('(python3?[[:space:]]+-m[[:space:]]+pip)[[:space:]]+install', 'python -m pip install' + ASK)
+                ],
+                deny: ['apt *', 'apt-get *', 'brew install *', 'pip install *', 'pip3 install *', 'pipx install *', 'uv pip install *'].map(c => 'Bash(' + c + ')')
+            },
+            {
+                id: 'env', label: '.env の読み取り', sub: '.env / .env.local / .env.production など（.env.example は許可）',
+                bash: [
+                    '    # --- .env の読み取り ---',
+                    '    stripped="${cmd//.env.example/}"',
+                    '    grep -qE "$ENV_RE" <<<"$stripped" && block ".env ファイルを参照するコマンド"'
+                ],
+                file: [
+                    '  Read|Edit|Write|NotebookEdit|Grep|Glob)',
+                    '    for key in file_path notebook_path path; do',
+                    '      p="$(jq -r ".tool_input.${key} // \\"\\"" <<<"$input")"',
+                    '      [[ -n "$p" ]] && is_env_path "$p" && block ".env ファイルへのアクセス（$p）"',
+                    '    done',
+                    '    ;;'
+                ],
+                deny: ['./.env', './.env.local', './.env.*.local', './.env.production', './.env.development', './.env.test',
+                    '**/.env', '**/.env.local', '**/.env.*.local', '**/.env.production', '**/.env.development', '**/.env.test'].map(p => 'Read(' + p + ')')
+            }
+        ];
+
+        // 言語ごとの「依存の追加・更新」のブロック（allow は許可したままにするコマンド）
+        const NODE_PM = [
+            G('(npm|yarn|bun)[[:space:]]+(install|i|add|ci|dlx)([[:space:]]|$)', 'npm/yarn/bun でのインストール' + ASK),
+            G('(npx|pnpx|pnx|bunx)([[:space:]]|$)', 'npx/pnpx/pnx/bunx' + ASK)
+        ];
+        const NODE_DENY = ['npm install *', 'npm i *', 'npx *', 'yarn add *', 'yarn dlx *'];
+        const INSTALL = {
+            ts_pnpm: {
+                allow: 'pnpm install',
+                bash: [G('pnpm[[:space:]]+(-g[[:space:]]+|--global[[:space:]]+)?(add|dlx|up|update|upgrade)([[:space:]]|$)', 'pnpm add/dlx/up' + ASK), ...NODE_PM],
+                deny: ['pnpm add *', 'pnpm dlx *', 'pnpm up *', 'pnpm update *', ...NODE_DENY]
+            },
+            ts_vp: {
+                allow: 'vp install',
+                bash: [
+                    G('vp[[:space:]]+(-g[[:space:]]+|--global[[:space:]]+)?(add|dlx|up|update|upgrade)([[:space:]]|$)', 'vp add/dlx/update' + ASK),
+                    G('vpx([[:space:]]|$)', 'vpx' + ASK),
+                    G('pnpm[[:space:]]+(add|dlx|up|update|upgrade)([[:space:]]|$)', 'pnpm add/dlx/up' + ASK),
+                    ...NODE_PM
+                ],
+                deny: ['vp add *', 'vp dlx *', 'vp update *', 'vpx *', 'pnpm add *', 'pnpm dlx *', ...NODE_DENY]
+            },
+            go: {
+                allow: 'go mod download / go mod tidy',
+                bash: [G('go[[:space:]]+(get|install)([[:space:]]|$)', 'go get / go install' + ASK)],
+                deny: ['go get *', 'go install *']
+            },
+            python: {
+                allow: 'uv sync',
+                bash: [
+                    G('uv[[:space:]]+(add|tool[[:space:]]+install)([[:space:]]|$)', 'uv add / uv tool install' + ASK),
+                    G('(uvx|poetry[[:space:]]+add)([[:space:]]|$)', 'uvx / poetry add' + ASK)
+                ],
+                deny: ['uv add *', 'uv tool install *', 'uvx *', 'poetry add *']
+            },
+            rust: {
+                allow: 'cargo build / cargo fetch',
+                bash: [G('cargo[[:space:]]+(add|install|binstall|update)([[:space:]]|$)', 'cargo add/install/update' + ASK)],
+                deny: ['cargo add *', 'cargo install *', 'cargo binstall *', 'cargo update *']
+            }
+        };
+
+        const GUARD_KEY = KEY + ':guard';
+        let guardSel = GUARD_GROUPS.map(g => g.id);
+        try { const z = JSON.parse(lsGet(GUARD_KEY, 'null')); if (Array.isArray(z)) guardSel = z; } catch (e) { }
+
+        function guardParts() {
+            const on = GUARD_GROUPS.filter(g => guardSel.includes(g.id));
+            const langs = Object.keys(LANGS).filter(id => state.langs.includes(id));
+            const bash = [], file = [], deny = [];
+            const add = (arr, xs) => { for (const x of xs) if (!arr.includes(x)) arr.push(x); };
+            for (const g of on) {
+                if (g.byLang) {
+                    if (!langs.length) continue;
+                    bash.push('', '    # --- 依存の追加・更新（許可: ' + langs.map(id => INSTALL[id].allow).join(' / ') + '） ---');
+                    for (const id of langs) { add(bash, INSTALL[id].bash); add(deny, INSTALL[id].deny.map(c => 'Bash(' + c + ')')); }
+                } else {
+                    if (bash.length) bash.push('');
+                    add(bash, g.bash);
+                    if (g.file) file.push(...g.file);
+                    add(deny, g.deny);
+                }
+            }
+            // Bash 系の deny を先、Read 系を後に
+            deny.sort((a, b) => (a.startsWith('Read') ? 1 : 0) - (b.startsWith('Read') ? 1 : 0));
+            return { on, langs, bash: bash.filter((l, i) => !(i === 0 && l === '')), file, deny };
+        }
+
+        const GUARD_SH = () => {
+            const p = guardParts();
+            if (!p.on.length) return '';
+            const tpl = $('#guardTpl').textContent.replace(/^\n/, '');
+            return tpl
+                .replace('#@LANGS@#', p.langs.length ? p.langs.map(id => LANGS[id].short).join(' / ') : '（なし）')
+                .replace('#@BASH@#', p.bash.length ? p.bash.join('\n') : '    :')
+                .replace('#@FILE@#\n', p.file.length ? p.file.join('\n') + '\n' : '');
+        };
+        const GUARD_SETTINGS = () => {
+            const p = guardParts();
+            if (!p.on.length) return '';
+            const matcher = p.file.length ? 'Bash|Read|Edit|Write|NotebookEdit|Grep|Glob' : 'Bash';
+            return JSON.stringify({
+                permissions: { deny: p.deny },
+                hooks: {
+                    PreToolUse: [{
+                        matcher,
+                        hooks: [{ type: 'command', command: 'bash "$CLAUDE_PROJECT_DIR/.claude/hooks/guard.sh"', timeout: 10 }]
+                    }]
+                }
+            }, null, 2) + '\n';
+        };
+
+        const guardPick = $('#guardPick');
+        for (const g of GUARD_GROUPS) {
+            const lab = document.createElement('label');
+            lab.className = 'chk';
+            lab.innerHTML = '<input type="checkbox" name="guard"><div><span></span><small></small></div>';
+            lab.querySelector('input').value = g.id;
+            lab.querySelector('input').checked = guardSel.includes(g.id);
+            lab.querySelector('span').textContent = g.label;
+            lab.querySelector('small').textContent = g.sub;
+            guardPick.appendChild(lab);
+        }
+        guardPick.addEventListener('change', () => {
+            guardSel = $$('input[name="guard"]:checked').map(e => e.value);
+            lsSet(GUARD_KEY, JSON.stringify(guardSel));
+            renderSkills();
+        });
+
         const SKILLS = [
             { id: 'test-design', title: '🧪 テスト（C1+C2）', md: SKILL_TEST },
             { id: 'commit', title: '📝 コミット（feat / fix / refactor / test / chore）', md: SKILL_COMMIT },
             { id: 'review', title: '👀 レビュー（must / want / imo / nits / info / ask）', md: SKILL_REVIEW },
-            { id: 'quality-gates', title: '✅ 品質ゲート（①〜③ の選択から）', md: SKILL_GATES }
+            { id: 'quality-gates', title: '✅ 品質ゲート（①〜③ の選択から）', md: SKILL_GATES },
+            { id: 'settings', title: '🛡️ settings.json（deny + フックの登録）', md: GUARD_SETTINGS, path: '.claude/settings.json', dl: 'settings.json', grid: 'guardGrid', err: '⑥ でブロックする項目を 1 つ以上選んでください。' },
+            { id: 'guard', title: '🛡️ guard.sh（PreToolUse フック）', md: GUARD_SH, path: '.claude/hooks/guard.sh', dl: 'guard.sh', grid: 'guardGrid', err: '⑥ でブロックする項目を 1 つ以上選んでください。' }
         ];
-        const skillPath = id => '.claude/skills/' + id + '/SKILL.md';
+        const skillPath = id => { const s = SKILLS.find(x => x.id === id); return (s && s.path) || '.claude/skills/' + id + '/SKILL.md'; };
         const ZIP_KEY = KEY + ':zip';
         let zipSel = SKILLS.map(s => s.id);
         try { const z = JSON.parse(lsGet(ZIP_KEY, 'null')); if (Array.isArray(z)) zipSel = z; } catch (e) { }
@@ -1458,22 +1681,24 @@ unwrap_used = "warn"`
             const card = document.createElement('section');
             card.className = 'card skill-card';
             card.id = 'skill-' + s.id;
-            card.innerHTML = '<h3></h3><div class="path"></div><pre></pre><p class="hint err" hidden>①〜③ で言語と項目を 1 つ以上選んでください。</p><div class="actions"><button type="button" class="primary" data-act="copy">📋 コピー</button><button type="button" data-act="dl">⬇ SKILL.md</button></div>';
+            card.innerHTML = '<h3></h3><div class="path"></div><pre></pre><p class="hint err" hidden></p><div class="actions"><button type="button" class="primary" data-act="copy">📋 コピー</button><button type="button" data-act="dl"></button></div>';
+            card.querySelector('.err').textContent = s.err || '①〜③ で言語と項目を 1 つ以上選んでください。';
+            card.querySelector('[data-act="dl"]').textContent = '⬇ ' + (s.dl || 'SKILL.md');
             card.querySelector('h3').textContent = s.title;
             card.querySelector('.path').textContent = skillPath(s.id);
             card.querySelector('[data-act="copy"]').addEventListener('click', () => copyText(s.md()));
             card.querySelector('[data-act="dl"]').addEventListener('click', () => {
-                downloadBlob(new Blob([s.md()], { type: 'text/markdown;charset=utf-8' }), 'SKILL.md');
+                downloadBlob(new Blob([s.md()], { type: (s.dl ? 'text/plain' : 'text/markdown') + ';charset=utf-8' }), s.dl || 'SKILL.md');
                 toast(skillPath(s.id) + ' として置いてください');
             });
-            skillGrid.appendChild(card);
+            (s.grid ? $('#' + s.grid) : skillGrid).appendChild(card);
 
             const lab = document.createElement('label');
             lab.className = 'chk';
             lab.innerHTML = '<input type="checkbox" name="zip"><span></span>';
             lab.querySelector('input').value = s.id;
             lab.querySelector('input').checked = zipSel.includes(s.id);
-            lab.querySelector('span').textContent = s.id;
+            lab.querySelector('span').textContent = s.path ? s.path.replace('.claude/', '') : s.id;
             zipPick.appendChild(lab);
         }
         zipPick.addEventListener('change', () => {
@@ -1510,13 +1735,13 @@ unwrap_used = "warn"`
                 if (!zipSel.includes(s.id)) continue;
                 const md = s.md();
                 if (!md) continue;
-                zip.file(skillPath(s.id), md);
+                zip.file(skillPath(s.id), md, s.id === 'guard' ? { unixPermissions: '755' } : {});
                 n++;
             }
             if (!n) { err.textContent = '含めるスキルがありません。'; err.hidden = false; return; }
-            const blob = await zip.generateAsync({ type: 'blob' });
+            const blob = await zip.generateAsync({ type: 'blob', platform: 'UNIX' });
             downloadBlob(blob, 'claude-skills.zip');
-            toast(n + ' 件のスキルを ZIP にしました');
+            toast(n + ' 件のファイルを ZIP にしました');
         });
 
         update();
@@ -1529,6 +1754,7 @@ unwrap_used = "warn"`
                 { element: '#optCard', popover: { title: '③ オプション', description: 'E2E の対象（Web UI / API / CLI）、カバレッジの下限、設定ファイル例や speckit への指示文を含めるかを選べます。設定は自動で保存されます。', side: 'right', align: 'start' } },
                 { element: '#outputCard', popover: { title: '④ 出力', description: '「まとめてコピー」で全文をコピーし、/speckit.constitution の後ろに貼り付けます。.md でも保存できます。ツールのバージョンや細かいルールは、プロジェクトに合わせて調整してください。', side: 'left', align: 'start' } },
                 { element: '#skillsHead', popover: { title: '⑤ 言語に関係ないスキル', description: 'テスト（C1+C2）・コミット・レビューの SKILL.md を、それぞれ下の枠からコピーできます。「まとめて ZIP」で .claude/skills/<スキル名>/SKILL.md の構成のまま一括ダウンロードできます。品質ゲートのスキルは ①〜③ の選択から作ります。', side: 'top', align: 'start' } },
+                { element: '#guardHead', popover: { title: '⑥ ガード', description: 'Claude Code に削除・破壊的な Git 操作・依存の追加・.env の読み取りをさせないための settings.json と guard.sh を作ります。依存の追加は ① で選んだ言語のコマンドに差し替わります。', side: 'top', align: 'start' } },
                 { element: '#btnTheme', popover: { title: 'ライト / ダーク', description: '「自動」「ライト」「ダーク」を順に切り替えます。', side: 'bottom', align: 'end' } },
                 { element: '#btnHelp', popover: { title: 'ツアーをもう一度', description: 'このボタンでいつでも再表示できます。URLに ?onBoarding=1 を付けて開いても始まります。', side: 'bottom', align: 'end' } }
             ]
