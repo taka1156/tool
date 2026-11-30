@@ -90,6 +90,8 @@ Cloudflare Workersの設定を入力し、`wrangler.jsonc` または `wrangler.t
 
 speckit の constitution に貼る「品質ゲート」の規約と、Claude Code 用のスキルをまとめて作るツールです。
 
+- タブで「speckit 規約」と「汎用スキル・ガード」を切り替え（言語の選択は共通。`#speckit` / `#skills` で開くタブを指定可）。汎用スキルだけ使うときは言語の選択は不要
+
 - 言語: TS（pnpm）/ TS（Vite+）/ Go / Python / Rust（複数選択で言語ごとの節を続けて出力）
 - 項目: Lint・フォーマッター・型チェック・テスト・E2E（E2E の対象は Web UI / HTTP API / CLI から選択）
 - コマンド一覧の表（確認コマンド・自動修正コマンド）、MUST / SHOULD 付きのルール、設定ファイルの例

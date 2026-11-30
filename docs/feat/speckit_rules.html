@@ -426,6 +426,48 @@
             margin-bottom: 0;
         }
 
+        .tabs-wrap,
+        .lang-wrap {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 12px 16px 0;
+        }
+
+        .tabbar {
+            display: flex;
+            gap: 4px;
+            border-bottom: 1px solid var(--border);
+            overflow-x: auto;
+        }
+
+        .tab {
+            border: 1px solid transparent;
+            border-bottom: none;
+            border-radius: 8px 8px 0 0;
+            background: transparent;
+            color: var(--muted);
+            padding: 8px 14px;
+            margin-bottom: -1px;
+            font-size: 14px;
+            white-space: nowrap;
+        }
+
+        .tab:hover {
+            background: var(--hover);
+            color: var(--text);
+        }
+
+        .tab[aria-selected="true"] {
+            background: var(--panel);
+            color: var(--text);
+            border-color: var(--border);
+            font-weight: 700;
+        }
+
+        #tabSkills {
+            padding-top: 16px;
+        }
+
         /* driver.js をテーマに合わせる */
         .driver-popover {
             background: var(--panel);
@@ -451,21 +493,31 @@
         <button id="btnHelp" type="button" title="使い方ツアー">？</button>
     </header>
 
-    <main class="layout">
-        <div class="col">
-            <section class="card" id="langCard">
-                <h2>① 言語（複数選択できます）</h2>
-                <div class="lang-grid" id="langGrid"></div>
-                <p class="hint">フロントは TS、API は Go のように複数選ぶと、言語ごとの節を続けて出力します。</p>
-            </section>
+    <div class="tabs-wrap">
+        <div class="tabbar" role="tablist" id="tabbar">
+            <button type="button" class="tab" role="tab" id="tabBtnSpeckit" data-tab="speckit" aria-controls="tabSpeckit">📜 speckit 規約</button>
+            <button type="button" class="tab" role="tab" id="tabBtnSkills" data-tab="skills" aria-controls="tabSkills">🧩 汎用スキル・ガード</button>
+        </div>
+    </div>
 
+    <div class="lang-wrap">
+        <section class="card" id="langCard">
+            <h2>言語（両方のタブで共通・複数選択できます）</h2>
+            <div class="lang-grid" id="langGrid"></div>
+            <p class="hint">speckit 規約では言語ごとの規約を、汎用スキルでは品質ゲートのスキルとガードの依存ブロックを、選んだ言語に合わせて作ります。テスト・コミット・レビューのスキルだけを使うなら、言語は選ばなくてもかまいません。</p>
+        </section>
+
+    </div>
+
+    <main class="layout" id="tabSpeckit" role="tabpanel" aria-labelledby="tabBtnSpeckit">
+        <div class="col">
             <section class="card" id="itemsCard">
-                <h2>② 含める項目</h2>
+                <h2>① 含める項目</h2>
                 <div class="chk-list" id="itemList"></div>
             </section>
 
             <section class="card" id="optCard">
-                <h2>③ オプション</h2>
+                <h2>② オプション</h2>
                 <div class="field">
                     <label for="e2eKind">E2E の対象</label>
                     <select id="e2eKind">
@@ -488,7 +540,7 @@
         <div class="col">
             <section class="card" id="outputCard">
                 <div class="out-head">
-                    <h2>④ 出力（Markdown）</h2>
+                    <h2>③ 出力（Markdown）</h2>
                     <span class="hint" id="outStat"></span>
                 </div>
                 <pre id="out" class="out"></pre>
@@ -501,14 +553,16 @@
         </div>
     </main>
 
+    <div id="tabSkills" role="tabpanel" aria-labelledby="tabBtnSkills" hidden>
+
     <section class="skills-wrap" id="skillsWrap">
         <div class="card" id="skillsHead">
             <div class="out-head">
-                <h2>⑤ 言語に関係ないスキル（Claude Code の SKILL.md）</h2>
-                <button id="btnZip" type="button" class="primary">🗜 まとめて ZIP ダウンロード（⑤ + ⑥）</button>
+                <h2>① スキル（Claude Code の SKILL.md）</h2>
+                <button id="btnZip" type="button" class="primary">🗜 まとめて ZIP ダウンロード（スキル + ガード）</button>
             </div>
             <div class="zip-pick" id="zipPick"></div>
-            <p class="hint">ZIP は <code>.claude/skills/&lt;スキル名&gt;/SKILL.md</code> と ⑥ の <code>.claude/settings.json</code> / <code>.claude/hooks/guard.sh</code> の構成です。プロジェクトのルートで展開するとそのまま使えます（<code>.claude</code> は隠しフォルダなので、Finder などでは表示されないことがあります）。品質ゲートは ①〜③ の選択内容から作ります。</p>
+            <p class="hint">ZIP は <code>.claude/skills/&lt;スキル名&gt;/SKILL.md</code> と、② の <code>.claude/settings.json</code> / <code>.claude/hooks/guard.sh</code> の構成です。プロジェクトのルートで展開するとそのまま使えます（<code>.claude</code> は隠しフォルダなので、Finder などでは表示されないことがあります）。品質ゲートだけは、上で選んだ言語と speckit タブの項目・オプションから作ります。</p>
             <p class="hint err" id="zipErr" hidden></p>
         </div>
         <div class="skill-grid" id="skillGrid"></div>
@@ -516,15 +570,16 @@
 
     <section class="skills-wrap" id="guardWrap">
         <div class="card" id="guardHead">
-            <h2>⑥ ガード（.claude/settings.json + .claude/hooks/guard.sh）</h2>
-            <p class="hint" style="margin-top:0">Claude Code が削除・破壊的な Git 操作・依存の追加・.env の読み取りをしないよう、<code>permissions.deny</code> と PreToolUse フックの両方で止めます。依存の追加は ① で選んだ言語のコマンドに差し替わります。</p>
+            <h2>② ガード（.claude/settings.json + .claude/hooks/guard.sh）</h2>
+            <p class="hint" style="margin-top:0">Claude Code が削除・破壊的な Git 操作・依存の追加・.env の読み取りをしないよう、<code>permissions.deny</code> と PreToolUse フックの両方で止めます。依存の追加は、上で選んだ言語のコマンドに差し替わります。</p>
             <div class="zip-pick guard-pick" id="guardPick"></div>
-            <p class="hint">フックの実行には <code>jq</code> が必要です（ない場合は安全側に倒して、対象のツール呼び出しをすべてブロックします）。既存の <code>.claude/settings.json</code> がある場合は、<code>permissions.deny</code> と <code>hooks</code> を手で統合してください。ZIP には ⑤ のボタンからまとめて入れられます。</p>
+            <p class="hint">フックの実行には <code>jq</code> が必要です（ない場合は安全側に倒して、対象のツール呼び出しをすべてブロックします）。既存の <code>.claude/settings.json</code> がある場合は、<code>permissions.deny</code> と <code>hooks</code> を手で統合してください。ZIP には ① のボタンからまとめて入れられます。</p>
         </div>
         <div class="skill-grid" id="guardGrid"></div>
     </section>
+    </div>
 
-    <!-- ⑥ guard.sh のひな形（#@...@# を JS で差し替える） -->
+    <!-- ガードの guard.sh のひな形（#@...@# を JS で差し替える） -->
     <script type="text/plain" id="guardTpl">
 #!/usr/bin/env bash
 # PreToolUse guard: 削除・破壊的な Git 操作・依存の追加・.env の読み取りをブロックする。
@@ -1303,7 +1358,7 @@ unwrap_used = "warn"`
             renderSkills();
         }
         const updateLater = debounce(update, 120);
-        document.addEventListener('change', e => { if (e.target.closest('main')) update(); });
+        document.addEventListener('change', e => { if (e.target.closest('#langCard, #tabSpeckit')) update(); });
         $('#coverage').addEventListener('input', updateLater);
 
         $('#btnCopy').addEventListener('click', () => copyText(out.textContent));
@@ -1632,7 +1687,7 @@ unwrap_used = "warn"`
                 deny: ['git rm *', 'git clean *', 'git branch -D *', 'git push --force *', 'git push -f *', 'git reset --hard *'].map(c => 'Bash(' + c + ')')
             },
             {
-                id: 'install', label: '依存の追加・更新（① で選んだ言語）', sub: '言語ごとに差し替え。lockfile どおりのインストールは許可',
+                id: 'install', label: '依存の追加・更新（上で選んだ言語）', sub: '言語ごとに差し替え。lockfile どおりのインストールは許可',
                 byLang: true
             },
             {
@@ -1781,9 +1836,9 @@ unwrap_used = "warn"`
             { id: 'e2e-scenario', title: '🎬 E2E（受け入れシナリオ）', md: SKILL_E2E },
             { id: 'commit', title: '📝 コミット（feat / fix / refactor / test / chore）', md: SKILL_COMMIT },
             { id: 'review', title: '👀 レビュー（must / want / imo / nits / info / ask）', md: SKILL_REVIEW },
-            { id: 'quality-gates', title: '✅ 品質ゲート（①〜③ の選択から）', md: SKILL_GATES },
-            { id: 'settings', title: '🛡️ settings.json（deny + フックの登録）', md: GUARD_SETTINGS, path: '.claude/settings.json', dl: 'settings.json', grid: 'guardGrid', err: '⑥ でブロックする項目を 1 つ以上選んでください。' },
-            { id: 'guard', title: '🛡️ guard.sh（PreToolUse フック）', md: GUARD_SH, path: '.claude/hooks/guard.sh', dl: 'guard.sh', grid: 'guardGrid', err: '⑥ でブロックする項目を 1 つ以上選んでください。' }
+            { id: 'quality-gates', title: '✅ 品質ゲート（言語 + speckit タブの項目から）', err: '言語を 1 つ以上選んでください（項目は speckit タブの ① で選びます）。', md: SKILL_GATES },
+            { id: 'settings', title: '🛡️ settings.json（deny + フックの登録）', md: GUARD_SETTINGS, path: '.claude/settings.json', dl: 'settings.json', grid: 'guardGrid', err: '② でブロックする項目を 1 つ以上選んでください。' },
+            { id: 'guard', title: '🛡️ guard.sh（PreToolUse フック）', md: GUARD_SH, path: '.claude/hooks/guard.sh', dl: 'guard.sh', grid: 'guardGrid', err: '② でブロックする項目を 1 つ以上選んでください。' }
         ];
         const skillPath = id => { const s = SKILLS.find(x => x.id === id); return (s && s.path) || '.claude/skills/' + id + '/SKILL.md'; };
         const ZIP_KEY = KEY + ':zip';
@@ -1809,7 +1864,7 @@ unwrap_used = "warn"`
             card.className = 'card skill-card';
             card.id = 'skill-' + s.id;
             card.innerHTML = '<h3></h3><div class="path"></div><pre></pre><p class="hint err" hidden></p><div class="actions"><button type="button" class="primary" data-act="copy">📋 コピー</button><button type="button" data-act="dl"></button></div>';
-            card.querySelector('.err').textContent = s.err || '①〜③ で言語と項目を 1 つ以上選んでください。';
+            card.querySelector('.err').textContent = s.err || '';
             card.querySelector('[data-act="dl"]').textContent = '⬇ ' + (s.dl || 'SKILL.md');
             card.querySelector('h3').textContent = s.title;
             card.querySelector('.path').textContent = skillPath(s.id);
@@ -1873,17 +1928,55 @@ unwrap_used = "warn"`
 
         update();
 
+        /* ---------- タブ ---------- */
+        const TAB_KEY = KEY + ':tab';
+        const TABS = ['speckit', 'skills'];
+        let tab = (location.hash || '').replace('#', '');
+        if (!TABS.includes(tab)) tab = lsGet(TAB_KEY, 'speckit');
+        if (!TABS.includes(tab)) tab = 'speckit';
+        function showTab(t, focus) {
+            tab = t;
+            $$('#tabbar .tab').forEach(b => {
+                const on = b.dataset.tab === t;
+                b.setAttribute('aria-selected', on ? 'true' : 'false');
+                b.tabIndex = on ? 0 : -1;
+                if (on && focus) b.focus();
+            });
+            $('#tabSpeckit').hidden = t !== 'speckit';
+            $('#tabSkills').hidden = t !== 'skills';
+            lsSet(TAB_KEY, t);
+            try { history.replaceState(null, '', location.pathname + location.search + '#' + t); } catch (e) { }
+        }
+        $('#tabbar').addEventListener('click', e => { const b = e.target.closest('.tab'); if (b) showTab(b.dataset.tab); });
+        $('#tabbar').addEventListener('keydown', e => {
+            if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+            const i = TABS.indexOf(tab) + (e.key === 'ArrowRight' ? 1 : -1);
+            showTab(TABS[(i + TABS.length) % TABS.length], true);
+        });
+        window.addEventListener('hashchange', () => { const t = location.hash.replace('#', ''); if (TABS.includes(t) && t !== tab) showTab(t); });
+        showTab(tab);
+
+        const TOUR_COMMON_HEAD = [
+            { popover: { title: 'Speckit Rules', description: '上のタブで「speckit 規約」と「汎用スキル・ガード」を切り替えます。speckit 規約は constitution に貼る言語別の品質ゲート、汎用スキル・ガードは Claude Code 用の SKILL.md と settings.json / guard.sh です。' } },
+            { element: '#tabbar', popover: { title: 'タブ', description: 'クリックか左右の矢印キーで切り替えます。URL の末尾（#speckit / #skills）でも開くタブを指定できます。', side: 'bottom', align: 'start' } },
+            { element: '#langCard', popover: { title: '言語（共通）', description: 'TS（pnpm）/ TS（Vite+）/ Go / Python / Rust から選びます。両方のタブで共通です。テスト・コミット・レビューのスキルだけなら選ばなくてもかまいません。', side: 'bottom', align: 'start' } }
+        ];
+        const TOUR_TAIL = [
+            { element: '#btnTheme', popover: { title: 'ライト / ダーク', description: '「自動」「ライト」「ダーク」を順に切り替えます。', side: 'bottom', align: 'end' } },
+            { element: '#btnHelp', popover: { title: 'ツアーをもう一度', description: 'このボタンでいつでも再表示できます。開いているタブの説明が出ます。URLに ?onBoarding=1 を付けて開いても始まります。', side: 'bottom', align: 'end' } }
+        ];
         initCommon({
             steps: () => [
-                { popover: { title: 'Speckit Rules', description: '言語を選ぶと、Lint・フォーマッター・型チェック・テスト・E2E の規約を Markdown でまとめて出力します。speckit の constitution にそのまま貼り付けられます。下には、テスト（ユニット・結合・E2E）・コミット・レビューの Claude Code 用スキルと、ガードの設定もあります。' } },
-                { element: '#langCard', popover: { title: '① 言語', description: 'TS（pnpm）/ TS（Vite+）/ Go / Python / Rust から選びます。複数選ぶと言語ごとの節を続けて出力します。', side: 'right', align: 'start' } },
-                { element: '#itemsCard', popover: { title: '② 含める項目', description: '出力に含める項目を選びます。外した項目はコマンド一覧からも消えます。', side: 'right', align: 'start' } },
-                { element: '#optCard', popover: { title: '③ オプション', description: 'E2E の対象（Web UI / API / CLI）、カバレッジの下限、設定ファイル例や speckit への指示文を含めるかを選べます。設定は自動で保存されます。', side: 'right', align: 'start' } },
-                { element: '#outputCard', popover: { title: '④ 出力', description: '「まとめてコピー」で全文をコピーし、/speckit.constitution の後ろに貼り付けます。.md でも保存できます。ツールのバージョンや細かいルールは、プロジェクトに合わせて調整してください。', side: 'left', align: 'start' } },
-                { element: '#skillsHead', popover: { title: '⑤ 言語に関係ないスキル', description: 'ユニット（C1+C2）・結合（境界・異常系）・E2E（受け入れシナリオ）のテストと、コミット・レビューの SKILL.md を、それぞれ下の枠からコピーできます。「まとめて ZIP」で .claude/skills/<スキル名>/SKILL.md の構成のまま一括ダウンロードできます。品質ゲートのスキルは ①〜③ の選択から作ります。', side: 'top', align: 'start' } },
-                { element: '#guardHead', popover: { title: '⑥ ガード', description: 'Claude Code に削除・破壊的な Git 操作・依存の追加・.env の読み取りをさせないための settings.json と guard.sh を作ります。依存の追加は ① で選んだ言語のコマンドに差し替わります。', side: 'top', align: 'start' } },
-                { element: '#btnTheme', popover: { title: 'ライト / ダーク', description: '「自動」「ライト」「ダーク」を順に切り替えます。', side: 'bottom', align: 'end' } },
-                { element: '#btnHelp', popover: { title: 'ツアーをもう一度', description: 'このボタンでいつでも再表示できます。URLに ?onBoarding=1 を付けて開いても始まります。', side: 'bottom', align: 'end' } }
+                ...TOUR_COMMON_HEAD,
+                ...(tab === 'speckit' ? [
+                    { element: '#itemsCard', popover: { title: '① 含める項目', description: '出力に含める項目を選びます。外した項目はコマンド一覧からも消えます。', side: 'right', align: 'start' } },
+                    { element: '#optCard', popover: { title: '② オプション', description: 'E2E の対象（Web UI / API / CLI）、カバレッジの下限、設定ファイル例や speckit への指示文を含めるかを選べます。設定は自動で保存されます。', side: 'right', align: 'start' } },
+                    { element: '#outputCard', popover: { title: '③ 出力', description: '「まとめてコピー」で全文をコピーし、/speckit.constitution の後ろに貼り付けます。.md でも保存できます。ツールのバージョンや細かいルールは、プロジェクトに合わせて調整してください。', side: 'left', align: 'start' } }
+                ] : [
+                    { element: '#skillsHead', popover: { title: '① スキル', description: 'ユニット（C1+C2）・結合（境界・異常系）・E2E（受け入れシナリオ）のテストと、コミット・レビューの SKILL.md を、それぞれ下の枠からコピーできます。「まとめて ZIP」で .claude/ 以下の構成のまま一括ダウンロードできます。品質ゲートのスキルだけは、言語と speckit タブの項目から作ります。', side: 'bottom', align: 'start' } },
+                    { element: '#guardHead', popover: { title: '② ガード', description: 'Claude Code に削除・破壊的な Git 操作・依存の追加・.env の読み取りをさせないための settings.json と guard.sh を作ります。依存の追加は、上で選んだ言語のコマンドに差し替わります。', side: 'top', align: 'start' } }
+                ]),
+                ...TOUR_TAIL
             ]
         });
     </script>
