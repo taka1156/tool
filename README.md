@@ -90,13 +90,14 @@ Cloudflare Workersの設定を入力し、`wrangler.jsonc` または `wrangler.t
 
 AI（speckit / Claude Code）向けの開発ルールを作るツールです。speckit の constitution に貼る言語別の「品質ゲート」と、Claude Code 用のスキル・ガードをまとめて出力します。
 
+- 出力の言語を日本語 / English で切り替え（speckit 規約・スキル・CLAUDE.md・guard.sh のすべてに反映。画面の文言は日本語のまま）
 - タブで「speckit 規約」と「汎用スキル・ガード」を切り替え（言語の選択は共通。`#speckit` / `#skills` で開くタブを指定可）。汎用スキルだけ使うときは言語の選択は不要
 
 - 言語: TS（pnpm）/ TS（Vite+）/ Go / Python / Rust（複数選択で言語ごとの節を続けて出力）
 - 項目: Lint・フォーマッター・型チェック・テスト・E2E（E2E の対象は Web UI / HTTP API / CLI から選択）
 - コマンド一覧の表（確認コマンド・自動修正コマンド）、MUST / SHOULD 付きのルール、設定ファイルの例
 - カバレッジの下限、共通ルール（CI・マージ条件）、speckit への指示文の有無を指定
-- 汎用スキル（日本語 / English を切り替え）: ユニットテスト（C1+C2）・結合テスト（入出力の境界と異常系）・E2E（spec の受け入れシナリオ）・コミット（feat / fix / refactor / test / chore）・レビュー（must / want / imo / nits / info / ask）
+- 汎用スキル: ユニットテスト（C1+C2）・結合テスト（入出力の境界と異常系）・E2E（spec の受け入れシナリオ）・コミット（feat / fix / refactor / test / chore）・レビュー（must / want / imo / nits / info / ask）
 - `CLAUDE.md`: 選んだ言語の品質ゲートのコマンド（常に守らせるもの）と、スキル・ガードの使い分け
 - ガード: `.claude/settings.json`（`permissions.deny` + PreToolUse フックの登録）と `.claude/hooks/guard.sh` を生成。削除・Git の破壊的な操作（`--no-verify` を含む）・システム / グローバルのインストール・.env の読み取りは共通、依存の追加・更新は選んだ言語のコマンド（pnpm / vp / go / uv / cargo）に差し替え。lockfile どおりのインストール（`pnpm install` / `vp install` / `uv sync` など）は許可
 - スキル・CLAUDE.md・ガードは個別にコピー・ダウンロード、または `CLAUDE.md` と `.claude/` 以下の構成のまま ZIP で一括ダウンロード
