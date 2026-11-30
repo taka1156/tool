@@ -6,8 +6,8 @@
 <!-- tool:csp（外部への通信をブラウザに禁止させる。scripts/tool.py が自動で入れる。手で編集しない） -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="言語別の Lint・テスト・E2E 規約と、スキル（SKILL.md）・ガード（settings.json + guard.sh）をコピー・ZIP出力">
-    <title>speckit 規約ジェネレーター</title>
+    <meta name="description" content="AI（speckit / Claude Code）向けに、言語別の品質ゲート規約とスキル（SKILL.md）・ガードをコピー・ZIP出力">
+    <title>AI 向け開発ルールジェネレーター</title>
 <!-- tool:head（scripts/tool.py が自動生成。手で編集しない） -->
 <link rel="canonical" href="https://tool.taka1156.site/feat/speckit_rules.html">
 <link rel="icon" href="../assets/favicon.ico" sizes="any">
@@ -15,8 +15,8 @@
 <meta name="apple-mobile-web-app-title" content="tool">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="tool">
-<meta property="og:title" content="speckit 規約ジェネレーター | tool">
-<meta property="og:description" content="言語別の Lint・テスト・E2E 規約と、スキル（SKILL.md）・ガード（settings.json + guard.sh）をコピー・ZIP出力">
+<meta property="og:title" content="AI 向け開発ルールジェネレーター | tool">
+<meta property="og:description" content="AI（speckit / Claude Code）向けに、言語別の品質ゲート規約とスキル（SKILL.md）・ガードをコピー・ZIP出力">
 <meta property="og:url" content="https://tool.taka1156.site/feat/speckit_rules.html">
 <meta property="og:image" content="https://tool.taka1156.site/assets/ogp.png?v=d6b7431c">
 <meta property="og:image:width" content="1200">
@@ -25,7 +25,7 @@
 <meta property="og:locale" content="ja_JP">
 <meta name="twitter:card" content="summary_large_image">
 <!-- /tool:head -->
-    <meta name="tool:name" content="speckit rules">
+    <meta name="tool:name" content="ai dev rules">
     <meta name="tool:category" content="その他">
     <meta name="tool:date" content="2026-11-30">
     <meta name="color-scheme" content="light dark">
@@ -487,7 +487,7 @@
 
 <body>
     <header class="app-header">
-        <h1>📏 Speckit Rules Generator</h1>
+        <h1>🤖 AI Dev Rules Generator</h1>
         <div class="spacer"></div>
         <button id="btnTheme" type="button" title="テーマ切替（自動 / ライト / ダーク）">🌓 自動</button>
         <button id="btnHelp" type="button" title="使い方ツアー">？</button>
@@ -583,7 +583,7 @@
     <script type="text/plain" id="guardTpl">
 #!/usr/bin/env bash
 # PreToolUse guard: 削除・破壊的な Git 操作・依存の追加・.env の読み取りをブロックする。
-# 生成元: speckit rules（https://tool.taka1156.site/feat/speckit_rules.html）
+# 生成元: ai dev rules（https://tool.taka1156.site/feat/speckit_rules.html）
 # exit 2 = ツール呼び出しをブロック。stderr の内容が理由として Claude に渡る。
 # 対象言語: #@LANGS@#
 set -u
@@ -1957,7 +1957,7 @@ unwrap_used = "warn"`
         showTab(tab);
 
         const TOUR_COMMON_HEAD = [
-            { popover: { title: 'Speckit Rules', description: '言語を選んだあと、その下のタブで「speckit 規約」と「汎用スキル・ガード」を切り替えます。speckit 規約は constitution に貼る言語別の品質ゲート、汎用スキル・ガードは Claude Code 用の SKILL.md と settings.json / guard.sh です。' } },
+            { popover: { title: 'AI Dev Rules', description: 'AI（speckit / Claude Code）に渡す開発ルールを作ります。言語を選んだあと、その下のタブで「speckit 規約」と「汎用スキル・ガード」を切り替えます。speckit 規約は constitution に貼る言語別の品質ゲート、汎用スキル・ガードは Claude Code 用の SKILL.md と settings.json / guard.sh です。' } },
             { element: '#langCard', popover: { title: '言語（共通）', description: 'TS（pnpm）/ TS（Vite+）/ Go / Python / Rust から選びます。下のどちらのタブでも共通です。テスト・コミット・レビューのスキルだけなら選ばなくてもかまいません。', side: 'bottom', align: 'start' } },
             { element: '#tabbar', popover: { title: 'タブ', description: 'クリックか左右の矢印キーで切り替えます。URL の末尾（#speckit / #skills）でも開くタブを指定できます。', side: 'bottom', align: 'start' } }
         ];

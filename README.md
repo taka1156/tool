@@ -20,7 +20,7 @@
 | その他 | wrangler config | `docs/feat/wrangler_config.html` | フォーム入力から wrangler.jsonc / wrangler.toml を生成 |
 | その他 | vite plus check | `docs/feat/vite_plus_check.html` | チェックリストに答えて、Vite+ への移行が完全移行・部分的・非推奨のどれに向くかを判定 |
 | その他 | prompt guard | `docs/feat/prompt_guard.html` | AIに送る前のプロンプトから個人情報・社内情報・認証情報を検出して警告・マスク |
-| その他 | speckit rules | `docs/feat/speckit_rules.html` | 言語別の Lint・フォーマッター・テスト・E2E 規約と、テスト・コミット・レビューのスキル（SKILL.md）・ガード（settings.json + guard.sh）をまとめてコピー・ZIP出力 |
+| その他 | ai dev rules | `docs/feat/speckit_rules.html` | AI（speckit / Claude Code）向けに、言語別の品質ゲート規約とスキル（SKILL.md）・ガード（settings.json + guard.sh）をコピー・ZIP出力 |
 
 ### crop
 
@@ -84,11 +84,11 @@ Cloudflare Workersの設定を入力し、`wrangler.jsonc` または `wrangler.t
 - 質問設定の JSON 読み込み（形式・frontmatter の項目・本文の質問と見出し）。本文の項目は `group: "本文"` と `heading` を持つ質問
 - AI 用プロンプトのコピー。この Schema を埋め込んだ、質問設定を AI に作らせるためのプロンプトを得られます
 
-### speckit rules
+### ai dev rules
 
 `docs/feat/speckit_rules.html`
 
-speckit の constitution に貼る「品質ゲート」の規約と、Claude Code 用のスキルをまとめて作るツールです。
+AI（speckit / Claude Code）向けの開発ルールを作るツールです。speckit の constitution に貼る言語別の「品質ゲート」と、Claude Code 用のスキル・ガードをまとめて出力します。
 
 - タブで「speckit 規約」と「汎用スキル・ガード」を切り替え（言語の選択は共通。`#speckit` / `#skills` で開くタブを指定可）。汎用スキルだけ使うときは言語の選択は不要
 
