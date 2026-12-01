@@ -348,7 +348,54 @@
             flex: 1;
             min-height: 0;
             display: grid;
-            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+            grid-template-columns: minmax(0, var(--editor-w, 1fr)) 6px minmax(0, 1fr);
+        }
+
+        /* サイズ変更の仕切り（ドラッグ・タッチ・矢印キー。ダブルクリックで元に戻す） */
+        .splitter {
+            position: relative;
+            background: var(--border);
+            touch-action: none;
+            z-index: 5;
+        }
+
+        .splitter::after {
+            content: "";
+            position: absolute;
+        }
+
+        .splitter:hover,
+        .splitter:focus-visible,
+        .splitter.active {
+            background: var(--accent);
+            outline: none;
+        }
+
+        .splitter-v {
+            cursor: col-resize;
+        }
+
+        .splitter-v::after {
+            inset: 0 -5px;
+        }
+
+        .splitter-h {
+            flex: none;
+            height: 6px;
+            cursor: row-resize;
+        }
+
+        .splitter-h::after {
+            inset: -5px 0;
+        }
+
+        body.resizing {
+            user-select: none;
+        }
+
+        /* ドラッグ中に iframe がマウスを奪わないように */
+        body.resizing iframe {
+            pointer-events: none;
         }
 
         .pane {
@@ -357,10 +404,6 @@
             display: flex;
             flex-direction: column;
             background: var(--panel);
-        }
-
-        .pane+.pane {
-            border-left: 1px solid var(--border);
         }
 
         .pane-title {
@@ -434,7 +477,7 @@
         }
 
         #previewBox {
-            flex: 0 0 40%;
+            flex: 0 0 var(--preview-h, 40%);
             min-height: 100px;
             display: flex;
             flex-direction: column;
@@ -659,8 +702,11 @@
                 grid-template-columns: 1fr;
             }
 
-            .pane+.pane {
-                border-left: 0;
+            #splitMain {
+                display: none;
+            }
+
+            #outPane {
                 border-top: 1px solid var(--border);
             }
 
@@ -721,6 +767,7 @@
             <div class="pane-title"><span class="name">main.ts</span></div>
             <div id="editor"><div class="editor-loading">エディターを読み込み中…</div></div>
         </section>
+        <div class="splitter splitter-v" id="splitMain" role="separator" aria-orientation="vertical" aria-label="エディターと実行結果の幅" tabindex="0" title="ドラッグで幅を変更（ダブルクリックで元に戻す）"></div>
         <section class="pane" id="outPane">
             <div class="pane-title" role="tablist">
                 <button class="tab" type="button" role="tab" id="tabRun" data-panel="panelRun" aria-selected="true">実行結果</button>
@@ -732,6 +779,7 @@
                 <div id="previewBox">
                     <div class="sub-title">プレビュー（DOM モード・サンドボックス）</div>
                     <div id="frameWrap"></div>
+                    <div class="splitter splitter-h" id="splitPreview" role="separator" aria-orientation="horizontal" aria-label="プレビューとコンソールの高さ" tabindex="0" title="ドラッグで高さを変更（ダブルクリックで元に戻す）"></div>
                 </div>
                 <div class="sub-title"><span id="consoleTitle">コンソール</span><span class="spacer"></span><button id="btnClear" type="button">クリア</button></div>
                 <div id="console"><div class="empty">「▶ 実行」を押すと、console.log の出力がここに出ます。</div></div>
@@ -808,6 +856,7 @@
                         <li><code>?code=…</code>：lz-string で圧縮したコード（公式 Playground の <code>#code/…</code> も開けます）</li>
                         <li><code>&amp;run=dom</code>：DOM モードで開く</li>
                         <li><code>?onBoarding=1</code>：使い方ツアーを表示</li>
+                        <li>仕切り（エディターと右側の間、プレビューとコンソールの間）はドラッグで大きさを変えられます。ダブルクリックで元に戻ります。</li>
                     </ul>
                     <p class="help-foot">コンパイラ: tsrs（TypeScript 7 の Rust 移植）の WebAssembly 版 / エディター: Monaco Editor</p>
                 </div>
@@ -1504,6 +1553,65 @@ onmessage = async (e) => {
 
         $('#btnModeHelp').addEventListener('click', () => showTab('panelHelp'));
 
+        /* ---------- サイズ変更の仕切り ---------- */
+        // pos: 仕切りの位置（0〜1 の割合）。容器の中でのマウス / 指の位置から計算し、CSS 変数に入れて保存する
+        function makeSplitter(handle, { container, target, cssVar, axis, min, max, key }) {
+            const apply = (v) => {
+                if (v == null) target.style.removeProperty(cssVar);
+                else target.style.setProperty(cssVar, (v * 100).toFixed(1) + '%');
+            };
+            const save = (v) => {
+                settings.layout = Object.assign({}, settings.layout, { [key]: v });
+                saveSettings();
+            };
+            const clamp = (v) => Math.min(max, Math.max(min, v));
+            const posOf = (e) => {
+                const r = container().getBoundingClientRect();
+                return axis === 'x' ? (e.clientX - r.left) / r.width : (e.clientY - r.top) / r.height;
+            };
+            const saved = settings.layout && settings.layout[key];
+            if (typeof saved === 'number') apply(clamp(saved));
+
+            let current = typeof saved === 'number' ? saved : null;
+            handle.addEventListener('pointerdown', (e) => {
+                e.preventDefault();
+                handle.setPointerCapture(e.pointerId);
+                handle.classList.add('active');
+                document.body.classList.add('resizing');
+            });
+            handle.addEventListener('pointermove', (e) => {
+                if (!handle.hasPointerCapture(e.pointerId)) return;
+                current = clamp(posOf(e));
+                apply(current);
+            });
+            const end = (e) => {
+                if (!handle.hasPointerCapture(e.pointerId)) return;
+                handle.releasePointerCapture(e.pointerId);
+                handle.classList.remove('active');
+                document.body.classList.remove('resizing');
+                if (current != null) save(current);
+            };
+            handle.addEventListener('pointerup', end);
+            handle.addEventListener('pointercancel', end);
+            handle.addEventListener('dblclick', () => { current = null; apply(null); save(null); });
+            handle.addEventListener('keydown', (e) => {
+                const dec = axis === 'x' ? 'ArrowLeft' : 'ArrowUp', inc = axis === 'x' ? 'ArrowRight' : 'ArrowDown';
+                if (e.key !== dec && e.key !== inc) return;
+                e.preventDefault();
+                const base = current ?? (axis === 'x' ? 0.5 : 0.4);
+                current = clamp(base + (e.key === inc ? 0.03 : -0.03));
+                apply(current); save(current);
+            });
+        }
+        makeSplitter($('#splitMain'), {
+            container: () => $('.pg-main'), target: $('.pg-main'), cssVar: '--editor-w',
+            axis: 'x', min: 0.2, max: 0.8, key: 'editor'
+        });
+        makeSplitter($('#splitPreview'), {
+            container: () => $('#panelRun'), target: $('#panelRun'), cssVar: '--preview-h',
+            axis: 'y', min: 0.1, max: 0.85, key: 'preview'
+        });
+
         /* ---------- 起動 ---------- */
         syncUrl(initialCode);
         startCompiler();
@@ -1520,6 +1628,7 @@ onmessage = async (e) => {
                 { element: '#tabRun', popover: { title: '実行結果', description: 'console.log などの出力が出ます。DOM モードのときは、上に document（DOM）のプレビューも出ます。どちらのモードも、このページや外部にはアクセスできません。', side: 'bottom', align: 'start' } },
                 { element: '#tabJs', popover: { title: 'JS', description: 'コンパイル後の JavaScript です。型エラーがあっても出力されます。', side: 'bottom', align: 'start' } },
                 { element: '#tabDiag', popover: { title: 'エラー', description: '型エラーの一覧です。クリックすると該当箇所へ移動します。', side: 'bottom', align: 'start' } },
+                { element: '#splitMain', popover: { title: '幅を変える', description: 'この仕切りをドラッグすると、エディターと右側の幅を変えられます。DOM モードでは、プレビューとコンソールの間の仕切りで高さも変えられます。ダブルクリックで元に戻ります。', side: 'left', align: 'center' } },
                 { element: '#tabHelp', popover: { title: 'ヘルプ', description: '実行先の違い、隔離環境（サンドボックス）でできること・できないこと、推奨ブラウザなどをまとめています。', side: 'bottom', align: 'end' } },
                 { element: '#btnShare', popover: { title: '共有', description: 'コードを圧縮して URL（?code=…）に埋め込み、コピーします。実行先が DOM のときは &run=dom も付きます。公式 Playground の #code/… 形式の URL も開けます。', side: 'bottom', align: 'start' } },
                 { element: '#btnSample', popover: { title: 'サンプル', description: 'サンプルコードに戻します。Ctrl / ⌘ + Z で元のコードに戻せます。', side: 'bottom', align: 'start' } },
