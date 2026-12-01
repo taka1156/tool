@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
 <!-- tool:csp（外部への通信をブラウザに禁止させる。scripts/tool.py が自動で入れる。手で編集しない） -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'none'; worker-src 'self' blob:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'none'; worker-src 'self' blob: data:">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="TypeScript を書いて型チェック・コンパイル・サンドボックス実行（tsrs / TypeScript 7）、URL で共有">
     <title>TypeScript Playground</title>
@@ -28,7 +28,7 @@
     <meta name="tool:name" content="ts playground">
     <meta name="tool:category" content="ドキュメント系">
     <meta name="tool:date" content="2026-12-01">
-    <meta name="tool:csp" content="script-src 'wasm-unsafe-eval'; worker-src blob:">
+    <meta name="tool:csp" content="script-src 'wasm-unsafe-eval'; worker-src blob: data:">
     <meta name="color-scheme" content="light dark">
     <link rel="stylesheet" href="../vendor/driver.js/1.3.5/driver.css">
     <link rel="stylesheet" href="../vendor/monaco-editor/0.58.0/min/vs/editor/editor.main.css">
@@ -433,9 +433,20 @@
             flex-direction: column;
         }
 
+        #previewBox {
+            flex: 0 0 40%;
+            min-height: 100px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        #previewBox[hidden] {
+            display: none !important;
+        }
+
         #frameWrap {
-            flex: 0 0 38%;
-            min-height: 80px;
+            flex: 1;
+            min-height: 60px;
             border-bottom: 1px solid var(--border);
             background: #fff;
             position: relative;
@@ -547,6 +558,98 @@
             color: var(--accent);
         }
 
+        .browser-note {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 6px 16px;
+            font-size: 12px;
+            background: var(--accent-weak);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .browser-note .spacer {
+            flex: 1;
+        }
+
+        .browser-note button {
+            font-size: 11px;
+            padding: 2px 8px;
+        }
+
+        #panelHelp {
+            overflow: auto;
+        }
+
+        .help {
+            padding: 14px 18px 24px;
+            font-size: 13px;
+            max-width: 760px;
+        }
+
+        .help h3 {
+            font-size: 14px;
+            margin: 20px 0 6px;
+            padding-bottom: 4px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .help p {
+            margin: 6px 0;
+        }
+
+        .help ul {
+            margin: 6px 0;
+            padding-left: 1.4em;
+        }
+
+        .help li {
+            margin: 2px 0;
+        }
+
+        .help code,
+        .help kbd {
+            font: 12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            background: var(--code-bg);
+            border: 0;
+            border-radius: 4px;
+            padding: 1px 5px;
+            opacity: 1;
+        }
+
+        .help table {
+            border-collapse: collapse;
+            width: 100%;
+            margin: 8px 0;
+            font-size: 12px;
+        }
+
+        .help th,
+        .help td {
+            border: 1px solid var(--border);
+            padding: 5px 8px;
+            text-align: left;
+            vertical-align: top;
+        }
+
+        .help thead th,
+        .help tbody th {
+            background: var(--subtle);
+            font-weight: 600;
+        }
+
+        .help-note {
+            padding: 8px 12px;
+            border-radius: 6px;
+            background: var(--accent-weak);
+        }
+
+        .help-foot {
+            margin-top: 18px !important;
+            color: var(--muted);
+            font-size: 12px;
+        }
+
         @media (max-width: 860px) {
             body {
                 height: auto;
@@ -587,6 +690,13 @@
             <button id="btnShare" type="button" title="コードを埋め込んだ URL をコピー">🔗 共有</button>
             <button id="btnSample" type="button" title="サンプルコードに戻す（Ctrl / ⌘ + Z で元に戻せます）">サンプル</button>
         </div>
+        <div class="group" id="modeGroup">
+            <span class="lbl">実行先</span>
+            <select id="optMode" aria-label="実行先">
+                <option value="worker">Worker（おすすめ）</option>
+                <option value="dom">DOM（iframe）</option>
+            </select>
+        </div>
         <div class="group" id="optGroup">
             <span class="lbl">target</span>
             <select id="optTarget" aria-label="target">
@@ -600,6 +710,12 @@
         </div>
         <span id="status" role="status">コンパイラを読み込み中…</span>
     </div>
+    <div class="browser-note" id="browserNote" hidden>
+        <span>💡 このページは PC の Google Chrome での利用をおすすめします。他のブラウザでは、DOM モードの無限ループ停止などがうまく動かないことがあります。</span>
+        <span class="spacer"></span>
+        <button type="button" id="btnNoteHelp">くわしく</button>
+        <button type="button" id="btnNoteClose" title="閉じる">×</button>
+    </div>
 
     <main class="pg-main">
         <section class="pane" id="editorPane">
@@ -611,11 +727,14 @@
                 <button class="tab" type="button" role="tab" id="tabRun" data-panel="panelRun" aria-selected="true">実行結果</button>
                 <button class="tab" type="button" role="tab" id="tabJs" data-panel="panelJs" aria-selected="false">JS</button>
                 <button class="tab" type="button" role="tab" id="tabDiag" data-panel="panelDiag" aria-selected="false">エラー <span class="badge" id="diagCount">0</span></button>
+                <button class="tab" type="button" role="tab" id="tabHelp" data-panel="panelHelp" aria-selected="false">ヘルプ</button>
             </div>
             <div class="tabpanel" id="panelRun" role="tabpanel">
-                <div class="sub-title">プレビュー（サンドボックス）</div>
-                <div id="frameWrap"></div>
-                <div class="sub-title"><span>コンソール</span><span class="spacer"></span><button id="btnClear" type="button">クリア</button></div>
+                <div id="previewBox">
+                    <div class="sub-title">プレビュー（DOM モード・サンドボックス）</div>
+                    <div id="frameWrap"></div>
+                </div>
+                <div class="sub-title"><span id="consoleTitle">コンソール</span><span class="spacer"></span><button id="btnClear" type="button">クリア</button></div>
                 <div id="console"><div class="empty">「▶ 実行」を押すと、console.log の出力がここに出ます。</div></div>
             </div>
             <div class="tabpanel" id="panelJs" role="tabpanel" hidden>
@@ -624,6 +743,69 @@
             </div>
             <div class="tabpanel" id="panelDiag" role="tabpanel" hidden>
                 <div id="diagList"><div class="empty">型エラーはありません。</div></div>
+            </div>
+            <div class="tabpanel" id="panelHelp" role="tabpanel" hidden>
+                <div class="help">
+                    <div class="help-note">💡 このページは <b>PC の Google Chrome</b>（Edge など Chromium 系のブラウザ）での利用をおすすめします。動作確認は Chromium でしかしていません。</div>
+
+                    <h3>実行先（モード）</h3>
+                    <p>ツールバーの「実行先」で、コードをどこで動かすかを選べます。</p>
+                    <table>
+                        <thead><tr><th></th><th>Worker（おすすめ）</th><th>DOM（iframe）</th></tr></thead>
+                        <tbody>
+                            <tr><th>動く場所</th><td>画面とは別の作業スレッド</td><td>プレビュー欄の中の小さなページ</td></tr>
+                            <tr><th>console</th><td>○</td><td>○</td></tr>
+                            <tr><th>document / window（DOM）</th><td>×（使えません）</td><td>○（プレビュー欄に表示）</td></tr>
+                            <tr><th>無限ループ</th><td>2 秒で必ず止まる</td><td>PC の Chrome なら 2 秒で止まる。<br>他のブラウザではタブごと固まることがある</td></tr>
+                        </tbody>
+                    </table>
+                    <ul>
+                        <li>ふだんは <b>Worker</b> で十分です。Worker モードでは <code>document</code> などを書くと型エラー（<code>Cannot find name 'document'</code>）になります。DOM を使うコードなら「DOM（iframe）」に切り替えてください。</li>
+                        <li>DOM モードでタブが固まったときは、タブを閉じて開き直してください（コードは自動保存されています）。</li>
+                        <li>実行先は共有 URL にも入ります（DOM のときは <code>&amp;run=dom</code>）。</li>
+                    </ul>
+
+                    <h3>隔離環境（サンドボックス）について</h3>
+                    <p>書いたコードは、このページとは切り離された「隔離された場所」で動きます。どちらのモードでも、コードの居場所は「どこにも属さない場所」（オリジンが <code>null</code>）として扱われます。</p>
+                    <p><b>コードからできないこと</b></p>
+                    <ul>
+                        <li>このサイトの保存データ（localStorage・IndexedDB・Cookie）を読む・書く</li>
+                        <li>このページ（エディターなど）を操作する</li>
+                        <li>外部のサイトと通信する（<code>fetch</code> などはブラウザがブロックします）</li>
+                        <li>ポップアップ・<code>alert()</code>・フォーム送信</li>
+                    </ul>
+                    <p><b>コードからできること</b></p>
+                    <ul>
+                        <li>計算・タイマー・Promise / async など、ふつうの JavaScript</li>
+                        <li><code>console.log</code> などの出力（下のコンソール欄に表示）</li>
+                        <li>DOM モードなら、プレビュー欄の中の DOM 操作</li>
+                    </ul>
+                    <p><b>止める仕組み</b>：実行中のコードは 0.1 秒ごとに「動いてるよ」と合図を送ります。合図が 2 秒途切れたら、固まったとみなして外から止めます。<code>await</code> で待っているだけなら合図は届くので、止まりません。</p>
+
+                    <h3>データの扱い</h3>
+                    <ul>
+                        <li>型チェック・コンパイル・実行は、すべてこのブラウザの中で行います。コードを外部のサーバーに送ることはありません。</li>
+                        <li>コードはこのブラウザに自動保存されます（共有 URL で開いたときは、その URL のコードが優先されます）。</li>
+                        <li>「共有」はコードを圧縮して URL に入れるだけです。リンクを渡した相手には中身が見えます。</li>
+                        <li>共有リンクを開いただけでは実行されません（「▶ 実行」を押すまで）。ただし「自動実行」をオンにしていると、開いた時点で動きます。</li>
+                    </ul>
+
+                    <h3>できないこと</h3>
+                    <ul>
+                        <li><code>import</code>（npm パッケージ・複数ファイル）</li>
+                        <li>2 秒以上かかる重い計算（止められます）</li>
+                        <li><code>--watch</code> などコンパイラの一部機能（tsrs の制限）</li>
+                    </ul>
+
+                    <h3>ショートカット・URL</h3>
+                    <ul>
+                        <li><kbd>Ctrl</kbd> / <kbd>⌘</kbd> + <kbd>Enter</kbd>：実行</li>
+                        <li><code>?code=…</code>：lz-string で圧縮したコード（公式 Playground の <code>#code/…</code> も開けます）</li>
+                        <li><code>&amp;run=dom</code>：DOM モードで開く</li>
+                        <li><code>?onBoarding=1</code>：使い方ツアーを表示</li>
+                    </ul>
+                    <p class="help-foot">コンパイラ: tsrs（TypeScript 7 の Rust 移植）の WebAssembly 版 / エディター: Monaco Editor</p>
+                </div>
             </div>
         </section>
     </main>
@@ -733,7 +915,7 @@
         const TSRS_WASM = '../vendor/tsrs-wasm/7.1.0-beta.tsrs7/tsrs.wasm';
 
         const SAMPLE = `// TypeScript Playground へようこそ！
-// 「▶ 実行」（Ctrl / ⌘ + Enter）でコンパイル後の JS をサンドボックス内で実行します。
+// 「▶ 実行」（Ctrl / ⌘ + Enter）でコンパイル後の JS を隔離環境（サンドボックス）で実行します。
 // 型チェックとコンパイルは tsrs（TypeScript 7 の Rust 移植・WebAssembly）がブラウザ内で行います。
 
 type Shape =
@@ -766,10 +948,14 @@ function groupBy<T, K extends PropertyKey>(items: T[], key: (item: T) => K) {
 }
 console.log(groupBy([1, 2, 3, 4, 5], (n) => (n % 2 ? "odd" : "even")));
 
-// DOM も触れます（上のプレビューに表示されます）
-const h1 = document.createElement("h1");
-h1.textContent = \`合計面積: \${shapes.reduce((sum, s) => sum + area(s), 0).toFixed(2)}\`;
-document.body.append(h1);
+// Map や Set もコンソールに整形して表示します
+const words = new Map<string, number>();
+for (const w of "the quick brown fox jumps over the lazy dog the end".split(" ")) {
+  words.set(w, (words.get(w) ?? 0) + 1);
+}
+console.log(words);
+
+// DOM（document）を使いたいときは、上の「実行先」を「DOM（iframe）」に切り替えてください
 
 // トップレベル await も使えます
 await new Promise((resolve) => setTimeout(resolve, 300));
@@ -780,7 +966,7 @@ console.info("done!");
 `;
 
         /* ---------- 設定 ---------- */
-        const defaults = { target: 'es2022', strict: true, autoRun: false, code: null };
+        const defaults = { target: 'es2022', strict: true, autoRun: false, code: null, mode: 'worker', noteClosed: false };
         let settings = defaults;
         try { settings = Object.assign({}, defaults, JSON.parse(lsGet(KEY, '{}')) || {}); } catch (e) { }
         const saveSettings = debounce(() => lsSet(KEY, JSON.stringify(settings)), 300);
@@ -789,6 +975,19 @@ console.info("done!");
         if ([...optTarget.options].some(o => o.value === settings.target)) optTarget.value = settings.target;
         optStrict.checked = !!settings.strict;
         optAutoRun.checked = !!settings.autoRun;
+
+        // 実行先（worker / dom）。URL の run= があれば優先する
+        const optMode = $('#optMode');
+        const MODES = ['worker', 'dom'];
+        let runMode = MODES.includes(settings.mode) ? settings.mode : 'worker';
+        const runParam = new URLSearchParams(location.search).get('run');
+        if (MODES.includes(runParam)) runMode = runParam;
+        optMode.value = runMode;
+        function applyModeUI() {
+            $('#previewBox').hidden = runMode !== 'dom';
+            $('#consoleTitle').textContent = runMode === 'dom' ? 'コンソール' : 'コンソール（Worker で実行）';
+        }
+        applyModeUI();
 
         /* ---------- ?code= の読み込み（lz-string） ---------- */
         function codeFromUrl() {
@@ -817,6 +1016,7 @@ console.info("done!");
             u.hash = '';
             u.searchParams.delete('onBoarding');
             u.searchParams.set('code', LZString.compressToEncodedURIComponent(code));
+            if (runMode === 'dom') u.searchParams.set('run', 'dom'); else u.searchParams.delete('run');
             return u.toString();
         }
         const syncUrl = debounce((code) => {
@@ -962,8 +1162,10 @@ onmessage = async (e) => {
         }
 
         function compilerArgs() {
+            // Worker モードは Worker 用の型定義（document などがない）で型チェックする
+            const lib = runMode === 'worker' ? ['--lib', optTarget.value + ',webworker'] : [];
             return ['--target', optTarget.value, '--module', 'esnext', '--moduleDetection', 'force',
-                '--strict', String(optStrict.checked), '--pretty', 'false'];
+                '--strict', String(optStrict.checked), '--pretty', 'false', ...lib];
         }
 
         function compile() {
@@ -1067,12 +1269,19 @@ onmessage = async (e) => {
             }
         }
 
-        /* ---------- 実行（sandbox iframe） ---------- */
+        /* ---------- 実行（Worker / sandbox iframe） ----------
+           worker: data: URL の Module Worker で実行。オリジンは null（このサイトの保存データや外部へは届かない）。
+                   親ページとは別スレッドなので、固まっても親の見張りが terminate() で必ず止められる。
+           dom:    sandbox="allow-scripts" の iframe（srcdoc）で実行。オリジンは null。DOM が使える。
+                   固まったときに止められるのは、iframe を別プロセスで動かすブラウザ（PC の Chrome など）だけ。 */
         const consoleEl = $('#console');
-        let runId = 0, frame = null;
+        let runId = 0, runner = null; // runner: { kind: 'worker', w } | { kind: 'dom', el }
 
-        // iframe 側に入れる console の橋渡し（親へ postMessage）
-        const BRIDGE = function (RUN) {
+        // 実行先に入れる console の橋渡し。post は送り先（iframe なら parent、Worker なら self）
+        const BRIDGE = function (RUN, post, OFFSET) {
+            // スタックトレースの data: URL / about:srcdoc を「main.js:行:列」（コンパイル後の JS の行）に置き換える
+            const cleanStack = (st) => String(st).replace(/(?:data:text\/javascript\S*?|about:srcdoc):(\d+):(\d+)(?=\)?$)/gm,
+                (_, l, c) => `main.js:${Math.max(1, l - OFFSET)}:${c}`);
             const fmt = (v, depth, seen, top) => {
                 if (typeof v === 'string') return top ? v : JSON.stringify(v);
                 if (v === null) return 'null';
@@ -1082,7 +1291,7 @@ onmessage = async (e) => {
                 if (typeof v === 'symbol') return v.toString();
                 if (typeof v === 'function') return v.toString().startsWith('class') ? `class ${v.name || '(anonymous)'}` : `ƒ ${v.name || '(anonymous)'}()`;
                 if (typeof v !== 'object') return String(v);
-                if (v instanceof Error) return v.stack && v.stack.includes(v.message) ? v.stack : `${v.name}: ${v.message}`;
+                if (v instanceof Error) return v.stack && v.stack.includes(v.message) ? cleanStack(v.stack) : `${v.name}: ${v.message}`;
                 if (seen.has(v)) return '[Circular]';
                 if (depth > 3) return Array.isArray(v) ? '[Array]' : '[Object]';
                 seen.add(v);
@@ -1100,7 +1309,7 @@ onmessage = async (e) => {
                 } catch (e) { return '[Object]'; } finally { seen.delete(v); }
             };
             const send = (level, args) => {
-                try { parent.postMessage({ __tsp: RUN, level, text: args.map(a => fmt(a, 0, new Set(), true)).join(' ') }, '*'); } catch (e) { }
+                try { post({ __tsp: RUN, level, text: args.map(a => fmt(a, 0, new Set(), true)).join(' ') }); } catch (e) { }
             };
             for (const level of ['log', 'info', 'warn', 'error', 'debug']) {
                 const orig = console[level] && console[level].bind(console);
@@ -1114,8 +1323,10 @@ onmessage = async (e) => {
             console.time = (l = 'default') => { timers[l] = performance.now(); };
             console.timeEnd = (l = 'default') => { if (l in timers) send('log', [`${l}: ${(performance.now() - timers[l]).toFixed(1)}ms`]); delete timers[l]; };
             console.clear = () => send('clear', []);
-            addEventListener('error', (e) => send('error', ['Uncaught', e.error !== undefined && e.error !== null ? e.error : e.message]));
+            addEventListener('error', (e) => { if (e.preventDefault) e.preventDefault(); send('error', ['Uncaught', e.error !== undefined && e.error !== null ? e.error : e.message]); });
             addEventListener('unhandledrejection', (e) => send('error', ['Uncaught (in promise)', e.reason]));
+            // 生存報告。ユーザーのコードが無限ループなどで固まると、これも止まる（親の見張りが気づいて止める）
+            setInterval(() => { try { post({ __tsp: RUN, beat: 1 }); } catch (e) { } }, 100);
         };
 
         function escapeForScript(js) {
@@ -1123,13 +1334,48 @@ onmessage = async (e) => {
             return js.replace(/<(\/script|!--)/gi, '<\\$1');
         }
 
+        function stopRunner() {
+            if (!runner) return;
+            if (runner.kind === 'worker') runner.w.terminate();
+            else runner.el.remove();
+            runner = null;
+        }
+
         function execute(js) {
+            stopRunner();
             const id = ++runId;
             clearConsole(true);
-            const html = '<!DOCTYPE html><html><head><meta charset="utf-8">'
+            domHintShown = false;
+            if (runMode === 'dom') executeDom(js, id); else executeWorker(js, id);
+            startWatchdog();
+            showTab('panelRun');
+        }
+
+        function executeWorker(js, id) {
+            const prelude = '(' + BRIDGE.toString() + ')(' + id + ', (m) => self.postMessage(m), __LINE_OFFSET__);\n';
+            const src = prelude.replace('__LINE_OFFSET__', String(prelude.split('\n').length - 1)) + js;
+            let w;
+            try {
+                w = new Worker('data:text/javascript;charset=utf-8,' + encodeURIComponent(src), { type: 'module', name: 'ts-playground-run' });
+            } catch (e) {
+                addLog('error', 'Worker を起動できませんでした: ' + e.message);
+                return;
+            }
+            runner = { kind: 'worker', w };
+            w.onmessage = (e) => handleRunMessage(e.data);
+            w.onerror = (e) => {
+                e.preventDefault();
+                if (!runner || runner.w !== w) return;
+                addLog('error', e.message || 'コードを読み込めませんでした（構文エラーや、使えない import の可能性があります）');
+            };
+        }
+
+        function executeDom(js, id) {
+            const head = '<!DOCTYPE html><html><head><meta charset="utf-8">'
                 + '<style>body{font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","Hiragino Sans","Noto Sans JP",sans-serif;margin:12px;color:#1f2328;background:#fff}</style>'
-                + '<script>(' + BRIDGE.toString() + ')(' + id + ');<\/script></head><body>'
-                + '<script type="module">' + escapeForScript(js) + '\n<\/script></body></html>';
+                + '<script>(' + BRIDGE.toString() + ')(' + id + ', (m) => parent.postMessage(m, "*"), __LINE_OFFSET__);<\/script></head><body>'
+                + '<script type="module">\n';
+            const html = head.replace('__LINE_OFFSET__', String(head.split('\n').length - 1)) + escapeForScript(js) + '\n<\/script></body></html>';
             const f = document.createElement('iframe');
             f.setAttribute('sandbox', 'allow-scripts');
             f.setAttribute('title', '実行結果のプレビュー');
@@ -1137,17 +1383,49 @@ onmessage = async (e) => {
             const wrap = $('#frameWrap');
             wrap.innerHTML = '';
             wrap.append(f);
-            frame = f;
-            showTab('panelRun');
+            runner = { kind: 'dom', el: f };
         }
 
+        /* ---------- 見張り（固まったコードを止める） ----------
+           実行中のコードは 100ms ごとに生存報告を送る。HANG_MS 以上途切れたら、固まったとみなして止める。 */
+        const HANG_MS = 2000;
+        let lastBeat = 0, watchdog = null;
+        function startWatchdog() {
+            lastBeat = performance.now();
+            clearInterval(watchdog);
+            watchdog = setInterval(() => {
+                if (!runner) { clearInterval(watchdog); watchdog = null; return; }
+                if (document.hidden) return; // 裏のタブではタイマーが間引かれるので判定しない
+                if (performance.now() - lastBeat > HANG_MS) killRunner();
+            }, 250);
+        }
+        function killRunner() {
+            clearInterval(watchdog); watchdog = null;
+            const wasDom = runner && runner.kind === 'dom';
+            stopRunner();
+            runId++; // 止めた実行から遅れて届くメッセージを無視する
+            if (wasDom) $('#frameWrap').innerHTML = '<div class="empty">停止しました。コードを直して、もう一度「▶ 実行」してください。</div>';
+            addLog('error', `⏱ ${HANG_MS / 1000} 秒以上応答がないため停止しました（無限ループや重い処理の可能性があります）`);
+        }
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) lastBeat = performance.now(); });
+
         window.addEventListener('message', (e) => {
-            if (!frame || e.source !== frame.contentWindow) return;
-            const m = e.data;
+            if (!runner || runner.kind !== 'dom' || e.source !== runner.el.contentWindow) return;
+            handleRunMessage(e.data);
+        });
+
+        let domHintShown = false;
+        function handleRunMessage(m) {
             if (!m || m.__tsp !== runId) return;
+            if (m.beat) { lastBeat = performance.now(); return; }
             if (m.level === 'clear') { clearConsole(true); return; }
             addLog(m.level, m.text);
-        });
+            if (runMode === 'worker' && !domHintShown && m.level === 'error'
+                && /\b(document|window|localStorage|sessionStorage|alert|prompt|confirm|HTMLElement|Node)\b is not defined/.test(m.text)) {
+                domHintShown = true;
+                addLog('sys', 'ヒント: Worker モードでは document / window（DOM）は使えません。上の「実行先」を「DOM（iframe）」に切り替えてください。');
+            }
+        }
 
         const LV = { log: 'log', info: 'info', warn: 'warn', error: 'error', debug: 'debug', sys: '' };
         function addLog(level, text) {
@@ -1206,6 +1484,25 @@ onmessage = async (e) => {
             if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && !editor) { e.preventDefault(); run(); }
         });
 
+        optMode.addEventListener('change', () => {
+            runMode = optMode.value;
+            settings.mode = runMode; saveSettings();
+            stopRunner();
+            applyModeUI();
+            syncUrl(getCode());
+            latestResult = null; compile(); // 型定義（DOM / Worker）が変わるので型チェックし直す
+            toast(runMode === 'dom' ? 'DOM モード：プレビュー欄で DOM が使えます' : 'Worker モード：無限ループも確実に止まります（DOM は使えません）');
+        });
+
+        // 推奨ブラウザ（PC の Chrome / Chromium 系）以外なら案内を出す
+        const isChromiumDesktop = (() => {
+            const d = navigator.userAgentData;
+            return !!(d && d.brands && !d.mobile && d.brands.some(b => /Chrom/.test(b.brand)));
+        })();
+        if (!isChromiumDesktop && !settings.noteClosed) $('#browserNote').hidden = false;
+        $('#btnNoteClose').addEventListener('click', () => { $('#browserNote').hidden = true; settings.noteClosed = true; saveSettings(); });
+        $('#btnNoteHelp').addEventListener('click', () => showTab('panelHelp'));
+
         /* ---------- 起動 ---------- */
         syncUrl(initialCode);
         startCompiler();
@@ -1215,12 +1512,14 @@ onmessage = async (e) => {
             steps: () => [
                 { popover: { title: 'TS Playground', description: 'TypeScript を書いて、型チェック・コンパイル・実行までブラウザ内で行います。コンパイラは tsrs（TypeScript 7 の Rust 移植）の WebAssembly 版です。コードは外部に送信されません。' } },
                 { element: '#editorPane', popover: { title: 'エディター', description: 'ここに TypeScript を書きます。補完やホバーが使えます。型エラーは波線で表示されます。', side: 'right', align: 'start' } },
-                { element: '#btnRun', popover: { title: '▶ 実行', description: 'コンパイル後の JS を、サンドボックス化した iframe の中で実行します。Ctrl / ⌘ + Enter でも実行できます。', side: 'bottom', align: 'start' } },
+                { element: '#btnRun', popover: { title: '▶ 実行', description: 'コンパイル後の JS を、隔離環境（サンドボックス）で実行します。Ctrl / ⌘ + Enter でも実行できます。無限ループなどで 2 秒以上固まると自動で止めます。', side: 'bottom', align: 'start' } },
+                { element: '#modeGroup', popover: { title: '実行先', description: '「Worker」は画面とは別の作業スレッドで動かします。無限ループも確実に止まりますが、document（DOM）は使えません。DOM を使うときは「DOM（iframe）」に切り替えます。違いはヘルプタブにまとめています。', side: 'bottom', align: 'start' } },
                 { element: '#optGroup', popover: { title: 'コンパイル設定', description: '出力する JS のバージョン（target）と strict を選べます。「自動実行」をオンにすると、書き換えるたびに実行します。', side: 'bottom', align: 'start' } },
-                { element: '#tabRun', popover: { title: '実行結果', description: '上は document（DOM）のプレビュー、下は console.log などの出力です。iframe は親ページや外部にはアクセスできません。', side: 'bottom', align: 'start' } },
+                { element: '#tabRun', popover: { title: '実行結果', description: 'console.log などの出力が出ます。DOM モードのときは、上に document（DOM）のプレビューも出ます。どちらのモードも、このページや外部にはアクセスできません。', side: 'bottom', align: 'start' } },
                 { element: '#tabJs', popover: { title: 'JS', description: 'コンパイル後の JavaScript です。型エラーがあっても出力されます。', side: 'bottom', align: 'start' } },
                 { element: '#tabDiag', popover: { title: 'エラー', description: '型エラーの一覧です。クリックすると該当箇所へ移動します。', side: 'bottom', align: 'start' } },
-                { element: '#btnShare', popover: { title: '共有', description: 'コードを圧縮して URL（?code=…）に埋め込み、コピーします。公式 Playground の #code/… 形式の URL も開けます。', side: 'bottom', align: 'start' } },
+                { element: '#tabHelp', popover: { title: 'ヘルプ', description: '実行先の違い、隔離環境（サンドボックス）でできること・できないこと、推奨ブラウザなどをまとめています。', side: 'bottom', align: 'end' } },
+                { element: '#btnShare', popover: { title: '共有', description: 'コードを圧縮して URL（?code=…）に埋め込み、コピーします。実行先が DOM のときは &run=dom も付きます。公式 Playground の #code/… 形式の URL も開けます。', side: 'bottom', align: 'start' } },
                 { element: '#btnSample', popover: { title: 'サンプル', description: 'サンプルコードに戻します。Ctrl / ⌘ + Z で元のコードに戻せます。', side: 'bottom', align: 'start' } },
                 { element: '#btnTheme', popover: { title: 'ライト / ダーク', description: '「自動」「ライト」「ダーク」を順に切り替えます。エディターの配色も追従します。', side: 'bottom', align: 'end' } },
                 { element: '#btnHelp', popover: { title: 'ツアーをもう一度', description: 'このボタンでいつでも再表示できます。URLに ?onBoarding=1 を付けて開いても始まります。', side: 'bottom', align: 'end' } }

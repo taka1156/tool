@@ -123,9 +123,13 @@ AI に貼り付ける前の文章から、個人情報・社内情報・認証�
 TypeScript の Playground です。型チェックとコンパイルは [tsrs](https://github.com/oxc-project/tsrs)（TypeScript 7 の Rust 移植）の WebAssembly 版を Web Worker で動かし、ブラウザ内だけで行います。エディターは Monaco Editor です。
 
 - 型エラーはエディターの波線と「エラー」タブに表示（tsrs の診断を Monaco のマーカーに変換。Monaco 内蔵の TS は補完・ホバー用）
-- 「▶ 実行」（Ctrl / ⌘ + Enter）で、コンパイル後の JS を `sandbox="allow-scripts"` の iframe（srcdoc）で実行。console の出力はコンソール欄に、DOM の変更はプレビュー欄に出ます。iframe は親ページにアクセスできず、CSP も引き継ぐので外部へ通信できません
+- 「▶ 実行」（Ctrl / ⌘ + Enter）で、コンパイル後の JS を隔離環境で実行。実行先は 2 つ
+  - **Worker（既定）**: data: URL の Module Worker で実行。オリジンは `null` で、このサイトの保存データ・ページ・外部には届かない。無限ループや重い処理で 2 秒以上応答がなければ `terminate()` で必ず止める。DOM は使えない（型チェックも `webworker` の型定義で行うので、`document` は型エラーになる）
+  - **DOM（iframe）**: `sandbox="allow-scripts"` の iframe（srcdoc）で実行し、DOM の変更はプレビュー欄に出る。固まったら iframe を消して止めるが、効くのは iframe を別プロセスで動かすブラウザ（PC の Chrome など）だけ
+  - どちらも console の出力はコンソール欄に出て、外部への通信は CSP でブロックされる。スタックトレースは `main.js:行:列`（コンパイル後の JS）で表示
+- ヘルプタブ: 実行先の違い・隔離環境でできること / できないこと・データの扱い・推奨ブラウザ（PC の Chrome）。Chrome 以外で開くと案内バーを表示
 - target（ES2017〜ESNext）・strict・自動実行の切り替え。コンパイル後の JS の表示・コピー
-- `?code=<lz-string で圧縮したコード>` で共有（「共有」ボタンで URL をコピー。編集中も URL を更新）。公式 Playground の `#code/…` 形式も開けます
+- `?code=<lz-string で圧縮したコード>` で共有（「共有」ボタンで URL をコピー。編集中も URL を更新。DOM モードなら `&run=dom` も付く）。公式 Playground の `#code/…` 形式も開けます
 - サンプルコードを 1 つ同梱（「サンプル」ボタンで戻せます）
 - `file://` ではワーカーが動かないので、公開 URL か `python3 -m http.server` で開きます
 
