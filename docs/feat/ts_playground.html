@@ -558,21 +558,26 @@
             color: var(--accent);
         }
 
-        .browser-note {
+        .mode-bar {
             display: flex;
+            flex-wrap: wrap;
             align-items: center;
-            gap: 10px;
+            gap: 4px 10px;
             padding: 6px 16px;
             font-size: 12px;
             background: var(--accent-weak);
             border-bottom: 1px solid var(--border);
         }
 
-        .browser-note .spacer {
+        .mode-bar .spacer {
             flex: 1;
         }
 
-        .browser-note button {
+        .mode-bar .rec {
+            color: var(--muted);
+        }
+
+        .mode-bar button {
             font-size: 11px;
             padding: 2px 8px;
         }
@@ -636,12 +641,6 @@
         .help tbody th {
             background: var(--subtle);
             font-weight: 600;
-        }
-
-        .help-note {
-            padding: 8px 12px;
-            border-radius: 6px;
-            background: var(--accent-weak);
         }
 
         .help-foot {
@@ -710,11 +709,11 @@
         </div>
         <span id="status" role="status">コンパイラを読み込み中…</span>
     </div>
-    <div class="browser-note" id="browserNote" hidden>
-        <span>💡 このページは PC の Google Chrome での利用をおすすめします。他のブラウザでは、DOM モードの無限ループ停止などがうまく動かないことがあります。</span>
+    <div class="mode-bar" id="modeBar">
+        <span id="modeDesc"></span>
         <span class="spacer"></span>
-        <button type="button" id="btnNoteHelp">くわしく</button>
-        <button type="button" id="btnNoteClose" title="閉じる">×</button>
+        <span class="rec">推奨ブラウザ：PC の Chrome</span>
+        <button type="button" id="btnModeHelp">くわしく</button>
     </div>
 
     <main class="pg-main">
@@ -746,8 +745,6 @@
             </div>
             <div class="tabpanel" id="panelHelp" role="tabpanel" hidden>
                 <div class="help">
-                    <div class="help-note">💡 このページは <b>PC の Google Chrome</b>（Edge など Chromium 系のブラウザ）での利用をおすすめします。動作確認は Chromium でしかしていません。</div>
-
                     <h3>実行先（モード）</h3>
                     <p>ツールバーの「実行先」で、コードをどこで動かすかを選べます。</p>
                     <table>
@@ -795,6 +792,14 @@
                         <li><code>import</code>（npm パッケージ・複数ファイル）</li>
                         <li>2 秒以上かかる重い計算（止められます）</li>
                         <li><code>--watch</code> などコンパイラの一部機能（tsrs の制限）</li>
+                    </ul>
+
+                    <h3>推奨ブラウザ</h3>
+                    <p>このページは <b>PC の Google Chrome</b>（Edge など Chromium 系のブラウザ）での利用をおすすめします。</p>
+                    <ul>
+                        <li>動作確認は Chromium でしかしていません。</li>
+                        <li>DOM モードの無限ループ停止は、Chrome の仕組み（iframe を別プロセスで動かす）に頼っています。</li>
+                        <li>スマホや Safari では、コンパイラ（約 10MB）の読み込みが重かったり、深い型で落ちたりすることがあります。</li>
                     </ul>
 
                     <h3>ショートカット・URL</h3>
@@ -966,7 +971,7 @@ console.info("done!");
 `;
 
         /* ---------- 設定 ---------- */
-        const defaults = { target: 'es2022', strict: true, autoRun: false, code: null, mode: 'worker', noteClosed: false };
+        const defaults = { target: 'es2022', strict: true, autoRun: false, code: null, mode: 'worker' };
         let settings = defaults;
         try { settings = Object.assign({}, defaults, JSON.parse(lsGet(KEY, '{}')) || {}); } catch (e) { }
         const saveSettings = debounce(() => lsSet(KEY, JSON.stringify(settings)), 300);
@@ -986,6 +991,9 @@ console.info("done!");
         function applyModeUI() {
             $('#previewBox').hidden = runMode !== 'dom';
             $('#consoleTitle').textContent = runMode === 'dom' ? 'コンソール' : 'コンソール（Worker で実行）';
+            $('#modeDesc').textContent = runMode === 'dom'
+                ? '実行先 DOM（iframe）：プレビュー欄で document が使えます。無限ループの自動停止は PC の Chrome のみで、他のブラウザではタブごと固まることがあります。'
+                : '実行先 Worker：画面とは別のスレッドで実行します。console だけ使えます（document は使えません）。無限ループは 2 秒で自動停止します。';
         }
         applyModeUI();
 
@@ -1494,14 +1502,7 @@ onmessage = async (e) => {
             toast(runMode === 'dom' ? 'DOM モード：プレビュー欄で DOM が使えます' : 'Worker モード：無限ループも確実に止まります（DOM は使えません）');
         });
 
-        // 推奨ブラウザ（PC の Chrome / Chromium 系）以外なら案内を出す
-        const isChromiumDesktop = (() => {
-            const d = navigator.userAgentData;
-            return !!(d && d.brands && !d.mobile && d.brands.some(b => /Chrom/.test(b.brand)));
-        })();
-        if (!isChromiumDesktop && !settings.noteClosed) $('#browserNote').hidden = false;
-        $('#btnNoteClose').addEventListener('click', () => { $('#browserNote').hidden = true; settings.noteClosed = true; saveSettings(); });
-        $('#btnNoteHelp').addEventListener('click', () => showTab('panelHelp'));
+        $('#btnModeHelp').addEventListener('click', () => showTab('panelHelp'));
 
         /* ---------- 起動 ---------- */
         syncUrl(initialCode);
@@ -1513,7 +1514,8 @@ onmessage = async (e) => {
                 { popover: { title: 'TS Playground', description: 'TypeScript を書いて、型チェック・コンパイル・実行までブラウザ内で行います。コンパイラは tsrs（TypeScript 7 の Rust 移植）の WebAssembly 版です。コードは外部に送信されません。' } },
                 { element: '#editorPane', popover: { title: 'エディター', description: 'ここに TypeScript を書きます。補完やホバーが使えます。型エラーは波線で表示されます。', side: 'right', align: 'start' } },
                 { element: '#btnRun', popover: { title: '▶ 実行', description: 'コンパイル後の JS を、隔離環境（サンドボックス）で実行します。Ctrl / ⌘ + Enter でも実行できます。無限ループなどで 2 秒以上固まると自動で止めます。', side: 'bottom', align: 'start' } },
-                { element: '#modeGroup', popover: { title: '実行先', description: '「Worker」は画面とは別の作業スレッドで動かします。無限ループも確実に止まりますが、document（DOM）は使えません。DOM を使うときは「DOM（iframe）」に切り替えます。違いはヘルプタブにまとめています。', side: 'bottom', align: 'start' } },
+                { element: '#modeGroup', popover: { title: '実行先', description: 'コードを動かす場所を選びます。選んでいるモードの説明は、すぐ下のバーに常に表示されます。', side: 'bottom', align: 'start' } },
+                { element: '#modeBar', popover: { title: '実行先の説明', description: '今のモードでできること・できないことです。「くわしく」でヘルプタブを開きます。', side: 'bottom', align: 'start' } },
                 { element: '#optGroup', popover: { title: 'コンパイル設定', description: '出力する JS のバージョン（target）と strict を選べます。「自動実行」をオンにすると、書き換えるたびに実行します。', side: 'bottom', align: 'start' } },
                 { element: '#tabRun', popover: { title: '実行結果', description: 'console.log などの出力が出ます。DOM モードのときは、上に document（DOM）のプレビューも出ます。どちらのモードも、このページや外部にはアクセスできません。', side: 'bottom', align: 'start' } },
                 { element: '#tabJs', popover: { title: 'JS', description: 'コンパイル後の JavaScript です。型エラーがあっても出力されます。', side: 'bottom', align: 'start' } },
