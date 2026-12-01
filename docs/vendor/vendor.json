@@ -78,6 +78,46 @@
       ],
       "note": "",
       "source": "https://github.com/fengyuanchen/cropperjs"
+    },
+    {
+      "kind": "library",
+      "name": "lz-string",
+      "npm": "lz-string",
+      "version": "1.5.0",
+      "dir": "lz-string/1.5.0",
+      "license": "MIT",
+      "licenseFiles": [
+        "LICENSE"
+      ],
+      "note": "",
+      "source": "https://github.com/pieroxy/lz-string"
+    },
+    {
+      "kind": "library",
+      "name": "tsrs (wasm)",
+      "npm": "@tsrs/wasm",
+      "version": "7.1.0-beta.tsrs7",
+      "dir": "tsrs-wasm/7.1.0-beta.tsrs7",
+      "license": "Apache-2.0",
+      "licenseFiles": [
+        "LICENSE",
+        "NOTICE.txt"
+      ],
+      "note": "",
+      "source": "https://github.com/oxc-project/tsrs"
+    },
+    {
+      "kind": "library",
+      "name": "Monaco Editor",
+      "npm": "monaco-editor",
+      "version": "0.58.0",
+      "dir": "monaco-editor/0.58.0",
+      "license": "MIT",
+      "licenseFiles": [
+        "LICENSE"
+      ],
+      "note": "AMD 版（min/vs）を無加工で配信。同梱ライブラリの表記は ThirdPartyNotices.txt",
+      "source": "https://github.com/microsoft/monaco-editor"
     }
   ]
 }

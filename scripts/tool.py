@@ -211,6 +211,50 @@ CSP_POLICY = "; ".join([
 ])
 CSP_COMMENT = "<!-- tool:csp（外部への通信をブラウザに禁止させる。scripts/tool.py が自動で入れる。手で編集しない） -->"
 CSP_TAG = f'<meta http-equiv="Content-Security-Policy" content="{CSP_POLICY}">'
+
+# ページ単位の追加許可。必要なツールだけが <head> に書く（例: ts_playground の wasm コンパイラと Monaco のワーカー）。
+#   <meta name="tool:csp" content="script-src 'wasm-unsafe-eval'; worker-src blob:">
+# 書いたディレクティブの値を、上の共通ポリシーの同じディレクティブに足す（ないディレクティブは 'self' に足して新設）。
+# 許すのは blob: / data:・'wasm-unsafe-eval' だけ。外部ドメイン・'unsafe-eval'・* は書けない（外部ライブラリは vendor に置く）。
+CSP_EXTRA_TOKEN_RE = re.compile(r"^(?:blob:|data:|'wasm-unsafe-eval')$", re.I)
+CSP_EXTRA_DIRECTIVES = {"script-src", "style-src", "img-src", "font-src", "media-src", "connect-src", "worker-src", "frame-src"}
+
+
+def page_csp_extra(text: str) -> tuple[dict[str, list[str]], list[str]]:
+    """<meta name="tool:csp"> を読む。戻り値は (ディレクティブ → 追加する値, 問題点)"""
+    meta, _ = parse_meta(text)
+    raw = meta.get("tool:csp", "").strip()
+    extra: dict[str, list[str]] = {}
+    problems: list[str] = []
+    for part in filter(None, (x.strip() for x in raw.split(";"))):
+        name, *vals = part.split()
+        name = name.lower()
+        if name not in CSP_EXTRA_DIRECTIVES:
+            problems.append(f"tool:csp: {name} は追加できない（{' / '.join(sorted(CSP_EXTRA_DIRECTIVES))}）")
+            continue
+        for v in vals:
+            if CSP_EXTRA_TOKEN_RE.match(v):
+                extra.setdefault(name, []).append(v)
+            else:
+                problems.append(f"tool:csp: {name} の {v} は許可できない（blob:・data:・'wasm-unsafe-eval' のみ）")
+    return extra, problems
+
+
+def csp_policy_for(text: str) -> str:
+    extra, _ = page_csp_extra(text)
+    if not extra:
+        return CSP_POLICY
+    parts = []
+    seen = set()
+    for d in CSP_POLICY.split("; "):
+        name = d.split()[0]
+        seen.add(name)
+        vals = d.split()[1:] + [v for v in extra.get(name, []) if v not in d.split()]
+        parts.append(" ".join([name] + vals))
+    for name, vals in extra.items():
+        if name not in seen:
+            parts.append(" ".join([name, "'self'"] + list(dict.fromkeys(vals))))
+    return "; ".join(parts)
 CSP_ANY_RE = re.compile(
     r"[ \t]*(?:" + re.escape(CSP_COMMENT) + r"[ \t]*\n?[ \t]*)?"
     r"<meta\b[^>]*\bhttp-equiv=[\"']?content-security-policy[\"'\s][^>]*>[ \t]*\n?", re.I)
@@ -220,7 +264,8 @@ def apply_csp(text: str) -> str:
     """CSP の meta を <meta charset> の直後（なければ <head> の直後）に 1 つだけ置く。
     meta の CSP はそれより後に書かれた読み込みにしか効かないので、head のできるだけ先頭に置く。"""
     body = CSP_ANY_RE.sub("", text)
-    block = CSP_COMMENT + "\n" + CSP_TAG + "\n"
+    tag = f'<meta http-equiv="Content-Security-Policy" content="{csp_policy_for(body)}">'
+    block = CSP_COMMENT + "\n" + tag + "\n"
     m = re.search(r"<meta\b[^>]*\bcharset[^>]*>[ \t]*\n?", body, re.I) or re.search(r"<head[^>]*>[ \t]*\n?", body, re.I)
     if not m:
         return body
@@ -396,6 +441,7 @@ def lint_text(text: str, path: Path, add_backlink: bool) -> tuple[str, list[str]
             problems.append("フッターに「一覧に戻る」ボタンがない（--backlink で追加）")
 
     if not is_index:
+        problems += page_csp_extra(text)[1]
         for u in external_loads(text):
             problems.append(f"外部ドメインから読み込んでいる: {u}（docs/vendor/ に置く。tool.py vendor add）")
         problems += vendor_ref_problems(text, load_vendor())

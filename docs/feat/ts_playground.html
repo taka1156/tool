@@ -1,0 +1,1233 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+<!-- tool:csp（外部への通信をブラウザに禁止させる。scripts/tool.py が自動で入れる。手で編集しない） -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'none'; worker-src 'self' blob:">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="TypeScript を書いて型チェック・コンパイル・サンドボックス実行（tsrs / TypeScript 7）、URL で共有">
+    <title>TypeScript Playground</title>
+<!-- tool:head（scripts/tool.py が自動生成。手で編集しない） -->
+<link rel="canonical" href="https://tool.taka1156.site/feat/ts_playground.html">
+<link rel="icon" href="../assets/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="tool">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="tool">
+<meta property="og:title" content="TypeScript Playground | tool">
+<meta property="og:description" content="TypeScript を書いて型チェック・コンパイル・サンドボックス実行（tsrs / TypeScript 7）、URL で共有">
+<meta property="og:url" content="https://tool.taka1156.site/feat/ts_playground.html">
+<meta property="og:image" content="https://tool.taka1156.site/assets/ogp.png?v=86c82b72">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Webツール集">
+<meta property="og:locale" content="ja_JP">
+<meta name="twitter:card" content="summary_large_image">
+<!-- /tool:head -->
+    <meta name="tool:name" content="ts playground">
+    <meta name="tool:category" content="ドキュメント系">
+    <meta name="tool:date" content="2026-12-01">
+    <meta name="tool:csp" content="script-src 'wasm-unsafe-eval'; worker-src blob:">
+    <meta name="color-scheme" content="light dark">
+    <link rel="stylesheet" href="../vendor/driver.js/1.3.5/driver.css">
+    <link rel="stylesheet" href="../vendor/monaco-editor/0.58.0/min/vs/editor/editor.main.css">
+    <script>
+        // 初回描画前にテーマを適用（ちらつき防止）
+        try {
+            var t = localStorage.getItem('webtools:theme');
+            if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+        } catch (e) { }
+    </script>
+    <style>
+        [hidden] {
+            display: none !important;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        :root {
+            color-scheme: light;
+            --bg: #f5f6f8;
+            --panel: #ffffff;
+            --subtle: #f6f8fa;
+            --hover: #eef0f3;
+            --border: #dfe3e8;
+            --text: #1f2328;
+            --muted: #656d76;
+            --accent: #2563eb;
+            --accent-weak: #e8f0fe;
+            --code-bg: #f3f4f6;
+            --danger: #d1242f;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root:not([data-theme="light"]) {
+                color-scheme: dark;
+                --bg: #0d1117;
+                --panel: #161b22;
+                --subtle: #1c2330;
+                --hover: #222b38;
+                --border: #30363d;
+                --text: #e6edf3;
+                --muted: #8b949e;
+                --accent: #6ea8fe;
+                --accent-weak: #1b2a45;
+                --code-bg: #212a36;
+                --danger: #ff7b72;
+            }
+        }
+
+        :root[data-theme="dark"] {
+            color-scheme: dark;
+            --bg: #0d1117;
+            --panel: #161b22;
+            --subtle: #1c2330;
+            --hover: #222b38;
+            --border: #30363d;
+            --text: #e6edf3;
+            --muted: #8b949e;
+            --accent: #6ea8fe;
+            --accent-weak: #1b2a45;
+            --code-bg: #212a36;
+            --danger: #ff7b72;
+        }
+
+        html {
+            height: 100%;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100%;
+            background: var(--bg);
+            color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Noto Sans JP", Meiryo, sans-serif;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .app-header {
+            position: sticky;
+            top: 0;
+            z-index: 20;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 16px;
+            background: var(--panel);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .app-header h1 {
+            font-size: 16px;
+            margin: 0;
+            font-weight: 700;
+        }
+
+        .spacer {
+            flex: 1;
+        }
+
+        button,
+        .btn {
+            font: inherit;
+            font-size: 13px;
+            color: var(--text);
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 6px 12px;
+            cursor: pointer;
+            line-height: 1.3;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        button:hover,
+        .btn:hover {
+            background: var(--hover);
+        }
+
+        button:disabled {
+            opacity: .5;
+            cursor: not-allowed;
+        }
+
+        button.primary {
+            background: #2563eb;
+            border-color: #2563eb;
+            color: #fff;
+        }
+
+        button.primary:hover {
+            background: #1d4ed8;
+        }
+
+        :focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 1px;
+        }
+
+        main.layout {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 16px;
+            display: grid;
+            grid-template-columns: minmax(300px, 420px) minmax(0, 1fr);
+            gap: 16px;
+            align-items: start;
+        }
+
+        @media (max-width: 860px) {
+            main.layout {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .col {
+            min-width: 0;
+            display: grid;
+            gap: 16px;
+        }
+
+        .card {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 14px 16px;
+        }
+
+        .card h2 {
+            font-size: 14px;
+            margin: 0 0 10px;
+        }
+
+        .field {
+            display: grid;
+            gap: 4px;
+            margin-bottom: 10px;
+        }
+
+        .field label {
+            font-size: 12px;
+            color: var(--muted);
+        }
+
+        input[type="text"],
+        input[type="number"],
+        select,
+        textarea {
+            font: inherit;
+            font-size: 13px;
+            color: var(--text);
+            background: var(--subtle);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 6px 8px;
+            width: 100%;
+        }
+
+        .hint {
+            font-size: 12px;
+            color: var(--muted);
+        }
+
+        pre {
+            margin: 0;
+            padding: 10px 12px;
+            background: var(--code-bg);
+            border-radius: 6px;
+            overflow-x: auto;
+            font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        }
+
+        .toast {
+            position: fixed;
+            left: 50%;
+            bottom: 24px;
+            transform: translate(-50%, 20px);
+            background: var(--text);
+            color: var(--bg);
+            padding: 8px 14px;
+            border-radius: 6px;
+            font-size: 13px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity .2s, transform .2s;
+            z-index: 100;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translate(-50%, 0);
+        }
+
+        /* driver.js をテーマに合わせる */
+        .driver-popover {
+            background: var(--panel);
+            color: var(--text);
+            border: 1px solid var(--border);
+        }
+
+        .driver-popover-title {
+            font-size: 15px;
+        }
+
+        .driver-popover-description {
+            color: var(--muted);
+        }
+
+        /* ===================== ts playground ===================== */
+        body {
+            height: 100vh;
+            height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px 14px;
+            padding: 8px 16px;
+            background: var(--panel);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .toolbar .group {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .toolbar select {
+            width: auto;
+            padding: 4px 6px;
+        }
+
+        .toolbar .lbl {
+            font-size: 12px;
+            color: var(--muted);
+        }
+
+        .toolbar label.chk {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 12px;
+            color: var(--muted);
+            cursor: pointer;
+        }
+
+        kbd {
+            font: 11px ui-monospace, Menlo, Consolas, monospace;
+            padding: 0 4px;
+            border: 1px solid rgba(255, 255, 255, .5);
+            border-radius: 3px;
+            opacity: .85;
+        }
+
+        #status {
+            font-size: 12px;
+            color: var(--muted);
+        }
+
+        #status.err {
+            color: var(--danger);
+        }
+
+        .pg-main {
+            flex: 1;
+            min-height: 0;
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        }
+
+        .pane {
+            min-width: 0;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+            background: var(--panel);
+        }
+
+        .pane+.pane {
+            border-left: 1px solid var(--border);
+        }
+
+        .pane-title {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 12px;
+            color: var(--muted);
+            padding: 0 8px;
+            border-bottom: 1px solid var(--border);
+            background: var(--subtle);
+            min-height: 34px;
+        }
+
+        .pane-title .name {
+            padding: 0 6px;
+            letter-spacing: .04em;
+        }
+
+        .tab {
+            font-size: 12px;
+            border: 0;
+            border-bottom: 2px solid transparent;
+            border-radius: 0;
+            background: transparent;
+            padding: 8px 10px 6px;
+            color: var(--muted);
+        }
+
+        .tab:hover {
+            background: var(--hover);
+        }
+
+        .tab[aria-selected="true"] {
+            color: var(--text);
+            border-bottom-color: var(--accent);
+        }
+
+        .badge {
+            display: inline-block;
+            min-width: 18px;
+            padding: 0 5px;
+            border-radius: 9px;
+            background: var(--hover);
+            font-size: 11px;
+            text-align: center;
+        }
+
+        .badge.err {
+            background: var(--danger);
+            color: #fff;
+        }
+
+        #editor,
+        #jsView {
+            flex: 1;
+            min-height: 0;
+        }
+
+        .editor-loading {
+            padding: 16px;
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .tabpanel {
+            flex: 1;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+        }
+
+        #frameWrap {
+            flex: 0 0 38%;
+            min-height: 80px;
+            border-bottom: 1px solid var(--border);
+            background: #fff;
+            position: relative;
+        }
+
+        #frameWrap iframe {
+            border: 0;
+            width: 100%;
+            height: 100%;
+            display: block;
+            background: #fff;
+        }
+
+        .sub-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 4px 8px 4px 14px;
+            font-size: 11px;
+            color: var(--muted);
+            letter-spacing: .04em;
+            border-bottom: 1px solid var(--border);
+            background: var(--subtle);
+        }
+
+        .sub-title button {
+            font-size: 11px;
+            padding: 2px 8px;
+        }
+
+        #console,
+        #diagList {
+            flex: 1;
+            min-height: 0;
+            overflow: auto;
+            font: 12px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        }
+
+        .log {
+            display: flex;
+            gap: 8px;
+            padding: 3px 14px;
+            border-bottom: 1px solid var(--border);
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        .log .lv {
+            flex: none;
+            width: 3.2em;
+            color: var(--muted);
+            font-size: 11px;
+            padding-top: 1px;
+        }
+
+        .log.warn {
+            background: rgba(210, 153, 34, .12);
+        }
+
+        .log.error {
+            background: rgba(209, 36, 47, .10);
+            color: var(--danger);
+        }
+
+        .log.info .lv {
+            color: var(--accent);
+        }
+
+        .log.sys {
+            color: var(--muted);
+            font-style: italic;
+        }
+
+        .empty {
+            padding: 14px;
+            color: var(--muted);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Noto Sans JP", Meiryo, sans-serif;
+            font-size: 13px;
+        }
+
+        .diag {
+            display: block;
+            width: 100%;
+            text-align: left;
+            border: 0;
+            border-bottom: 1px solid var(--border);
+            border-radius: 0;
+            background: transparent;
+            padding: 6px 14px;
+            font: inherit;
+            white-space: pre-wrap;
+        }
+
+        .diag .pos {
+            color: var(--muted);
+            margin-right: 6px;
+        }
+
+        .diag .code {
+            color: var(--danger);
+            margin-right: 6px;
+        }
+
+        .diag.warn .code {
+            color: #b08800;
+        }
+
+        .diag.sugg .code {
+            color: var(--accent);
+        }
+
+        @media (max-width: 860px) {
+            body {
+                height: auto;
+                overflow: auto;
+            }
+
+            .pg-main {
+                grid-template-columns: 1fr;
+            }
+
+            .pane+.pane {
+                border-left: 0;
+                border-top: 1px solid var(--border);
+            }
+
+            #editorPane {
+                height: 60vh;
+            }
+
+            #outPane {
+                height: 75vh;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <header class="app-header">
+        <h1>🟦 TS Playground</h1>
+        <div class="spacer"></div>
+        <button id="btnTheme" type="button" title="テーマ切替（自動 / ライト / ダーク）">🌓 自動</button>
+        <button id="btnHelp" type="button" title="使い方ツアー">？</button>
+    </header>
+
+    <div class="toolbar" id="toolbar">
+        <div class="group">
+            <button id="btnRun" type="button" class="primary" title="コンパイルして実行（Ctrl / ⌘ + Enter）">▶ 実行 <kbd>Ctrl+Enter</kbd></button>
+            <button id="btnShare" type="button" title="コードを埋め込んだ URL をコピー">🔗 共有</button>
+            <button id="btnSample" type="button" title="サンプルコードに戻す（Ctrl / ⌘ + Z で元に戻せます）">サンプル</button>
+        </div>
+        <div class="group" id="optGroup">
+            <span class="lbl">target</span>
+            <select id="optTarget" aria-label="target">
+                <option value="es2017">ES2017</option>
+                <option value="es2020">ES2020</option>
+                <option value="es2022">ES2022</option>
+                <option value="esnext">ESNext</option>
+            </select>
+            <label class="chk"><input type="checkbox" id="optStrict"> strict</label>
+            <label class="chk"><input type="checkbox" id="optAutoRun"> 自動実行</label>
+        </div>
+        <span id="status" role="status">コンパイラを読み込み中…</span>
+    </div>
+
+    <main class="pg-main">
+        <section class="pane" id="editorPane">
+            <div class="pane-title"><span class="name">main.ts</span></div>
+            <div id="editor"><div class="editor-loading">エディターを読み込み中…</div></div>
+        </section>
+        <section class="pane" id="outPane">
+            <div class="pane-title" role="tablist">
+                <button class="tab" type="button" role="tab" id="tabRun" data-panel="panelRun" aria-selected="true">実行結果</button>
+                <button class="tab" type="button" role="tab" id="tabJs" data-panel="panelJs" aria-selected="false">JS</button>
+                <button class="tab" type="button" role="tab" id="tabDiag" data-panel="panelDiag" aria-selected="false">エラー <span class="badge" id="diagCount">0</span></button>
+            </div>
+            <div class="tabpanel" id="panelRun" role="tabpanel">
+                <div class="sub-title">プレビュー（サンドボックス）</div>
+                <div id="frameWrap"></div>
+                <div class="sub-title"><span>コンソール</span><span class="spacer"></span><button id="btnClear" type="button">クリア</button></div>
+                <div id="console"><div class="empty">「▶ 実行」を押すと、console.log の出力がここに出ます。</div></div>
+            </div>
+            <div class="tabpanel" id="panelJs" role="tabpanel" hidden>
+                <div class="sub-title"><span>コンパイル後の JavaScript</span><span class="spacer"></span><button id="btnCopyJs" type="button">コピー</button></div>
+                <div id="jsView"></div>
+            </div>
+            <div class="tabpanel" id="panelDiag" role="tabpanel" hidden>
+                <div id="diagList"><div class="empty">型エラーはありません。</div></div>
+            </div>
+        </section>
+    </main>
+
+    <script src="../vendor/lz-string/1.5.0/lz-string.min.js"></script>
+    <script>
+        /* ===================== common utilities ===================== */
+        const $ = (s, r = document) => r.querySelector(s);
+        const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+        const lsGet = (k, d = null) => { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } };
+        const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { } };
+        const debounce = (fn, ms = 150) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
+
+        /* ---------- theme (auto / light / dark) ---------- */
+        const THEME_KEY = 'webtools:theme';
+        const THEMES = ['auto', 'light', 'dark'];
+        const THEME_LABEL = { auto: '🌓 自動', light: '☀️ ライト', dark: '🌙 ダーク' };
+        let theme = lsGet(THEME_KEY, 'auto');
+        if (!THEMES.includes(theme)) theme = 'auto';
+        function applyTheme(t) {
+            theme = t;
+            if (t === 'auto') document.documentElement.removeAttribute('data-theme');
+            else document.documentElement.setAttribute('data-theme', t);
+            const b = $('#btnTheme');
+            if (b) b.textContent = THEME_LABEL[t];
+            lsSet(THEME_KEY, t);
+            document.dispatchEvent(new Event('themechange'));
+        }
+
+        /* ---------- toast / clipboard ---------- */
+        let toastTimer;
+        function toast(msg) {
+            let el = $('#toast');
+            if (!el) {
+                el = document.createElement('div');
+                el.id = 'toast'; el.className = 'toast'; el.setAttribute('role', 'status');
+                document.body.appendChild(el);
+            }
+            el.textContent = msg;
+            el.classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+        }
+        async function copyText(text) {
+            try {
+                await navigator.clipboard.writeText(text);
+            } catch (e) {
+                const ta = document.createElement('textarea');
+                ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+                document.body.appendChild(ta); ta.select();
+                try { document.execCommand('copy'); } catch (e2) { }
+                ta.remove();
+            }
+            toast('コピーしました');
+        }
+
+        /* ---------- lazy script loader ---------- */
+        const _scripts = {};
+        function loadScript(src) {
+            if (!_scripts[src]) {
+                _scripts[src] = new Promise((res, rej) => {
+                    const s = document.createElement('script');
+                    s.src = src;
+                    s.onload = res;
+                    s.onerror = () => { delete _scripts[src]; rej(new Error('読み込みに失敗しました: ' + src)); };
+                    document.head.appendChild(s);
+                });
+            }
+            return _scripts[src];
+        }
+
+        /* ---------- init: theme button + driver.js onboarding ---------- */
+        const DRIVER_JS = '../vendor/driver.js/1.3.5/driver.js.iife.js';
+        function initCommon({ steps } = {}) {
+            applyTheme(theme);
+            const bt = $('#btnTheme');
+            if (bt) bt.addEventListener('click', () => applyTheme(THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length]));
+
+            const runTour = async () => {
+                try { await loadScript(DRIVER_JS); } catch (e) { toast('ツアーの読み込みに失敗しました'); return; }
+                const { driver } = window.driver.js;
+                driver({
+                    showProgress: true, allowClose: true,
+                    nextBtnText: '次へ', prevBtnText: '戻る', doneBtnText: '完了',
+                    progressText: '{{current}} / {{total}}',
+                    steps: steps ? steps() : []
+                }).drive();
+            };
+            const bh = $('#btnHelp');
+            if (bh) bh.addEventListener('click', runTour);
+
+            const params = new URLSearchParams(location.search);
+            if (params.get('onBoarding') === '1') {
+                params.delete('onBoarding');
+                const qs = params.toString();
+                try { history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + location.hash); } catch (e) { }
+                if (document.readyState === 'complete') runTour();
+                else window.addEventListener('load', runTour);
+            }
+        }
+
+        /* ===================== このツール固有の処理 ===================== */
+        const KEY = 'webtools:ts_playground';
+        const MONACO_LOADER = '../vendor/monaco-editor/0.58.0/min/vs/loader.js';
+        const MONACO_VS = MONACO_LOADER.replace(/\/loader\.js$/, '');
+        const TSRS_BROWSER = '../vendor/tsrs-wasm/7.1.0-beta.tsrs7/browser.js';
+        const TSRS_WASM = '../vendor/tsrs-wasm/7.1.0-beta.tsrs7/tsrs.wasm';
+
+        const SAMPLE = `// TypeScript Playground へようこそ！
+// 「▶ 実行」（Ctrl / ⌘ + Enter）でコンパイル後の JS をサンドボックス内で実行します。
+// 型チェックとコンパイルは tsrs（TypeScript 7 の Rust 移植・WebAssembly）がブラウザ内で行います。
+
+type Shape =
+  | { kind: "circle"; radius: number }
+  | { kind: "rect"; width: number; height: number };
+
+function area(shape: Shape): number {
+  switch (shape.kind) {
+    case "circle":
+      return Math.PI * shape.radius ** 2;
+    case "rect":
+      return shape.width * shape.height;
+  }
+}
+
+const shapes: Shape[] = [
+  { kind: "circle", radius: 2 },
+  { kind: "rect", width: 3, height: 4 },
+];
+
+for (const s of shapes) {
+  console.log(s.kind, area(s).toFixed(2));
+}
+
+// ジェネリクス
+function groupBy<T, K extends PropertyKey>(items: T[], key: (item: T) => K) {
+  const out = {} as Record<K, T[]>;
+  for (const item of items) (out[key(item)] ??= []).push(item);
+  return out;
+}
+console.log(groupBy([1, 2, 3, 4, 5], (n) => (n % 2 ? "odd" : "even")));
+
+// DOM も触れます（上のプレビューに表示されます）
+const h1 = document.createElement("h1");
+h1.textContent = \`合計面積: \${shapes.reduce((sum, s) => sum + area(s), 0).toFixed(2)}\`;
+document.body.append(h1);
+
+// トップレベル await も使えます
+await new Promise((resolve) => setTimeout(resolve, 300));
+console.info("done!");
+
+// 型エラーの例（コメントを外すと「エラー」タブとエディターに表示されます）
+// const n: number = "hello";
+`;
+
+        /* ---------- 設定 ---------- */
+        const defaults = { target: 'es2022', strict: true, autoRun: false, code: null };
+        let settings = defaults;
+        try { settings = Object.assign({}, defaults, JSON.parse(lsGet(KEY, '{}')) || {}); } catch (e) { }
+        const saveSettings = debounce(() => lsSet(KEY, JSON.stringify(settings)), 300);
+
+        const optTarget = $('#optTarget'), optStrict = $('#optStrict'), optAutoRun = $('#optAutoRun');
+        if ([...optTarget.options].some(o => o.value === settings.target)) optTarget.value = settings.target;
+        optStrict.checked = !!settings.strict;
+        optAutoRun.checked = !!settings.autoRun;
+
+        /* ---------- ?code= の読み込み（lz-string） ---------- */
+        function codeFromUrl() {
+            try {
+                const q = new URLSearchParams(location.search).get('code');
+                if (q) return LZString.decompressFromEncodedURIComponent(q);
+                // 公式 Playground の #code/... 形式も受け付ける
+                const m = location.hash.match(/^#code\/(.+)$/);
+                if (m) return LZString.decompressFromEncodedURIComponent(m[1]);
+            } catch (e) { }
+            return null;
+        }
+        let initialCode = null;
+        if (typeof LZString === 'undefined') {
+            toast('lz-string の読み込みに失敗しました（共有 URL が使えません）');
+        } else {
+            initialCode = codeFromUrl();
+            if (initialCode === null && (new URLSearchParams(location.search).has('code') || /^#code\//.test(location.hash))) {
+                setTimeout(() => toast('URL のコードを復元できませんでした'), 300);
+            }
+        }
+        if (initialCode === null) initialCode = typeof settings.code === 'string' ? settings.code : SAMPLE;
+
+        function shareUrl(code) {
+            const u = new URL(location.href);
+            u.hash = '';
+            u.searchParams.delete('onBoarding');
+            u.searchParams.set('code', LZString.compressToEncodedURIComponent(code));
+            return u.toString();
+        }
+        const syncUrl = debounce((code) => {
+            if (typeof LZString === 'undefined') return;
+            try { history.replaceState(null, '', shareUrl(code)); } catch (e) { }
+        }, 500);
+
+        /* ---------- エディター（Monaco。読み込めなければ textarea） ---------- */
+        let monacoRef = null, editor = null, jsEditor = null, fallbackTa = null;
+        const getCode = () => editor ? editor.getValue() : (fallbackTa ? fallbackTa.value : initialCode);
+        function setCode(code) {
+            if (editor) {
+                const model = editor.getModel();
+                editor.pushUndoStop();
+                editor.executeEdits('sample', [{ range: model.getFullModelRange(), text: code }]);
+                editor.pushUndoStop();
+                editor.setPosition({ lineNumber: 1, column: 1 });
+                editor.revealLine(1);
+            } else if (fallbackTa) {
+                fallbackTa.value = code;
+                onCodeChange();
+            }
+        }
+        let lastJs = '';
+        function setJs(js) {
+            lastJs = js;
+            if (jsEditor) jsEditor.setValue(js);
+            else if ($('#jsFallback')) $('#jsFallback').textContent = js;
+        }
+
+        const isDark = () => {
+            const t = document.documentElement.getAttribute('data-theme');
+            if (t === 'dark') return true;
+            if (t === 'light') return false;
+            return matchMedia('(prefers-color-scheme: dark)').matches;
+        };
+        const applyEditorTheme = () => { if (monacoRef) monacoRef.editor.setTheme(isDark() ? 'vs-dark' : 'vs'); };
+        document.addEventListener('themechange', applyEditorTheme);
+        try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyEditorTheme); } catch (e) { }
+
+        function useFallbackEditor(err) {
+            console.error(err);
+            const box = $('#editor');
+            box.innerHTML = '';
+            const msg = document.createElement('div');
+            msg.className = 'editor-loading';
+            msg.style.color = 'var(--danger)';
+            msg.textContent = 'Monaco Editor を読み込めなかったため、簡易エディターで表示しています。';
+            fallbackTa = document.createElement('textarea');
+            fallbackTa.spellcheck = false;
+            fallbackTa.value = initialCode;
+            fallbackTa.style.cssText = 'flex:1;width:100%;height:calc(100% - 40px);border:0;border-radius:0;resize:none;font:13px/1.6 ui-monospace,Menlo,Consolas,monospace;tab-size:2;padding:10px 14px';
+            fallbackTa.addEventListener('input', onCodeChange);
+            fallbackTa.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); run(); } });
+            box.style.display = 'flex'; box.style.flexDirection = 'column';
+            box.append(msg, fallbackTa);
+            const pre = document.createElement('pre');
+            pre.id = 'jsFallback';
+            pre.style.cssText = 'flex:1;border-radius:0;overflow:auto';
+            pre.textContent = lastJs;
+            $('#jsView').append(pre);
+        }
+
+        function initMonaco() {
+            loadScript(MONACO_LOADER).then(() => {
+                const req = window.require;
+                req.config({ paths: { vs: new URL(MONACO_VS, location.href).href.replace(/\/$/, '') } });
+                req(['vs/editor/editor.main'], (mod) => {
+                    try {
+                        const monaco = window.monaco || mod;
+                        monacoRef = monaco;
+                        // 型チェックは tsrs に任せる（Monaco 内蔵の TS は補完・ホバー用）
+                        const tsApi = monaco.typescript || (monaco.languages && monaco.languages.typescript);
+                        if (tsApi && tsApi.typescriptDefaults) {
+                            tsApi.typescriptDefaults.setDiagnosticsOptions({ noSemanticValidation: true, noSyntaxValidation: true });
+                            tsApi.typescriptDefaults.setCompilerOptions({
+                                target: tsApi.ScriptTarget.ESNext, module: tsApi.ModuleKind.ESNext,
+                                moduleDetection: 3, strict: true, allowNonTsExtensions: true
+                            });
+                        }
+                        $('#editor').innerHTML = '';
+                        const model = monaco.editor.createModel(getCode(), 'typescript', monaco.Uri.parse('file:///main.ts'));
+                        const common = {
+                            automaticLayout: true, minimap: { enabled: false }, fontSize: 13, tabSize: 2,
+                            scrollBeyondLastLine: false, fixedOverflowWidgets: true,
+                            theme: isDark() ? 'vs-dark' : 'vs'
+                        };
+                        editor = monaco.editor.create($('#editor'), Object.assign({ model }, common));
+                        jsEditor = monaco.editor.create($('#jsView'), Object.assign({ value: lastJs, language: 'javascript', readOnly: true, domReadOnly: true }, common));
+                        editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => run());
+                        model.onDidChangeContent(onCodeChange);
+                        applyMarkers();
+                        editor.focus();
+                    } catch (e) { useFallbackEditor(e); }
+                }, (err) => useFallbackEditor(err));
+            }).catch(useFallbackEditor);
+        }
+
+        /* ---------- コンパイラ（tsrs を Web Worker で実行） ---------- */
+        const statusEl = $('#status');
+        function setStatus(text, isErr = false) {
+            statusEl.textContent = text;
+            statusEl.classList.toggle('err', isErr);
+        }
+
+        const WORKER_SRC = `
+import { tsc, loadModule } from ${JSON.stringify(new URL(TSRS_BROWSER, location.href).href)};
+const ready = loadModule(${JSON.stringify(new URL(TSRS_WASM, location.href).href)});
+ready.then(async (module) => {
+  let version = '';
+  try { version = (await tsc(['--version'], { module, files: {} })).stdout.trim(); } catch (e) { }
+  postMessage({ type: 'ready', version });
+}, (e) => postMessage({ type: 'loaderror', message: String(e && e.message || e) }));
+onmessage = async (e) => {
+  const { id, code, args } = e.data;
+  try {
+    const module = await ready;
+    const t0 = performance.now();
+    const r = await tsc(['/main.ts', ...args], { module, cwd: '/', files: { '/main.ts': code }, diagnostics: 'json' });
+    postMessage({ type: 'result', id, exitCode: r.exitCode, js: r.files['/main.js'] ?? '', diagnostics: r.diagnostics || [], stderr: r.stderr, ms: performance.now() - t0 });
+  } catch (err) {
+    postMessage({ type: 'result', id, error: String(err && err.message || err) });
+  }
+};`;
+
+        let worker = null, compilerReady = false, compilerVersion = '';
+        let compileSeq = 0, latestResult = null, runWhenCompiled = false;
+        let diagnostics = [];
+
+        function startCompiler() {
+            try {
+                const url = URL.createObjectURL(new Blob([WORKER_SRC], { type: 'text/javascript' }));
+                worker = new Worker(url, { type: 'module', name: 'tsrs' });
+                worker.onmessage = onWorkerMessage;
+                worker.onerror = (e) => {
+                    e.preventDefault && e.preventDefault();
+                    compilerReady = false;
+                    setStatus('コンパイラを読み込めませんでした' + (location.protocol === 'file:' ? '（file:// では動きません。http サーバー経由で開いてください）' : ''), true);
+                };
+            } catch (e) {
+                setStatus('コンパイラを起動できませんでした: ' + e.message, true);
+            }
+        }
+
+        function compilerArgs() {
+            return ['--target', optTarget.value, '--module', 'esnext', '--moduleDetection', 'force',
+                '--strict', String(optStrict.checked), '--pretty', 'false'];
+        }
+
+        function compile() {
+            if (!compilerReady) return;
+            const id = ++compileSeq;
+            setStatus('コンパイル中…');
+            worker.postMessage({ id, code: getCode(), args: compilerArgs() });
+        }
+        const compileSoon = debounce(compile, 350);
+
+        function onWorkerMessage(e) {
+            const m = e.data;
+            if (m.type === 'ready') {
+                compilerReady = true;
+                compilerVersion = m.version.replace(/^Version\s+/, '').replace(/,.*$/, ')');
+                compile();
+            } else if (m.type === 'loaderror') {
+                setStatus('コンパイラを読み込めませんでした: ' + m.message, true);
+            } else if (m.type === 'result') {
+                if (m.id !== compileSeq) return; // 古い結果は捨てる
+                if (m.error) {
+                    latestResult = null;
+                    setStatus('コンパイラがエラーで停止しました: ' + m.error, true);
+                    runWhenCompiled = false;
+                    return;
+                }
+                latestResult = m;
+                diagnostics = m.diagnostics;
+                setJs(m.js);
+                applyMarkers();
+                renderDiagnostics();
+                const errs = diagnostics.filter(d => d.category === 1).length;
+                const crashed = m.exitCode === 5;
+                setStatus(crashed ? 'コンパイラがクラッシュしました: ' + (m.stderr || '').slice(0, 200)
+                    : `TypeScript ${compilerVersion} · ${Math.round(m.ms)}ms · ` + (errs ? `エラー ${errs} 件` : 'エラーなし'), crashed);
+                if (runWhenCompiled) { runWhenCompiled = false; execute(m.js); }
+                else if (optAutoRun.checked) execute(m.js);
+            }
+        }
+
+        function onCodeChange() {
+            latestResult = null;
+            const code = getCode();
+            settings.code = code; saveSettings();
+            syncUrl(code);
+            compileSoon();
+        }
+
+        [optTarget, optStrict].forEach(el => el.addEventListener('change', () => {
+            settings.target = optTarget.value; settings.strict = optStrict.checked; saveSettings();
+            latestResult = null; compile();
+        }));
+        optAutoRun.addEventListener('change', () => { settings.autoRun = optAutoRun.checked; saveSettings(); });
+
+        /* ---------- 型エラー表示 ---------- */
+        function flattenMessage(d, indent = 0) {
+            let s = '  '.repeat(indent) + d.text;
+            for (const c of d.messageChain || []) s += '\n' + flattenMessage(c, indent + 1);
+            return s;
+        }
+        function applyMarkers() {
+            if (!monacoRef || !editor) return;
+            const S = monacoRef.MarkerSeverity;
+            const sev = { 0: S.Warning, 1: S.Error, 2: S.Hint, 3: S.Info };
+            const model = editor.getModel();
+            monacoRef.editor.setModelMarkers(model, 'tsrs', diagnostics.map(d => {
+                const st = d.startPosition || { line: 0, character: 0 };
+                const en = d.endPosition || st;
+                const endCol = (en.line === st.line && en.character === st.character) ? en.character + 2 : en.character + 1;
+                return {
+                    severity: sev[d.category] ?? S.Error, message: flattenMessage(d), code: String(d.code), source: 'ts',
+                    startLineNumber: st.line + 1, startColumn: st.character + 1, endLineNumber: en.line + 1, endColumn: endCol
+                };
+            }));
+        }
+        function renderDiagnostics() {
+            const list = $('#diagList');
+            const badge = $('#diagCount');
+            const errs = diagnostics.filter(d => d.category === 1).length;
+            badge.textContent = diagnostics.length;
+            badge.classList.toggle('err', errs > 0);
+            list.innerHTML = '';
+            if (!diagnostics.length) {
+                list.innerHTML = '<div class="empty">型エラーはありません。</div>';
+                return;
+            }
+            for (const d of diagnostics) {
+                const b = document.createElement('button');
+                b.type = 'button';
+                b.className = 'diag' + (d.category === 0 ? ' warn' : d.category >= 2 ? ' sugg' : '');
+                const pos = document.createElement('span'); pos.className = 'pos';
+                pos.textContent = d.startPosition ? `${d.startPosition.line + 1}:${d.startPosition.character + 1}` : '全体';
+                const code = document.createElement('span'); code.className = 'code'; code.textContent = 'TS' + d.code;
+                b.append(pos, code, document.createTextNode(flattenMessage(d)));
+                b.addEventListener('click', () => {
+                    if (!d.startPosition) return;
+                    const p = { lineNumber: d.startPosition.line + 1, column: d.startPosition.character + 1 };
+                    if (editor) { editor.setPosition(p); editor.revealPositionInCenter(p); editor.focus(); }
+                });
+                list.append(b);
+            }
+        }
+
+        /* ---------- 実行（sandbox iframe） ---------- */
+        const consoleEl = $('#console');
+        let runId = 0, frame = null;
+
+        // iframe 側に入れる console の橋渡し（親へ postMessage）
+        const BRIDGE = function (RUN) {
+            const fmt = (v, depth, seen, top) => {
+                if (typeof v === 'string') return top ? v : JSON.stringify(v);
+                if (v === null) return 'null';
+                if (v === undefined) return 'undefined';
+                if (typeof v === 'number' && Object.is(v, -0)) return '-0';
+                if (typeof v === 'bigint') return v + 'n';
+                if (typeof v === 'symbol') return v.toString();
+                if (typeof v === 'function') return v.toString().startsWith('class') ? `class ${v.name || '(anonymous)'}` : `ƒ ${v.name || '(anonymous)'}()`;
+                if (typeof v !== 'object') return String(v);
+                if (v instanceof Error) return v.stack && v.stack.includes(v.message) ? v.stack : `${v.name}: ${v.message}`;
+                if (seen.has(v)) return '[Circular]';
+                if (depth > 3) return Array.isArray(v) ? '[Array]' : '[Object]';
+                seen.add(v);
+                try {
+                    if (v instanceof Date) return v.toISOString();
+                    if (v instanceof RegExp) return String(v);
+                    if (typeof Node !== 'undefined' && v instanceof Node) return v.nodeType === 1 ? v.outerHTML.slice(0, 300) : `#${v.nodeName}`;
+                    if (v instanceof Map) return `Map(${v.size}) {` + [...v].slice(0, 50).map(([k, x]) => `${fmt(k, depth + 1, seen)} => ${fmt(x, depth + 1, seen)}`).join(', ') + '}';
+                    if (v instanceof Set) return `Set(${v.size}) {` + [...v].slice(0, 50).map(x => fmt(x, depth + 1, seen)).join(', ') + '}';
+                    if (v instanceof Promise) return 'Promise {…}';
+                    if (Array.isArray(v)) return '[' + v.slice(0, 100).map(x => fmt(x, depth + 1, seen)).join(', ') + (v.length > 100 ? `, …${v.length - 100} more` : '') + ']';
+                    const name = v.constructor && v.constructor !== Object && v.constructor.name ? v.constructor.name + ' ' : '';
+                    const keys = Object.keys(v);
+                    return name + '{ ' + keys.slice(0, 100).map(k => `${/^[A-Za-z_$][\w$]*$/.test(k) ? k : JSON.stringify(k)}: ${fmt(v[k], depth + 1, seen)}`).join(', ') + (keys.length > 100 ? ', …' : '') + ' }';
+                } catch (e) { return '[Object]'; } finally { seen.delete(v); }
+            };
+            const send = (level, args) => {
+                try { parent.postMessage({ __tsp: RUN, level, text: args.map(a => fmt(a, 0, new Set(), true)).join(' ') }, '*'); } catch (e) { }
+            };
+            for (const level of ['log', 'info', 'warn', 'error', 'debug']) {
+                const orig = console[level] && console[level].bind(console);
+                console[level] = (...a) => { send(level, a); if (orig) orig(...a); };
+            }
+            console.table = console.dir = (...a) => send('log', a);
+            console.assert = (c, ...a) => { if (!c) send('error', ['Assertion failed:', ...a]); };
+            const counts = {};
+            console.count = (l = 'default') => send('log', [`${l}: ${counts[l] = (counts[l] || 0) + 1}`]);
+            const timers = {};
+            console.time = (l = 'default') => { timers[l] = performance.now(); };
+            console.timeEnd = (l = 'default') => { if (l in timers) send('log', [`${l}: ${(performance.now() - timers[l]).toFixed(1)}ms`]); delete timers[l]; };
+            console.clear = () => send('clear', []);
+            addEventListener('error', (e) => send('error', ['Uncaught', e.error !== undefined && e.error !== null ? e.error : e.message]));
+            addEventListener('unhandledrejection', (e) => send('error', ['Uncaught (in promise)', e.reason]));
+        };
+
+        function escapeForScript(js) {
+            // 閉じタグ（< / script）や HTML コメント開始（< ! - -）で script 要素が途中で切れないよう、< の後ろに \ を挟む（JS としての意味は変わらない）
+            return js.replace(/<(\/script|!--)/gi, '<\\$1');
+        }
+
+        function execute(js) {
+            const id = ++runId;
+            clearConsole(true);
+            const html = '<!DOCTYPE html><html><head><meta charset="utf-8">'
+                + '<style>body{font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","Hiragino Sans","Noto Sans JP",sans-serif;margin:12px;color:#1f2328;background:#fff}</style>'
+                + '<script>(' + BRIDGE.toString() + ')(' + id + ');<\/script></head><body>'
+                + '<script type="module">' + escapeForScript(js) + '\n<\/script></body></html>';
+            const f = document.createElement('iframe');
+            f.setAttribute('sandbox', 'allow-scripts');
+            f.setAttribute('title', '実行結果のプレビュー');
+            f.srcdoc = html;
+            const wrap = $('#frameWrap');
+            wrap.innerHTML = '';
+            wrap.append(f);
+            frame = f;
+            showTab('panelRun');
+        }
+
+        window.addEventListener('message', (e) => {
+            if (!frame || e.source !== frame.contentWindow) return;
+            const m = e.data;
+            if (!m || m.__tsp !== runId) return;
+            if (m.level === 'clear') { clearConsole(true); return; }
+            addLog(m.level, m.text);
+        });
+
+        const LV = { log: 'log', info: 'info', warn: 'warn', error: 'error', debug: 'debug', sys: '' };
+        function addLog(level, text) {
+            const empty = consoleEl.querySelector('.empty');
+            if (empty) empty.remove();
+            const row = document.createElement('div');
+            row.className = 'log ' + level;
+            const lv = document.createElement('span'); lv.className = 'lv'; lv.textContent = LV[level] ?? level;
+            const tx = document.createElement('span'); tx.textContent = String(text);
+            row.append(lv, tx);
+            const atBottom = consoleEl.scrollHeight - consoleEl.scrollTop - consoleEl.clientHeight < 30;
+            consoleEl.append(row);
+            if (consoleEl.children.length > 1000) consoleEl.firstElementChild.remove();
+            if (atBottom) consoleEl.scrollTop = consoleEl.scrollHeight;
+        }
+        function clearConsole(silent) {
+            consoleEl.innerHTML = '';
+            if (!silent) consoleEl.innerHTML = '<div class="empty">クリアしました。</div>';
+        }
+
+        function run() {
+            if (!compilerReady) {
+                toast(worker ? 'コンパイラの準備中です。少し待ってください' : 'コンパイラを読み込めていません');
+                return;
+            }
+            const errs = (latestResult ? latestResult.diagnostics : []).filter(d => d.category === 1).length;
+            if (latestResult) {
+                execute(latestResult.js);
+            } else {
+                runWhenCompiled = true;
+                compile();
+            }
+            if (errs) toast(`型エラーが ${errs} 件ありますが、そのまま実行しました`);
+        }
+
+        /* ---------- タブ ---------- */
+        function showTab(panelId) {
+            $$('.tab').forEach(t => t.setAttribute('aria-selected', String(t.dataset.panel === panelId)));
+            $$('.tabpanel').forEach(p => { p.hidden = p.id !== panelId; });
+        }
+        $$('.tab').forEach(t => t.addEventListener('click', () => showTab(t.dataset.panel)));
+
+        /* ---------- ボタン ---------- */
+        $('#btnRun').addEventListener('click', run);
+        $('#btnClear').addEventListener('click', () => clearConsole(false));
+        $('#btnCopyJs').addEventListener('click', () => copyText(lastJs));
+        $('#btnSample').addEventListener('click', () => { setCode(SAMPLE); toast('サンプルに戻しました（Ctrl / ⌘ + Z で元に戻せます）'); });
+        $('#btnShare').addEventListener('click', () => {
+            if (typeof LZString === 'undefined') { toast('lz-string を読み込めていないため共有できません'); return; }
+            const url = shareUrl(getCode());
+            try { history.replaceState(null, '', url); } catch (e) { }
+            copyText(url);
+            if (url.length > 8000) setTimeout(() => toast(`URL が長め（${url.length} 文字）です。共有先によっては切れることがあります`), 2300);
+        });
+        document.addEventListener('keydown', (e) => {
+            if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && !editor) { e.preventDefault(); run(); }
+        });
+
+        /* ---------- 起動 ---------- */
+        syncUrl(initialCode);
+        startCompiler();
+        initMonaco();
+
+        initCommon({
+            steps: () => [
+                { popover: { title: 'TS Playground', description: 'TypeScript を書いて、型チェック・コンパイル・実行までブラウザ内で行います。コンパイラは tsrs（TypeScript 7 の Rust 移植）の WebAssembly 版です。コードは外部に送信されません。' } },
+                { element: '#editorPane', popover: { title: 'エディター', description: 'ここに TypeScript を書きます。補完やホバーが使えます。型エラーは波線で表示されます。', side: 'right', align: 'start' } },
+                { element: '#btnRun', popover: { title: '▶ 実行', description: 'コンパイル後の JS を、サンドボックス化した iframe の中で実行します。Ctrl / ⌘ + Enter でも実行できます。', side: 'bottom', align: 'start' } },
+                { element: '#optGroup', popover: { title: 'コンパイル設定', description: '出力する JS のバージョン（target）と strict を選べます。「自動実行」をオンにすると、書き換えるたびに実行します。', side: 'bottom', align: 'start' } },
+                { element: '#tabRun', popover: { title: '実行結果', description: '上は document（DOM）のプレビュー、下は console.log などの出力です。iframe は親ページや外部にはアクセスできません。', side: 'bottom', align: 'start' } },
+                { element: '#tabJs', popover: { title: 'JS', description: 'コンパイル後の JavaScript です。型エラーがあっても出力されます。', side: 'bottom', align: 'start' } },
+                { element: '#tabDiag', popover: { title: 'エラー', description: '型エラーの一覧です。クリックすると該当箇所へ移動します。', side: 'bottom', align: 'start' } },
+                { element: '#btnShare', popover: { title: '共有', description: 'コードを圧縮して URL（?code=…）に埋め込み、コピーします。公式 Playground の #code/… 形式の URL も開けます。', side: 'bottom', align: 'start' } },
+                { element: '#btnSample', popover: { title: 'サンプル', description: 'サンプルコードに戻します。Ctrl / ⌘ + Z で元のコードに戻せます。', side: 'bottom', align: 'start' } },
+                { element: '#btnTheme', popover: { title: 'ライト / ダーク', description: '「自動」「ライト」「ダーク」を順に切り替えます。エディターの配色も追従します。', side: 'bottom', align: 'end' } },
+                { element: '#btnHelp', popover: { title: 'ツアーをもう一度', description: 'このボタンでいつでも再表示できます。URLに ?onBoarding=1 を付けて開いても始まります。', side: 'bottom', align: 'end' } }
+            ]
+        });
+    </script>
+<style>@media print{#tool-backlink{display:none!important}}</style><footer id="tool-backlink" style="flex:none;max-width:1200px;margin:0 auto;padding:6px 16px calc(6px + env(safe-area-inset-bottom,0px));text-align:center"><a href="../index.html" style="display:inline-block;padding:6px 14px;border-radius:999px;background:rgba(127,127,127,.15);color:inherit;font:600 12px/1.4 ui-monospace,Menlo,monospace;letter-spacing:.08em;text-decoration:none;opacity:.85">&larr; 一覧に戻る</a></footer>
+</body>
+
+</html>
