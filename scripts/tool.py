@@ -529,7 +529,7 @@ LICENSES = DOCS / "licenses.html"
 LIC_BEGIN = "<!-- LICENSES:BEGIN（scripts/tool.py build が docs/vendor/vendor.json から自動生成。手で編集しない） -->"
 LIC_END = "<!-- LICENSES:END -->"
 LIC_RE = re.compile(re.escape(LIC_BEGIN) + r".*?" + re.escape(LIC_END), re.S)
-KINDS = {"library": "ライブラリ", "font": "フォント"}
+KINDS = {"library": "ライブラリ", "font": "フォント", "icon": "アイコン"}  # icon は npm 配布のない素材（手で台帳に登録）
 # 確認なしで使ってよいライセンス（SPDX）。それ以外はユーザーの了承を得てから --allow-license で入れる
 ALLOWED_LICENSES = {"MIT", "ISC", "BSD-2-Clause", "BSD-3-Clause", "0BSD", "Apache-2.0",
                     "Unlicense", "CC0-1.0", "OFL-1.1", "Zlib"}

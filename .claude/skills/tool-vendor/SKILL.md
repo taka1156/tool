@@ -75,6 +75,16 @@ python3 scripts/tool.py vendor add @fontsource/zen-kaku-gothic-new@5.3.1 --kind 
 ツールからは `../vendor/fonts/zen-kaku-gothic-new/5.3.1/400.css` などを `<link rel="stylesheet">` で読む。
 CSS には `.woff` へのフォールバックも書かれているが、ブラウザは先に書かれた woff2 を使うので `.woff` は取りにいかない（同梱しなくてよい）。
 
+### npm 配布のない素材（アイコンなど）
+
+`vendor add` は npm 専用。配布元（GitHub など）から取る素材は次のように手で入れる（例: `cloudflare-icons/2026-12-03-63684d3`）。
+
+- ライセンスを手順 2 と同じく確認する（CC-BY 系は了承が要る）。商標が絡む素材（企業・製品のロゴやアイコン）は、商標の扱いもユーザーに伝える。
+- 配布元のファイルを**無加工で** `docs/vendor/<名前>/<版>/` にコピーする。版はタグがあればタグ、なければ `取得日-コミットの先頭7桁`。
+- 配布元の LICENSE と、出典（配布元 URL・コミット・著作者・ライセンス）・改変の有無・商標の注意を書いた `NOTICE.md` を同じフォルダに置く。
+- `vendor.json` に `kind`（`icon` など。表示名は `tool.py` の `KINDS`）・`name`・`version`・`dir`・`license`・`licenseFiles`・`note`・`source`・`approved` を書く（`npm` は書かない）。
+- ツールからは実在するファイル名で参照する（フォルダだけの文字列は lint が「ファイルがない」と判定する）。色を変えるなどの加工は、ファイルではなくツール側（CSS / SVG フィルター）で行う。
+
 ## 4. ツールから読み込む
 
 - パスは `../vendor/<dir>/<ファイル>`（`vendor add` の最後に表示される）。

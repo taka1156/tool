@@ -15,3 +15,6 @@ python3 scripts/tool.py vendor remove marked@12.0.2                     # 削除
 ```
 
 フォルダは `<名前>/<版>/`（フォントは `fonts/<名前>/<版>/`）。版を上げるときは新しいフォルダを足し、参照を切り替えてから古いほうを消します。
+
+npm 配布のない素材（Cloudflare の製品アイコンなど）は `vendor add` が使えないので、配布元から無加工でコピーし、
+ライセンス文と出典（`NOTICE.md`）を同梱して、台帳に `kind: "icon"`・版（取得日とコミット）・`source`・`approved`（了承日）を手で登録します。

@@ -196,6 +196,20 @@
       ],
       "note": "@types/react の依存（型定義のみ）",
       "source": "https://github.com/frenic/csstype"
+    },
+    {
+      "kind": "icon",
+      "name": "Cloudflare product icons",
+      "version": "2026-12-03-63684d3",
+      "dir": "cloudflare-icons/2026-12-03-63684d3",
+      "license": "CC-BY-4.0",
+      "licenseFiles": [
+        "LICENSE",
+        "NOTICE.md"
+      ],
+      "note": "cloudflare/cloudflare-docs の src/icons から 60 個を無加工でコピー（npm 配布がないため手で登録。版は取得日とコミット）。色は表示時に SVG フィルターで付ける。Cloudflare の名称・ロゴの商標権は含まれない（NOTICE.md）",
+      "source": "https://github.com/cloudflare/cloudflare-docs/tree/63684d34f7e1c5d0b464535441cbd6bc2d7d11a2/src/icons",
+      "approved": "2026-12-04"
     }
   ]
 }
