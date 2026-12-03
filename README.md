@@ -17,7 +17,7 @@
 | ドキュメント系 | markdown | `docs/feat/gfm_md.html` | マークダウン編集・プレビュー・PDF化 |
 | ドキュメント系 | mermaid | `docs/feat/mermaid.html` | Mermaid図の編集・プレビュー・SVG/PNG保存 |
 | ドキュメント系 | article memo | `docs/feat/article_memo.html` | 対話形式の質問に答えて記事メモを作成（Zenn風・Qiita風・完全自由の frontmatter）・プレビュー・Markdown入出力・質問設定のJSON書き出し |
-| ドキュメント系 | cf diagram | `docs/feat/cf_diagram.html` | Cloudflare と GitHub のアイコンをドラッグ・フリックで並べ、線で繋いで構成図を作成。SVG / PNG / draw.io / Mermaid で書き出し |
+| ドキュメント系 | arch diagram | `docs/feat/cf_diagram.html` | Cloudflare・GitHub・フレームワークのアイコンをドラッグ・フリックで並べ、線で繋いで構成図を作成。SVG / PNG / draw.io / Mermaid で書き出し |
 | ドキュメント系 | ts playground | `docs/feat/ts_playground.html` | TypeScript / TSX を書いて型チェック・コンパイル・サンドボックス実行（tsrs / TypeScript 7）。ファイルツリー・tsconfig.json・React 対応、URL で共有 |
 | その他 | wrangler config | `docs/feat/wrangler_config.html` | フォーム入力から wrangler.jsonc / wrangler.toml を生成 |
 | その他 | vite plus check | `docs/feat/vite_plus_check.html` | チェックリストに答えて、Vite+ への移行が完全移行・部分的・非推奨のどれに向くかを判定 |
@@ -140,22 +140,23 @@ TypeScript の Playground です。型チェックとコンパイルは [tsrs](h
 - 実行するモジュールは data: URL で読み込むので、このツールだけ CSP の `script-src` に `data:` を足している（`<meta name="tool:csp">`）
 - `file://` ではワーカーが動かないので、公開 URL か `python3 -m http.server` で開きます
 
-### cf diagram
+### arch diagram
 
 `docs/feat/cf_diagram.html`
 
-Cloudflare と GitHub のアイコンを並べて線で繋ぎ、構成図を描くエディターです（タイトルは「Cloudflare・GitHub 構成図エディター」）。スマホでも操作できます。
+Cloudflare・GitHub・フレームワークのアイコンを並べて線で繋ぎ、構成図を描くエディターです（タイトルは「構成図エディター」。最初は Cloudflare 専用だったので、ファイル名・URL は `cf_diagram` のまま）。スマホでも操作できます。
 
-- アイコン: Cloudflare 60 種（コンピュート・ストレージ・AI・ネットワーク・セキュリティ・Zero Trust・観測）、GitHub 16 種（GitHub・Actions・Pages・Repository・Pull Request・Issues・Projects・Codespaces・Copilot など）、Octicons すべて（408 種。パレット下の「Octicons（すべて）」を開くか、名前・キーワードで検索すると出る。スマホは検索のみ）、汎用 8 種（ユーザー・ブラウザ・サーバーなど。このツールで描いたもの）。名前で絞り込み
+- アイコン: Cloudflare 60 種（コンピュート・ストレージ・AI・ネットワーク・セキュリティ・Zero Trust・観測）、GitHub 16 種（GitHub・Actions・Pages・Repository・Pull Request・Issues・Projects・Codespaces・Copilot など）、フロントエンド・ツールのロゴ 10 種（Next.js・Nuxt・React・Svelte・Solid・Lit・Vite・Vitest・Storybook・Hono）、Octicons すべて（408 種。パレット下の「Octicons（すべて）」を開くか、名前・キーワードで検索すると出る。スマホは検索のみ）、汎用 8 種（ユーザー・ブラウザ・サーバーなど。このツールで描いたもの）。名前で絞り込み
 - 置き方: パレットからキャンバスへドラッグ。タップ（クリック）や素早いフリックでも画面中央に追加
 - 繋ぎ方: 選んだアイコンの右の ＋ を別のアイコンまでドラッグ。または「🔗 接続」をオンにして 2 つを順にタップ
 - 線: ラベル・実線 / 破線・矢印（→ / ↔ / なし）・直線 / カギ線・向きの反転
 - 枠: グループを囲む枠（見出し・色・塗り）。枠を動かすと中のアイコンも一緒に動く。右下の角で大きさを変更
 - テキスト、移動（ドラッグ・矢印キー）、グリッド吸着、複製（Ctrl+D）、削除（Delete）、元に戻す / やり直す（Ctrl+Z / Ctrl+Shift+Z）
 - 画面: 何もないところをドラッグで移動、2 本指・Ctrl+ホイールで拡大縮小、「全体」で全体表示
-- アイコンの色: Cloudflare・汎用・GitHub（Actions / Pages）で別々に指定。GitHub のロゴは色を変えない（黒。ダーク表示では白）
+- アイコンの色: Cloudflare・汎用・GitHub（Actions / Pages）で別々に指定。ロゴ（GitHub・フレームワーク）は色を変えない（各ブランドの色。黒のロゴはダーク表示では白）
 - 書き出し: SVG / PNG（2 倍）/ draw.io ファイル（.drawio。アイコンは色付きで埋め込み）/ Mermaid（コピー。枠は subgraph）/ JSON（保存・読み込み。キャンバスへのドロップでも開ける）
 - draw.io 用アイコンライブラリ（.xml。draw.io の「ファイル → ライブラリを開く」）と、アイコンの URL 一覧（Markdown。Claude などに渡して draw.io の図を描かせる用）も出せる
+- 「ℹ️ アイコンのライセンス」タブ: 使っている素材ごとの配布元・ライセンス・扱い、商標の注意、書き出した図を使うときの注意、ライセンス文へのリンク（`#about` で直接開ける。パレット下の出典表示からも開ける）
 - 図はこのブラウザの localStorage（`webtools:cf_diagram`）に自動保存
 - 書き出しは同じサイトからアイコンを `fetch` するので、`file://` で開いた場合は書き出せない（表示はできる）
 
@@ -167,7 +168,8 @@ Cloudflare と GitHub のアイコンを並べて線で繋ぎ、構成図を描�
 - npm 配布がない素材なので `tool.py vendor add` は使わず、台帳（`vendor.json`）に `kind: "icon"` で手で登録しています（ライセンスページの「アイコン」に表示）
 - GitHub のアイコンは [Octicons](https://github.com/primer/octicons)（`@primer/octicons@19.43.0`、MIT、Copyright (c) GitHub Inc.）の全アイコン（24px 版。ないものは 16px 版）を `tool.py vendor add` で無加工のまま `docs/vendor/octicons/19.43.0/` に置いています
 - `mark-github` / `logo-github` / `logo-gist` は GitHub のロゴです。GitHub のロゴは色の変更を含む改変が禁止されているため（[GitHub Logos and Usage](https://github.com/logos)）、このツールではロゴにだけ色を付けず、黒（ダーク表示では白）で表示・書き出しします。Actions / Pages のアイコンはロゴではないので色を変えられます
-- 書き出す図の出典は、使っている素材のぶんだけ入ります（例: `Icons: Cloudflare Developer Documentation (CC BY 4.0, recolored) / GitHub Octicons (MIT)`）
+- フレームワーク・ツールのロゴは [Simple Icons](https://simpleicons.org)（`simple-icons@16.39.0`、CC0 1.0。Storybook のアイコンだけ MIT）から 10 個を `tool.py vendor add` で無加工のまま `docs/vendor/simple-icons/16.39.0/` に置いています（`DISCLAIMER.md` 同梱）。ロゴは各ブランドの色のまま表示し、色は変えません（Next.js の黒だけダーク表示で白）。名称・ロゴは各社・各プロジェクトの商標で、使うときは各ブランドのガイドラインに従います
+- 書き出す図の出典は、使っている素材のぶんだけ入ります（例: `Icons: Cloudflare Developer Documentation (CC BY 4.0, recolored) / GitHub Octicons (MIT) / Simple Icons (CC0)`）
 
 ## Claude に頼むとき
 

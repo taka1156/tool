@@ -223,6 +223,20 @@
       ],
       "note": "GitHub の公式アイコン集。各アイコンの 24px 版（ないものは 16px 版）を無加工で配置（408 個）。mark-github / logo-github / logo-gist は GitHub のロゴなので色を変えずに表示する（GitHub Logos and Usage）",
       "source": "https://github.com/primer/octicons"
+    },
+    {
+      "kind": "library",
+      "name": "Simple Icons",
+      "npm": "simple-icons",
+      "version": "16.39.0",
+      "dir": "simple-icons/16.39.0",
+      "license": "CC0-1.0",
+      "licenseFiles": [
+        "DISCLAIMER.md",
+        "LICENSE.md"
+      ],
+      "note": "フレームワーク・ツールのロゴ 10 個（Next.js / Nuxt / React / Svelte / Solid / Lit / Vite / Vitest / Storybook / Hono）を無加工で配置。Storybook のアイコンは MIT（Simple Icons のデータより）。ロゴは各ブランドの色のまま表示し色は変えない（Next.js の黒はダーク表示で白）。各ブランドの商標で、利用は DISCLAIMER.md と各ブランドのガイドラインに従う",
+      "source": "ssh://git@github.com/simple-icons/simple-icons"
     }
   ]
 }
