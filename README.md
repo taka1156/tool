@@ -17,7 +17,7 @@
 | ドキュメント系 | markdown | `docs/feat/gfm_md.html` | マークダウン編集・プレビュー・PDF化 |
 | ドキュメント系 | mermaid | `docs/feat/mermaid.html` | Mermaid図の編集・プレビュー・SVG/PNG保存 |
 | ドキュメント系 | article memo | `docs/feat/article_memo.html` | 対話形式の質問に答えて記事メモを作成（Zenn風・Qiita風・完全自由の frontmatter）・プレビュー・Markdown入出力・質問設定のJSON書き出し |
-| ドキュメント系 | cf diagram | `docs/feat/cf_diagram.html` | Cloudflare（と GitHub）のサービスアイコンをドラッグ・フリックで並べ、線で繋いで構成図を作成。SVG / PNG / draw.io / Mermaid で書き出し |
+| ドキュメント系 | cf diagram | `docs/feat/cf_diagram.html` | Cloudflare と GitHub のアイコンをドラッグ・フリックで並べ、線で繋いで構成図を作成。SVG / PNG / draw.io / Mermaid で書き出し |
 | ドキュメント系 | ts playground | `docs/feat/ts_playground.html` | TypeScript / TSX を書いて型チェック・コンパイル・サンドボックス実行（tsrs / TypeScript 7）。ファイルツリー・tsconfig.json・React 対応、URL で共有 |
 | その他 | wrangler config | `docs/feat/wrangler_config.html` | フォーム入力から wrangler.jsonc / wrangler.toml を生成 |
 | その他 | vite plus check | `docs/feat/vite_plus_check.html` | チェックリストに答えて、Vite+ への移行が完全移行・部分的・非推奨のどれに向くかを判定 |
@@ -144,9 +144,9 @@ TypeScript の Playground です。型チェックとコンパイルは [tsrs](h
 
 `docs/feat/cf_diagram.html`
 
-Cloudflare のサービスアイコンを並べて線で繋ぎ、構成図を描くエディターです。スマホでも操作できます。
+Cloudflare と GitHub のアイコンを並べて線で繋ぎ、構成図を描くエディターです（タイトルは「Cloudflare・GitHub 構成図エディター」）。スマホでも操作できます。専用の OGP 画像（`docs/assets/ogp/cf_diagram.png`）があります。
 
-- アイコン: Cloudflare 60 種（コンピュート・ストレージ・AI・ネットワーク・セキュリティ・Zero Trust・観測）、GitHub 3 種（GitHub・GitHub Actions・GitHub Pages）、汎用 8 種（ユーザー・ブラウザ・サーバーなど。このツールで描いたもの）。名前で絞り込み
+- アイコン: Cloudflare 60 種（コンピュート・ストレージ・AI・ネットワーク・セキュリティ・Zero Trust・観測）、GitHub 16 種（GitHub・Actions・Pages・Repository・Pull Request・Issues・Projects・Codespaces・Copilot など）、Octicons すべて（408 種。パレット下の「Octicons（すべて）」を開くか、名前・キーワードで検索すると出る。スマホは検索のみ）、汎用 8 種（ユーザー・ブラウザ・サーバーなど。このツールで描いたもの）。名前で絞り込み
 - 置き方: パレットからキャンバスへドラッグ。タップ（クリック）や素早いフリックでも画面中央に追加
 - 繋ぎ方: 選んだアイコンの右の ＋ を別のアイコンまでドラッグ。または「🔗 接続」をオンにして 2 つを順にタップ
 - 線: ラベル・実線 / 破線・矢印（→ / ↔ / なし）・直線 / カギ線・向きの反転
@@ -165,8 +165,8 @@ Cloudflare のサービスアイコンを並べて線で繋ぎ、構成図を描
 - ライセンスは [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)（著作者: Cloudflare, Inc. and contributors）。表示時に SVG フィルターで色を付けるので、書き出した図のアイコンは色を変えた改変物です。書き出す図には出典（`Icons: Cloudflare Developer Documentation (CC BY 4.0), recolored`）を入れられます（既定でオン）
 - Cloudflare および各製品の名称・ロゴは Cloudflare, Inc. の商標です。CC BY 4.0 は商標を使う権利を与えないため、アイコンは構成図の中で Cloudflare の製品を指し示すためだけに使います（[商標のガイドライン](https://www.cloudflare.com/trademark/)）。このツールは Cloudflare, Inc. とは関係がなく、承認・後援を受けたものではありません
 - npm 配布がない素材なので `tool.py vendor add` は使わず、台帳（`vendor.json`）に `kind: "icon"` で手で登録しています（ライセンスページの「アイコン」に表示）
-- GitHub のアイコンは [Octicons](https://github.com/primer/octicons)（`@primer/octicons@19.43.0`、MIT、Copyright (c) GitHub Inc.）の `mark-github` / `play`（Actions）/ `browser`（Pages）を `tool.py vendor add` で無加工のまま `docs/vendor/octicons/19.43.0/` に置いています
-- `mark-github` は GitHub のロゴです。GitHub のロゴは色の変更を含む改変が禁止されているため（[GitHub Logos and Usage](https://github.com/logos)）、このツールではロゴにだけ色を付けず、黒（ダーク表示では白）で表示・書き出しします。Actions / Pages のアイコンはロゴではないので色を変えられます
+- GitHub のアイコンは [Octicons](https://github.com/primer/octicons)（`@primer/octicons@19.43.0`、MIT、Copyright (c) GitHub Inc.）の全アイコン（24px 版。ないものは 16px 版）を `tool.py vendor add` で無加工のまま `docs/vendor/octicons/19.43.0/` に置いています
+- `mark-github` / `logo-github` / `logo-gist` は GitHub のロゴです。GitHub のロゴは色の変更を含む改変が禁止されているため（[GitHub Logos and Usage](https://github.com/logos)）、このツールではロゴにだけ色を付けず、黒（ダーク表示では白）で表示・書き出しします。Actions / Pages のアイコンはロゴではないので色を変えられます
 - 書き出す図の出典は、使っている素材のぶんだけ入ります（例: `Icons: Cloudflare Developer Documentation (CC BY 4.0, recolored) / GitHub Octicons (MIT)`）
 
 ## Claude に頼むとき
@@ -212,7 +212,7 @@ Cloudflare のサービスアイコンを並べて線で繋ぎ、構成図を描
 
 - `docs/index.html` の `// TOOLS:BEGIN`〜`// TOOLS:END` は自動生成です。手で編集しません（分類ごとに見出しを付け、その中は新しい順。分類の種類と表示順は `scripts/tool.py` の `CATEGORIES`）
 - 外部ライブラリ・フォントは `docs/vendor/` に置き、台帳 `docs/vendor/vendor.json` に登録します（`tool.py vendor add`）。`docs/licenses.html` の `LICENSES:BEGIN`〜`LICENSES:END` は台帳と各ツールの参照から自動生成です（使っているツールも自動判定）
-- 全ページの `<!-- tool:head -->` ブロック（canonical・アイコン・OGP）も自動生成です。og:title は「title | tool」、og:description は description から作られます
+- 全ページの `<!-- tool:head -->` ブロック（canonical・アイコン・OGP）も自動生成です。og:title は「title | tool」、og:description は description から作られます。OGP 画像は共通の `docs/assets/ogp.png` で、ツール専用の画像を使うときは `docs/assets/ogp/NAME.png`（1200×630）を置いて `<meta name="tool:ogimage" content="ogp/NAME.png">` を書きます（例: cf diagram）
 - 各ツールのフッターに「← 一覧に戻る」ボタン、一覧ページに「更新」ボタン（キャッシュを避けて再読み込み）があります
 - master に `docs/**/*.html` が push されると、GitHub Actions が一覧を再生成します（GitHub の画面から HTML を直接アップロードしても載ります）
 

@@ -298,6 +298,12 @@ def head_block(text: str, path: Path) -> str:
     url = SITE_URL + ("" if is_index else rel(path))
     up = to_root(path)
     img = f"{SITE_URL}assets/ogp.png" + (f"?v={OG_VERSION}" if OG_VERSION else "")
+    alt = OG_ALT
+    # ツール専用の OGP 画像（<meta name="tool:ogimage" content="ogp/NAME.png">。docs/assets/ からの相対パス）
+    own = m.get("tool:ogimage", "").strip()
+    if own and (DOCS / "assets" / own).is_file():
+        img = f"{SITE_URL}assets/{own}?v={asset_version(own)}"
+        alt = title
     e = lambda v: html.escape(v, quote=True)
     lines = [
         HEAD_BEGIN,
@@ -316,7 +322,7 @@ def head_block(text: str, path: Path) -> str:
         f'<meta property="og:image" content="{img}">',
         '<meta property="og:image:width" content="1200">',
         '<meta property="og:image:height" content="630">',
-        f'<meta property="og:image:alt" content="{OG_ALT}">',
+        f'<meta property="og:image:alt" content="{e(alt)}">',
         '<meta property="og:locale" content="ja_JP">',
         '<meta name="twitter:card" content="summary_large_image">',
         HEAD_END,
@@ -427,6 +433,9 @@ def lint_text(text: str, path: Path, add_backlink: bool) -> tuple[str, list[str]
             problems.append(f"分類「{cat}」は一覧の既定にない（{' / '.join(CATEGORIES)}。新設なら tool.py の CATEGORIES に追加）")
         if not meta.get("tool:date", "").strip():
             problems.append("追加日（meta tool:date）がない（tool.py meta --date で追加）")
+        og = meta.get("tool:ogimage", "").strip()
+        if og and not (DOCS / "assets" / og).is_file():
+            problems.append(f"専用の OGP 画像 docs/assets/{og} がない（meta tool:ogimage）")
 
         if add_backlink and BACKLINK_ID not in text:
             block = backlink(to_root(path) + "index.html")

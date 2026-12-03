@@ -6,8 +6,8 @@
 <!-- tool:csp（外部への通信をブラウザに禁止させる。scripts/tool.py が自動で入れる。手で編集しない） -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Cloudflare のサービスアイコンをドラッグ・フリックで並べ、線で繋いで構成図を作成。SVG / PNG / draw.io / Mermaid で書き出し">
-    <title>Cloudflare構成図エディター</title>
+    <meta name="description" content="Cloudflare と GitHub のアイコンをドラッグ・フリックで並べ、線で繋いで構成図を作成。SVG / PNG / draw.io / Mermaid で書き出し">
+    <title>Cloudflare・GitHub 構成図エディター</title>
 <!-- tool:head（scripts/tool.py が自動生成。手で編集しない） -->
 <link rel="canonical" href="https://tool.taka1156.site/feat/cf_diagram.html">
 <link rel="icon" href="../assets/favicon.ico" sizes="any">
@@ -15,19 +15,20 @@
 <meta name="apple-mobile-web-app-title" content="tool">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="tool">
-<meta property="og:title" content="Cloudflare構成図エディター | tool">
-<meta property="og:description" content="Cloudflare のサービスアイコンをドラッグ・フリックで並べ、線で繋いで構成図を作成。SVG / PNG / draw.io / Mermaid で書き出し">
+<meta property="og:title" content="Cloudflare・GitHub 構成図エディター | tool">
+<meta property="og:description" content="Cloudflare と GitHub のアイコンをドラッグ・フリックで並べ、線で繋いで構成図を作成。SVG / PNG / draw.io / Mermaid で書き出し">
 <meta property="og:url" content="https://tool.taka1156.site/feat/cf_diagram.html">
-<meta property="og:image" content="https://tool.taka1156.site/assets/ogp.png?v=86c82b72">
+<meta property="og:image" content="https://tool.taka1156.site/assets/ogp/cf_diagram.png?v=fc5a9342">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Webツール集">
+<meta property="og:image:alt" content="Cloudflare・GitHub 構成図エディター">
 <meta property="og:locale" content="ja_JP">
 <meta name="twitter:card" content="summary_large_image">
 <!-- /tool:head -->
     <meta name="tool:name" content="cf diagram">
     <meta name="tool:category" content="ドキュメント系">
     <meta name="tool:date" content="2026-12-04">
+    <meta name="tool:ogimage" content="ogp/cf_diagram.png">
     <meta name="color-scheme" content="light dark">
     <link rel="stylesheet" href="../vendor/driver.js/1.3.5/driver.css">
     <script>
@@ -264,6 +265,16 @@
             display: grid;
             grid-template-columns: repeat(3, minmax(0, 1fr));
             gap: 4px;
+        }
+
+        .pal-more-toggle {
+            display: block;
+            width: 100%;
+            margin-top: 14px;
+            padding: 6px 8px;
+            text-align: left;
+            border-style: dashed;
+            font-size: 11px;
         }
 
         .pal-item {
@@ -870,7 +881,7 @@
 
 <body>
     <header class="app-header">
-        <h1>🧩 CF Diagram</h1>
+        <h1>🧩 CF + GitHub Diagram</h1>
         <div class="spacer"></div>
         <button id="btnTheme" type="button" title="テーマ切替（自動 / ライト / ダーク）">🌓 自動</button>
         <button id="btnHelp" type="button" title="使い方ツアー">？</button>
@@ -880,7 +891,7 @@
         <aside id="palette" aria-label="アイコン">
             <div class="pal-head">
                 <h2>① アイコン</h2>
-                <input type="search" id="palSearch" placeholder="サービス名で絞り込み" aria-label="サービス名で絞り込み">
+                <input type="search" id="palSearch" placeholder="サービス名・アイコン名で絞り込み" aria-label="サービス名・アイコン名で絞り込み">
             </div>
             <div class="pal-list" id="palList"></div>
             <p class="credit">Cloudflare のアイコン: <a href="https://github.com/cloudflare/cloudflare-docs/tree/63684d34f7e1c5d0b464535441cbd6bc2d7d11a2/src/icons" target="_blank" rel="noopener">Cloudflare Developer Documentation</a>（<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>）、GitHub のアイコン: <a href="https://github.com/primer/octicons" target="_blank" rel="noopener">Octicons</a>（MIT）。Cloudflare のアイコンは無加工の SVG に色を付けて表示し、GitHub のロゴは色を変えずに表示しています。Cloudflare・GitHub の名称・ロゴは各社の商標で、このツールは両社とは関係ありません。詳しくは<a href="../licenses.html">ライセンス</a>。</p>
@@ -1068,9 +1079,26 @@
         // GitHub（Octicons。mark-github は GitHub のロゴなので logo: true で色を変えない）
         const GITHUB = [
             ['gh-github', 'GitHub', 'mark-github-24.svg', true],
-            ['gh-actions', 'GitHub Actions', 'play-24.svg', false],
-            ['gh-pages', 'GitHub Pages', 'browser-24.svg', false],
+            ['gh-actions', 'GitHub Actions', 'play-24.svg'],
+            ['gh-pages', 'GitHub Pages', 'browser-24.svg'],
+            ['gh-repo', 'Repository', 'repo-24.svg'],
+            ['gh-pr', 'Pull Request', 'git-pull-request-24.svg'],
+            ['gh-issues', 'Issues', 'issue-opened-24.svg'],
+            ['gh-projects', 'Projects', 'project-24.svg'],
+            ['gh-discussions', 'Discussions', 'comment-discussion-24.svg'],
+            ['gh-codespaces', 'Codespaces', 'codespaces-24.svg'],
+            ['gh-copilot', 'Copilot', 'copilot-24.svg'],
+            ['gh-packages', 'Packages', 'package-24.svg'],
+            ['gh-releases', 'Releases', 'tag-24.svg'],
+            ['gh-branch', 'Branch', 'git-branch-24.svg'],
+            ['gh-dependabot', 'Dependabot', 'dependabot-24.svg'],
+            ['gh-security', 'Security', 'shield-24.svg'],
+            ['gh-webhook', 'Webhook', 'webhook-16.svg'],
         ];
+        // Octicons のすべて（名前:サイズ:検索キーワード。@primer/octicons の build/data.json から作成）
+        const OCTICONS = 'accessibility:24:|accessibility-inset:24:|agent:24:agents ai cloud cloudecode code|ai-model:24:ai model llm models copilot|alert:24:warning triangle exclamation point|alert-fill:24:|apps:24:|archive:24:box catalog|arrow-both:24:point direction left right|arrow-down:24:point direction|arrow-down-left:24:|arrow-down-right:24:|arrow-left:24:point direction|arrow-right:24:point direction|arrow-switch:24:|arrow-up:24:point direction|arrow-up-left:24:|arrow-up-right:24:|beaker:24:experiment labs experimental feature test science education study development testing|bell:24:notification|bell-fill:24:|bell-slash:24:|blocked:24:|bold:24:markdown bold text|book:24:book journal wiki readme|book-locked:16:book journal wiki readme lock|bookmark:24:tab star|bookmark-fill:24:bookmark-filled favorite save bookmark|bookmark-slash:24:|bookmark-slash-fill:24:|boolean-off:24:bool off false no 0|boolean-on:24:bool on true yes 1|briefcase:24:suitcase business|broadcast:24:rss radio signal|browser:24:window web|bug:24:insect issue|cache:24:|calendar:24:time day month year date appointment|chat:24:speak chat conversation message comment bubble|chat-add:24:speak chat conversation message comment bubble add new plus queue queued|chat-locked:16:|chat-question:24:explain ask question answer chat bubble comment message|check:24:mark yes confirm accept ok success|check-agent:16:agent ai copilot check ready to merge success automation|check-circle:24:|check-circle-fill:24:|checkbox:24:box checkbox check|checkbox-fill:24:box checkbox check|checklist:24:todo tasks|chevron-down:24:triangle arrow|chevron-left:24:triangle arrow|chevron-right:24:triangle arrow|chevron-up:24:triangle arrow|circle:24:|circle-slash:24:no deny fail failure error bad|clock:24:time hour minute second watch|clock-fill:24:|cloud:24:|cloud-offline:24:|code:24:brackets|code-badge:24:quality codequality|code-of-conduct:24:|code-review:24:|code-square:24:|codescan:24:|codescan-checkmark:24:|codespaces:24:|columns:24:|command-palette:24:|comment:24:speak bubble chat|comment-ai:24:ai speak bubble chat|comment-discussion:24:converse talk chat|comment-fill:24:speak bubble chat|comment-locked:16:comment discussion conversation bubbles lock|compose:24:write new create pencil post|container:24:|copilot:24:|copilot-error:16:|copilot-warning:16:|copy:24:|cpu:24:chip|credit-card:24:money billing payments transactions|cross-reference:24:|crosshairs:24:target focus center trigger aim|cursor:24:agent agentic ai|dash:24:hyphen range|dashboard:24:overview grid layout|database:24:disks data|dependabot:24:|desktop-download:24:clone download|device-camera:24:photo picture image snapshot|device-camera-video:24:watch view media stream|device-desktop:24:computer monitor|device-mobile:24:phone iphone cellphone|devices:24:|diamond:24:|dice:24:lucky chance random|diff:24:difference changes compare|diff-added:24:new addition plus|diff-ignored:24:slash|diff-modified:24:dot changed updated|diff-removed:24:deleted subtracted dash|diff-renamed:24:moved arrow|discussion-closed:24:|discussion-duplicate:24:|discussion-outdated:24:|dot:24:|dot-fill:24:|download:24:|duplicate:24:|ellipsis:24:dot read more hidden expand|exclamation:24:warning alert emphasis|eye:24:look watch see|eye-closed:24:hidden invisible concealed |feed-discussion:16:|feed-forked:16:|feed-heart:16:|feed-issue-closed:16:|feed-issue-draft:16:|feed-issue-open:16:|feed-issue-reopen:16:|feed-merged:16:|feed-person:16:|feed-plus:16:|feed-public:16:|feed-pull-request-closed:16:|feed-pull-request-draft:16:|feed-pull-request-open:16:|feed-repo:16:|feed-rocket:16:|feed-star:16:|feed-tag:16:|feed-trophy:16:|file:24:file text words|file-added:24:|file-badge:24:|file-binary:24:image video word powerpoint excel|file-check:24:file done complete check checked selected|file-code:24:text javascript html css php ruby coffeescript sass scss|file-diff:24:|file-directory:24:folder|file-directory-fill:24:|file-directory-open-fill:24:|file-directory-symlink:24:|file-media:24:image video audio|file-moved:24:|file-removed:24:|file-submodule:24:folder|file-symlink-file:24:link alias|file-zip:24:compress archive|filter:24:|filter-remove:24:funnel filter remove delete|fiscal-host:24:safe money|flag:24:bool boolean feature flagged|flame:24:fire hot burn trending|flowchart:24:diagram chart process workflow loop nodes flow|focus-center:24:target focus center|fold:24:unfold hide collapse|fold-down:24:unfold hide collapse down|fold-up:24:unfold hide collapse up|gear:24:settings|gift:24:package present skill craft freebie|git-branch:24:fork branch git duplicate|git-branch-check:24:git branch check checked selected|git-closed-agent:16:agent ai copilot pull request closed unmerged automation|git-commit:24:save|git-compare:24:difference changes|git-draft-agent:16:agent ai copilot pull request draft work in progress automation|git-merge:24:join|git-merge-agent:16:agent ai copilot merge merged branch automation|git-merge-queue:24:|git-pull-request:24:review|git-pull-request-agent:16:agent ai copilot pull request open branch automation|git-pull-request-closed:24:|git-pull-request-draft:24:|git-pull-request-locked:16:pr pull git lock|git-pull-request-unlisted:16:unlisted draft pr pull git|git-que-merge-agent:16:agent ai copilot pull request merge queue queued automation|globe:24:world earth planet enterprise|goal:24:|grabber:24:mover drag drop sort|graph:24:chart trend stats statistics|graph-bar-horizontal:24:chart barchart horizontal axis x-axis stats statistics|graph-bar-vertical:24:chart barchart vertical axis y-axis stats statistics|graph-stacked-area:24:|hash:24:|heading:24:|heart:24:love beat|heart-fill:24:|history:24:time past revert back|home:24:welcome index house building|home-fill:24:|horizontal-rule:24:hr|hourglass:24:|hubot:24:robot bot|id-badge:24:|image:24:|inbox:24:mail todo new messages|inbox-fill:24:mail todo new messages|infinity:24:unlimited infinite|info:24:help|issue-closed:24:done complete|issue-draft:24:|issue-locked:16:issue open new lock|issue-opened:24:new|issue-relates-to:24:related relationship link linked reference connection|issue-reopened:24:regression|issue-tracked-by:24:|issue-tracks:24:|italic:24:font italic style|iterations:24:|kebab-horizontal:24:kebab dot menu more|key:24:key lock secure safe|key-asterisk:24:|law:24:legal bill|library:24:catalog books bookshelf resources stack|light-bulb:24:idea|link:24:connect hyperlink|link-external:24:out see more go to|list-ordered:24:numbers tasks todo items|list-unordered:24:bullet point tasks todo items|location:24:here marker|lock:24:secure safe protected|lockup-github:24:brand github logo|log:24:|logo-gist:24:brand github logo|logo-github:24:brand github logo|loop:24:loops automation repeat node actions copilot|mail:24:email unread|mark-github:24:octocat brand github logo|markdown:24:markup style|maximize:24:expand enlarge arrow|mcp:24:model context protocol|megaphone:24:bullhorn loud shout broadcast|mention:24:at ping|meter:24:|milestone:24:marker|minimize:24:smaller shrink arrow|mirror:24:reflect|moon:24:|mortar-board:24:education learn teach|move-to-bottom:24:terminal end down end|move-to-end:24:terminal right finish|move-to-start:24:terminal left beginning|move-to-top:24:terminal up start beginning|multi-select:24:|mute:24:quiet sound audio turn off|no-entry:24:|node:24:circle dot point loop loops|north-star:24:star snowflake asterisk|note:24:card paper ticket|number:24:|organization:24:people group team|package:24:box ship|package-dependencies:24:|package-dependents:24:|paintbrush:24:|paper-airplane:24:|paperclip:24:|passkey-fill:24:|paste:24:|pause:24:stop interupt block pause|pencil:24:edit change update write|pencil-ai:24:ai copilot edit change update write|people:24:|person:24:people man woman human|person-add:24:|person-cursor:24:person with agent user with agent agentic ai|person-fill:24:|pin:24:save star bookmark|pin-fill:24:pinned pin-filled save star bookmark|pin-slash:24:unpin unsave unstar unbookmark|pivot-column:24:pivot column table project filter|plug:24:hook webhook|plus:24:add new more|plus-circle:24:|project:24:board kanban columns scrum|project-check:24:|project-roadmap:24:|project-symlink:24:|project-template:24:board kanban columns scrum template|pulse:24:graph trend line activity|question:24:help explain|question-bubble:24:explain ask question answer bubble comment message|quote:24:quotation|read:24:|redo:24:|rel-file-path:24:|release:24:release release notes tag version changelog|reply:24:reply all back|repo:24:book journal repository|repo-clone:24:book journal repository|repo-delete:24:repo-deleted repository delete remove|repo-forked:24:book journal copy|repo-forked-locked:24:|repo-locked:24:|repo-pull:24:book journal get|repo-push:24:book journal repository put|repo-template:24:book new add template|report:24:report abuse flag|rocket:24:staff stafftools blast off space launch ship|rows:24:|rss:24:broadcast feed atom|ruby:24:code language|sandbox:16:sandbox box|screen-full:24:fullscreen expand|screen-normal:24:fullscreen expand exit|search:24:magnifying glass|server:24:computers racks ops|share:24:|share-android:24:|shield:24:security shield protection|shield-check:24:security shield protection check success|shield-lock:24:protect shield lock|shield-slash:24:shield slash protect unsafe unprotected security|shield-x:24:security shield protection fail|sidebar-collapse:24:|sidebar-expand:24:|sign-in:24:door arrow direction enter log in|sign-out:24:door arrow direction leave log out|single-select:24:|skip:24:skip slash|skip-fill:24:|sliders:24:|smiley:24:emoji smile mood emotion feedback happy 4|smiley-frown:24:emoji frown sad negative unhappy mood emotion feedback 2|smiley-frustrated:24:emoji frustrated negative angry mad pain mood emotion feedback 1|smiley-grin:24:emoji grin mood ecstatic elated thrilled happy emotion feedback 5|smiley-neutral:24:emoji neutral meh expressionless mood emotion feedback 3|sort-asc:24:|sort-desc:24:|space:24:spaces context copilot attachment folder ai|spacing-large:24:spacing density padding large|spacing-medium:24:spacing density padding medium|spacing-small:24:spacing density padding small|sparkle:24:spark ai generate shine|sparkle-fill:24:|sparkles-fill:24:|split-view:24:columns split view panes sidebar|sponsor-tiers:24:|square:24:|square-circle:24:stop interupt block pause|square-fill:24:|squirrel:24:ship shipit launch|stack:24:pull stacked diff|stack-add:16:stacked pull add plus|stack-check:16:stack check approved verified|stack-remove:16:stack remove|stack-slash:16:stack stacked pull unstack slash|star:24:save remember like|star-fill:24:|stop:24:block spam report|stopwatch:24:|strikethrough:24:|sun:24:|sync:24:cycle refresh loop|tab:24:|tab-external:24:|table:24:|tag:24:release|tasklist:24:todo|telescope:24:science space look view explore|telescope-fill:24:|terminal:24:code ops shell|terminal-locked:24:code ops shell lock locked private secure restricted|three-bars:24:hamburger menu dropdown|thumbsdown:24:thumb thumbsdown rejected dislike|thumbsup:24:thumb thumbsup prop ship like|tools:24:screwdriver wrench settings|tracked-by-closed-completed:24:|tracked-by-closed-not-planned:24:|trash:24:|triangle:24:triangle play start begin action media|triangle-circle:24:triangle circle play start begin action media|triangle-down:24:arrow point direction|triangle-fill:24:triangle fill play start begin action media|triangle-left:24:arrow point direction|triangle-right:24:arrow point direction|triangle-up:24:arrow point direction|trophy:24:|typography:24:|undo:24:|unfold:24:expand open reveal|unlink:24:|unlock:24:|unmute:24:loud volume audio sound play|unread:24:|unverified:24:insecure untrusted signed|unwrap:24:lines text paragraph wordwrap wrap flow|upload:24:|verified:24:trusted secure trustworthy signed|versions:24:history commits|video:24:|view-files:24:|vscode:24:|wall:24:firewall brick gate block|webhook:16:|workflow:24:workflow actions|wrap:24:lines text paragraph wordwrap wrap flow|x:24:remove close delete|x-circle:24:|x-circle-fill:24:|zap:24:electricity lightning props like star save|zoom-in:24:zoom in plus bigger|zoom-out:24:zoom out minus smaller|bookmark-filled:16:bookmark-filled favorite save bookmark|repo-deleted:16:repo-deleted repository delete remove|play:24:play start begin action';
+        const LOGOS = new Set(['mark-github', 'logo-github', 'logo-gist']); // GitHub のロゴ（色を変えない）
+        const OCT_CAT = 'Octicons（すべて）';
         // 汎用アイコン（このツールで描いたもの。Cloudflare の素材ではない）
         const GENERIC = [
             ['g-user', 'ユーザー', '<circle cx="24" cy="15" r="8"/><path d="M8 42c0-9 7-15 16-15s16 6 16 15"/>'],
@@ -1085,7 +1113,14 @@
         const genSvg = body => `<svg xmlns="${SVGNS}" viewBox="0 0 48 48" fill="none" stroke="#000" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
         const ICONS = {};
         for (const [cat, list] of CATALOG) for (const [id, label] of list) ICONS[id] = { id, label, cat, group: 'cf', url: ICON_DIR + id + '.svg' };
-        for (const [id, label, file, logo] of GITHUB) ICONS[id] = { id, label, cat: 'GitHub', group: 'gh', logo, url: OCTI_DIR + file };
+        for (const [id, label, file, logo] of GITHUB) ICONS[id] = { id, label, cat: 'GitHub', group: 'gh', logo: !!logo, url: OCTI_DIR + file };
+        const OCT_IDS = [];
+        for (const row of OCTICONS.split('|')) {
+            const [name, size, kw] = row.split(':');
+            const id = 'oct-' + name;
+            ICONS[id] = { id, label: name, cat: OCT_CAT, group: 'gh', logo: LOGOS.has(name), url: OCTI_DIR + name + '-' + size + '.svg', kw };
+            OCT_IDS.push(id);
+        }
         for (const [id, label, body] of GENERIC) ICONS[id] = { id, label, cat: '汎用', group: 'gen', generic: true, svg: genSvg(body) };
 
         const b64 = s => { const u = new TextEncoder().encode(s); let bin = ''; for (let i = 0; i < u.length; i += 0x8000) bin += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(bin); };
@@ -1328,20 +1363,35 @@
         function buildPalette() {
             const list = $('#palList');
             const groups = [['汎用', GENERIC.map(([id, label]) => [id, label])], ['GitHub', GITHUB.map(([id, label]) => [id, label])], ...CATALOG];
+            const item = (id, label, cat) => {
+                const ic = ICONS[id], cls = ic.group === 'cf' ? '' : ic.logo ? ' logo' : ' ' + ic.group;
+                return `<button type="button" class="pal-item" data-icon="${id}" data-q="${esc((label + ' ' + id + ' ' + cat + ' ' + (ic.kw || '')).toLowerCase())}" title="${esc(label)}"><span class="pi${cls}" style="--src:url('${esc(iconUrl(id))}')"></span><span>${esc(label)}</span></button>`;
+            };
             list.innerHTML = groups.map(([cat, items]) =>
-                `<div class="pal-cat">${esc(cat)}</div><div class="pal-grid">` +
-                items.map(([id, label]) => {
-                    const ic = ICONS[id], cls = ic.group === 'cf' ? '' : ic.logo ? ' logo' : ' ' + ic.group;
-                    return `<button type="button" class="pal-item" data-icon="${id}" data-q="${esc((label + ' ' + id + ' ' + cat).toLowerCase())}" title="${esc(label)}"><span class="pi${cls}" style="--src:url('${esc(iconUrl(id))}')"></span><span>${esc(label)}</span></button>`;
-                }).join('') + '</div>').join('');
+                `<div class="pal-cat">${esc(cat)}</div><div class="pal-grid">` + items.map(([id, label]) => item(id, label, cat)).join('') + '</div>').join('') +
+                // Octicons のすべて：数が多いので、開いたときか検索したときだけ出す（画像も表示されるまで読み込まない）
+                `<button type="button" class="pal-cat pal-more-toggle" id="palMore" aria-expanded="false">${esc(OCT_CAT)} ${OCT_IDS.length} ▸</button>` +
+                `<div class="pal-grid pal-more" hidden>` + OCT_IDS.map(id => item(id, ICONS[id].label, 'octicons')).join('') + '</div>';
+            $('#palMore').addEventListener('click', () => { palMoreOpen = !palMoreOpen; filterPalette(); });
         }
+        let palMoreOpen = false;
         function filterPalette() {
             const q = $('#palSearch').value.trim().toLowerCase();
             $$('.pal-grid').forEach(grid => {
+                const more = grid.classList.contains('pal-more');
                 let any = false;
                 $$('.pal-item', grid).forEach(it => { const ok = !q || it.dataset.q.includes(q); it.hidden = !ok; any = any || ok; });
-                grid.hidden = !any;
-                grid.previousElementSibling.hidden = !any;
+                const label = grid.previousElementSibling;
+                if (more) {
+                    const open = q ? any : palMoreOpen;
+                    grid.hidden = !open;
+                    label.hidden = !!q && !any;
+                    label.setAttribute('aria-expanded', String(open));
+                    label.textContent = `${OCT_CAT} ${OCT_IDS.length} ${open ? '▾' : '▸'}`;
+                } else {
+                    grid.hidden = !any;
+                    label.hidden = !any;
+                }
             });
         }
         function applyPaletteColors() {
@@ -1931,9 +1981,10 @@
             return out.join('\n') + '\n';
         }
         function iconListMarkdown() {
-            const rows = Object.values(ICONS).filter(ic => !ic.generic).map(ic => `| ${ic.label} | ${ic.cat} | ${new URL(ic.url, location.href).href} |`);
+            const rows = Object.values(ICONS).filter(ic => !ic.generic && ic.cat !== OCT_CAT).map(ic => `| ${ic.label} | ${ic.cat} | ${new URL(ic.url, location.href).href} |`);
             return `<!-- Cloudflare icons: Cloudflare Developer Documentation (CC BY 4.0) ${ICON_SOURCE} / GitHub icons: Octicons (MIT) https://github.com/primer/octicons。GitHub のロゴは色を変えずに使う -->\n` +
-                '| サービス | 分類 | URL（黒一色の SVG。draw.io では `shape=image;image=URL` で使える） |\n| --- | --- | --- |\n' + rows.join('\n') + '\n';
+                '| サービス | 分類 | URL（黒一色の SVG。draw.io では `shape=image;image=URL` で使える） |\n| --- | --- | --- |\n' + rows.join('\n') + '\n' +
+                `\nほかの Octicons（${OCT_IDS.length} 個）は ${new URL(OCTI_DIR, location.href).href}<名前>-24.svg（24px 版がないものは -16.svg）。名前の一覧: https://primer.style/octicons/\n`;
         }
         function exportJSON() {
             const data = { app: 'cf_diagram', v: 1, doc, settings: { iconColor: settings.iconColor, genericColor: settings.genericColor } };
@@ -2050,8 +2101,8 @@
 
         initCommon({
             steps: () => [
-                { popover: { title: 'CF Diagram', description: 'Cloudflare のサービスアイコンを並べて線で繋ぎ、構成図を作ります。データはこのブラウザの中だけに保存され、外部には送りません。' } },
-                { element: '#palette', popover: { title: '① アイコン', description: 'キャンバスへドラッグして置きます。タップ（クリック）や素早いフリックでも中央に追加できます。上の欄でサービス名を絞り込めます。', side: isNarrow() ? 'top' : 'right', align: 'start' } },
+                { popover: { title: 'CF + GitHub Diagram', description: 'Cloudflare と GitHub のアイコンを並べて線で繋ぎ、構成図を作ります。データはこのブラウザの中だけに保存され、外部には送りません。' } },
+                { element: '#palette', popover: { title: '① アイコン', description: 'キャンバスへドラッグして置きます。タップ（クリック）や素早いフリックでも中央に追加できます。上の欄で名前を絞り込めます。いちばん下の「Octicons（すべて）」には GitHub のアイコンが全部入っています（スマホは検索すると出ます）。', side: isNarrow() ? 'top' : 'right', align: 'start' } },
                 { element: '#canvasWrap', popover: { title: 'キャンバス', description: 'アイコンはドラッグで移動。何もないところのドラッグで画面を動かし、2 本指や Ctrl+ホイールで拡大縮小します。選んだアイコンの右の ＋ を別のアイコンまでドラッグすると線で繋がります。', side: 'top', align: 'center' } },
                 { element: '#btnConnect', popover: { title: '🔗 接続モード', description: 'スマホ向け。オンにして 2 つのアイコンを順にタップすると線で繋がります。', side: 'bottom', align: 'start' } },
                 { element: '#btnFrame', popover: { title: '▭ 枠', description: '「Cloudflare」「社内ネットワーク」などのグループを囲む枠です。枠を動かすと中のアイコンも一緒に動きます。', side: 'bottom', align: 'start' } },

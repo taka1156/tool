@@ -221,7 +221,7 @@
       "licenseFiles": [
         "LICENSE"
       ],
-      "note": "GitHub / GitHub Actions / GitHub Pages 用に 3 つだけ無加工で配置。mark-github は GitHub のロゴなので色を変えずに表示する（GitHub Logos and Usage）",
+      "note": "GitHub の公式アイコン集。各アイコンの 24px 版（ないものは 16px 版）を無加工で配置（408 個）。mark-github / logo-github / logo-gist は GitHub のロゴなので色を変えずに表示する（GitHub Logos and Usage）",
       "source": "https://github.com/primer/octicons"
     }
   ]
