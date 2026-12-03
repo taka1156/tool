@@ -171,7 +171,8 @@
       border: 1px solid var(--line);
       border-radius: 6px;
       background: var(--panel);
-      padding: 14px 18px
+      padding: 14px 18px;
+      min-width: 0
     }
 
     .name {
@@ -239,7 +240,9 @@
       border-radius: 6px;
       font: 11px/1.5 var(--mono);
       color: var(--muted);
-      white-space: pre-wrap
+      white-space: pre-wrap;
+      /* 長い URL などで枠が画面からはみ出さないよう、どこでも折り返せるようにする */
+      overflow-wrap: anywhere
     }
 
     a {
