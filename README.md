@@ -135,7 +135,7 @@ TypeScript の Playground です。型チェックとコンパイルは [tsrs](h
 - 仕切りのドラッグ（タッチ・矢印キーも可）で、エディターと右側の幅、プレビューとコンソールの高さを変更。サイズは保存され、ダブルクリックで元に戻る
 - コンパイル後の JS の表示・コピー。コードが動くのは「▶ 実行」を押したときだけ（自動実行はない。共有リンクを開いただけでは動かない）
 - `?code=<lz-string で圧縮したコード>`（main.ts 1 つだけのとき）/ `?files=<ファイル名・中身を lz-string で圧縮した JSON>` で共有（「共有」ボタンで URL をコピー。編集中も URL を更新。DOM モードなら `&run=dom` も付く）。公式 Playground の `#code/…` 形式も開けます
-- サンプル: TypeScript（1 ファイル）・複数ファイル（import）・React（JSX）・React Todo アプリ（useReducer・コンポーネント分割・paths・ダブルクリックで編集・フィルター）。読み込み直後の「元に戻す」で前のファイルに戻せる
+- サンプル: TypeScript（1 ファイル）・複数ファイル（import）・React（JSX）・React Todo アプリ（useReducer・コンポーネント分割・paths・ダブルクリックで編集・フィルター）・Lava Lamp（WebGL のメタボール。シェーダー・WebGL の下ごしらえ・配色をファイルに分割。クリックで配色を変更）。読み込み直後の「元に戻す」で前のファイルに戻せる
 - 実行するモジュールは data: URL で読み込むので、このツールだけ CSP の `script-src` に `data:` を足している（`<meta name="tool:csp">`）
 - `file://` ではワーカーが動かないので、公開 URL か `python3 -m http.server` で開きます
 
