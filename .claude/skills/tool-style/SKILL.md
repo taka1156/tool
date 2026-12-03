@@ -74,7 +74,6 @@ python3 scripts/tool.py new NAME   # NAME は英小文字・数字・アンダ�
 `tool:category` は一覧の見出し。`画像系` / `ドキュメント系` / `その他` のどれかにする（判断は tool-publish の手順 5）。
 
 canonical・アイコン・OGP のタグは `tool.py` が `<!-- tool:head -->` ブロックとして自動で入れるので、自分では書かない。
-ツール専用の OGP 画像を使うときは、1200×630 の PNG を `docs/assets/ogp/NAME.png` に置き、`<meta name="tool:ogimage" content="ogp/NAME.png">` を書く（なければ共通の `assets/ogp.png`。画像が見つからないと lint が知らせる）。
 
 ## 崩れ防止（コピペ事故対策）
 

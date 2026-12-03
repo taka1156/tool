@@ -144,7 +144,7 @@ TypeScript の Playground です。型チェックとコンパイルは [tsrs](h
 
 `docs/feat/cf_diagram.html`
 
-Cloudflare と GitHub のアイコンを並べて線で繋ぎ、構成図を描くエディターです（タイトルは「Cloudflare・GitHub 構成図エディター」）。スマホでも操作できます。専用の OGP 画像（`docs/assets/ogp/cf_diagram.png`）があります。
+Cloudflare と GitHub のアイコンを並べて線で繋ぎ、構成図を描くエディターです（タイトルは「Cloudflare・GitHub 構成図エディター」）。スマホでも操作できます。
 
 - アイコン: Cloudflare 60 種（コンピュート・ストレージ・AI・ネットワーク・セキュリティ・Zero Trust・観測）、GitHub 16 種（GitHub・Actions・Pages・Repository・Pull Request・Issues・Projects・Codespaces・Copilot など）、Octicons すべて（408 種。パレット下の「Octicons（すべて）」を開くか、名前・キーワードで検索すると出る。スマホは検索のみ）、汎用 8 種（ユーザー・ブラウザ・サーバーなど。このツールで描いたもの）。名前で絞り込み
 - 置き方: パレットからキャンバスへドラッグ。タップ（クリック）や素早いフリックでも画面中央に追加
@@ -212,7 +212,7 @@ Cloudflare と GitHub のアイコンを並べて線で繋ぎ、構成図を描�
 
 - `docs/index.html` の `// TOOLS:BEGIN`〜`// TOOLS:END` は自動生成です。手で編集しません（分類ごとに見出しを付け、その中は新しい順。分類の種類と表示順は `scripts/tool.py` の `CATEGORIES`）
 - 外部ライブラリ・フォントは `docs/vendor/` に置き、台帳 `docs/vendor/vendor.json` に登録します（`tool.py vendor add`）。`docs/licenses.html` の `LICENSES:BEGIN`〜`LICENSES:END` は台帳と各ツールの参照から自動生成です（使っているツールも自動判定）
-- 全ページの `<!-- tool:head -->` ブロック（canonical・アイコン・OGP）も自動生成です。og:title は「title | tool」、og:description は description から作られます。OGP 画像は共通の `docs/assets/ogp.png` で、ツール専用の画像を使うときは `docs/assets/ogp/NAME.png`（1200×630）を置いて `<meta name="tool:ogimage" content="ogp/NAME.png">` を書きます（例: cf diagram）
+- 全ページの `<!-- tool:head -->` ブロック（canonical・アイコン・OGP）も自動生成です。og:title は「title | tool」、og:description は description から作られます
 - 各ツールのフッターに「← 一覧に戻る」ボタン、一覧ページに「更新」ボタン（キャッシュを避けて再読み込み）があります
 - master に `docs/**/*.html` が push されると、GitHub Actions が一覧を再生成します（GitHub の画面から HTML を直接アップロードしても載ります）
 
