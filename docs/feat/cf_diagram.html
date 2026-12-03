@@ -61,6 +61,7 @@
             --danger: #d1242f;
             --grid: #d6dbe1;
             --edge: #57606a;
+            --logo: #000000;
         }
 
         @media (prefers-color-scheme: dark) {
@@ -79,6 +80,7 @@
                 --danger: #ff7b72;
                 --grid: #2a3340;
                 --edge: #9aa4af;
+                --logo: #ffffff;
             }
         }
 
@@ -97,6 +99,7 @@
             --danger: #ff7b72;
             --grid: #2a3340;
             --edge: #9aa4af;
+            --logo: #ffffff;
         }
 
         html {
@@ -308,6 +311,15 @@
 
         .pi.gen {
             background-color: var(--gen-color, #57606a);
+        }
+
+        .pi.gh {
+            background-color: var(--gh-color, var(--text));
+        }
+
+        /* GitHub のロゴは色を変えない（黒。ダークでは白） */
+        .pi.logo {
+            background-color: var(--logo);
         }
 
         .credit {
@@ -871,7 +883,7 @@
                 <input type="search" id="palSearch" placeholder="サービス名で絞り込み" aria-label="サービス名で絞り込み">
             </div>
             <div class="pal-list" id="palList"></div>
-            <p class="credit">アイコン: <a href="https://github.com/cloudflare/cloudflare-docs/tree/63684d34f7e1c5d0b464535441cbd6bc2d7d11a2/src/icons" target="_blank" rel="noopener">Cloudflare Developer Documentation</a>（<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>）。無加工の SVG に色を付けて表示しています。Cloudflare の名称・ロゴは Cloudflare, Inc. の商標で、このツールは Cloudflare, Inc. とは関係ありません。詳しくは<a href="../licenses.html">ライセンス</a>。</p>
+            <p class="credit">Cloudflare のアイコン: <a href="https://github.com/cloudflare/cloudflare-docs/tree/63684d34f7e1c5d0b464535441cbd6bc2d7d11a2/src/icons" target="_blank" rel="noopener">Cloudflare Developer Documentation</a>（<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>）、GitHub のアイコン: <a href="https://github.com/primer/octicons" target="_blank" rel="noopener">Octicons</a>（MIT）。Cloudflare のアイコンは無加工の SVG に色を付けて表示し、GitHub のロゴは色を変えずに表示しています。Cloudflare・GitHub の名称・ロゴは各社の商標で、このツールは両社とは関係ありません。詳しくは<a href="../licenses.html">ライセンス</a>。</p>
         </aside>
 
         <div id="tools" role="toolbar" aria-label="操作">
@@ -1034,7 +1046,12 @@
         const ICON_PROBE = '../vendor/cloudflare-icons/2026-12-03-63684d3/workers.svg'; // 読み込み確認にも使う
         const ICON_DIR = ICON_PROBE.replace(/workers\.svg$/, '');
         const ICON_SOURCE = 'https://github.com/cloudflare/cloudflare-docs/tree/63684d34f7e1c5d0b464535441cbd6bc2d7d11a2/src/icons';
-        const CREDIT = 'Icons: Cloudflare Developer Documentation (CC BY 4.0), recolored';
+        const OCTI_PROBE = '../vendor/octicons/19.43.0/mark-github-24.svg';
+        const OCTI_DIR = OCTI_PROBE.replace(/mark-github-24\.svg$/, '');
+        const CREDITS = {
+            cf: { short: 'Cloudflare Developer Documentation (CC BY 4.0, recolored)', long: 'Cloudflare icons: Cloudflare Developer Documentation, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), recolored. Source: ' + 'https://github.com/cloudflare/cloudflare-docs/tree/63684d34f7e1c5d0b464535441cbd6bc2d7d11a2/src/icons' + '. Cloudflare and the Cloudflare logo are trademarks of Cloudflare, Inc.' },
+            gh: { short: 'GitHub Octicons (MIT)', long: 'GitHub icons: Octicons, Copyright (c) GitHub Inc., MIT License (https://github.com/primer/octicons). GitHub and the GitHub logo are trademarks of GitHub, Inc.' },
+        };
         const FONT = '-apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Noto Sans JP", Meiryo, sans-serif';
         const GRID = 16;
 
@@ -1047,6 +1064,12 @@
             ['セキュリティ', [['waf', 'WAF'], ['ddos-protection', 'DDoS Protection'], ['bots', 'Bot Management'], ['turnstile', 'Turnstile'], ['api-shield', 'API Shield'], ['rules', 'Rules'], ['client-side-security', 'Client-side Security']]],
             ['Zero Trust', [['cloudflare-one', 'Cloudflare One'], ['access', 'Access'], ['tunnel', 'Tunnel'], ['gateway', 'Gateway'], ['warp-client', 'WARP'], ['browser-isolation', 'Browser Isolation'], ['casb', 'CASB'], ['data-loss-prevention', 'DLP'], ['workers-vpc', 'Workers VPC']]],
             ['観測・運用', [['analytics', 'Analytics'], ['web-analytics', 'Web Analytics'], ['logs', 'Logs'], ['log-explorer', 'Log Explorer'], ['notifications', 'Notifications'], ['cf', 'CLI']]],
+        ];
+        // GitHub（Octicons。mark-github は GitHub のロゴなので logo: true で色を変えない）
+        const GITHUB = [
+            ['gh-github', 'GitHub', 'mark-github-24.svg', true],
+            ['gh-actions', 'GitHub Actions', 'play-24.svg', false],
+            ['gh-pages', 'GitHub Pages', 'browser-24.svg', false],
         ];
         // 汎用アイコン（このツールで描いたもの。Cloudflare の素材ではない）
         const GENERIC = [
@@ -1061,12 +1084,13 @@
         ];
         const genSvg = body => `<svg xmlns="${SVGNS}" viewBox="0 0 48 48" fill="none" stroke="#000" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
         const ICONS = {};
-        for (const [cat, list] of CATALOG) for (const [id, label] of list) ICONS[id] = { id, label, cat, generic: false };
-        for (const [id, label, body] of GENERIC) ICONS[id] = { id, label, cat: '汎用', generic: true, svg: genSvg(body) };
+        for (const [cat, list] of CATALOG) for (const [id, label] of list) ICONS[id] = { id, label, cat, group: 'cf', url: ICON_DIR + id + '.svg' };
+        for (const [id, label, file, logo] of GITHUB) ICONS[id] = { id, label, cat: 'GitHub', group: 'gh', logo, url: OCTI_DIR + file };
+        for (const [id, label, body] of GENERIC) ICONS[id] = { id, label, cat: '汎用', group: 'gen', generic: true, svg: genSvg(body) };
 
         const b64 = s => { const u = new TextEncoder().encode(s); let bin = ''; for (let i = 0; i < u.length; i += 0x8000) bin += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(bin); };
         const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-        const iconUrl = id => ICONS[id].generic ? 'data:image/svg+xml;base64,' + b64(ICONS[id].svg) : ICON_DIR + id + '.svg';
+        const iconUrl = id => ICONS[id].generic ? 'data:image/svg+xml;base64,' + b64(ICONS[id].svg) : ICONS[id].url;
 
         // 書き出し用：アイコンを data: URI にする（同じサイトから fetch。ファイルを直接開いた場合は失敗する）
         const dataCache = {};
@@ -1075,7 +1099,7 @@
             const ic = ICONS[id];
             if (!ic) throw new Error('不明なアイコン: ' + id);
             if (ic.generic) return (dataCache[id] = iconUrl(id));
-            const r = await fetch(ICON_DIR + id + '.svg');
+            const r = await fetch(ic.url);
             if (!r.ok) throw new Error('HTTP ' + r.status);
             return (dataCache[id] = 'data:image/svg+xml;base64,' + b64(await r.text()));
         }
@@ -1089,10 +1113,22 @@
         }
 
         // 色付け：黒い部分を指定色に、白い部分は透明にする（元の SVG は書き換えない）
-        const tintFilter = (id, color) => `<filter id="${id}" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -0.2126 -0.7152 -0.0722 1 0" result="a"/><feFlood flood-color="${esc(color)}"/><feComposite in2="a" operator="in"/></filter>`;
+        // color に 'var(--x)' を渡すと、画面のテーマに合わせて色が変わる（画面表示用）
+        const tintFilter = (id, color) => {
+            const flood = color.startsWith('var(') ? `flood-color="currentColor" style="color:${color}"` : `flood-color="${esc(color)}"`;
+            return `<filter id="${id}" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -0.2126 -0.7152 -0.0722 1 0" result="a"/><feFlood ${flood}/><feComposite in2="a" operator="in"/></filter>`;
+        };
+        const LOGO_EXPORT = '#000000';   // 書き出し（白背景）での GitHub ロゴの色
+        const GH_AUTO_EXPORT = '#1f2328';
+        const ghColorScreen = () => settings.ghColor === 'auto' ? 'var(--text)' : settings.ghColor;
+        const ghColorExport = () => settings.ghColor === 'auto' ? GH_AUTO_EXPORT : settings.ghColor;
+        const filterOf = ic => ic.group === 'gen' ? 'tint-gen' : ic.group === 'gh' ? (ic.logo ? 'tint-logo' : 'tint-gh') : 'tint-cf';
+        function exportDefs() {
+            return tintFilter('tint-cf', settings.iconColor) + tintFilter('tint-gen', settings.genericColor) + tintFilter('tint-gh', ghColorExport()) + tintFilter('tint-logo', LOGO_EXPORT);
+        }
 
         /* ---------- state ---------- */
-        const DEFAULT_SETTINGS = { iconColor: '#F38020', genericColor: '#57606a', snap: true, credit: true };
+        const DEFAULT_SETTINGS = { iconColor: '#F38020', genericColor: '#57606a', ghColor: 'auto', snap: true, credit: true };
         const FRAME_COLORS = ['#8c959f', '#F38020', '#2563eb', '#1a7f37', '#8250df', '#d1242f'];
         let doc = { nodes: [], edges: [] };
         let settings = { ...DEFAULT_SETTINGS };
@@ -1217,7 +1253,7 @@
                 return s + '</g>';
             }
             const ic = ICONS[n.icon] || ICONS['g-cloud'];
-            const filt = ic.generic ? 'tint-gen' : 'tint-cf';
+            const filt = filterOf(ic);
             s += `<rect class="n-card" x="-32" y="-32" width="64" height="64" rx="12"${ex ? ` fill="${EXPORT_COLORS.card}" stroke="${EXPORT_COLORS.cardStroke}"` : ''}/>`;
             s += `<image href="${esc(hrefOf(ic.id))}" x="-20" y="-20" width="40" height="40" filter="url(#${filt})" preserveAspectRatio="xMidYMid meet"/>`;
             if (n.label) s += `<text class="n-label" text-anchor="middle" y="50"${ex ? ` fill="${EXPORT_COLORS.text}" font-size="12"` : ''}>${labelTspans(n.label, 15)}</text>`;
@@ -1256,7 +1292,7 @@
             const ox = ((view.x % gs) + gs) % gs, oy = ((view.y % gs) + gs) % gs;
             $('#defs').innerHTML =
                 `<pattern id="gridPat" width="${gs}" height="${gs}" patternUnits="userSpaceOnUse" x="${ox}" y="${oy}"><circle class="grid-dot" cx="1" cy="1" r="${view.k > .6 ? 1 : .7}"/></pattern>` +
-                tintFilter('tint-cf', settings.iconColor) + tintFilter('tint-gen', settings.genericColor) + markerDefs(false);
+                tintFilter('tint-cf', settings.iconColor) + tintFilter('tint-gen', settings.genericColor) + tintFilter('tint-gh', ghColorScreen()) + tintFilter('tint-logo', 'var(--logo)') + markerDefs(false);
             $('#gridRect').style.display = view.k < .35 ? 'none' : '';
         }
         function applyView() {
@@ -1291,12 +1327,12 @@
         /* ---------- palette ---------- */
         function buildPalette() {
             const list = $('#palList');
-            const groups = [['汎用', GENERIC.map(([id, label]) => [id, label])], ...CATALOG];
+            const groups = [['汎用', GENERIC.map(([id, label]) => [id, label])], ['GitHub', GITHUB.map(([id, label]) => [id, label])], ...CATALOG];
             list.innerHTML = groups.map(([cat, items]) =>
                 `<div class="pal-cat">${esc(cat)}</div><div class="pal-grid">` +
                 items.map(([id, label]) => {
-                    const g = ICONS[id].generic;
-                    return `<button type="button" class="pal-item" data-icon="${id}" data-q="${esc((label + ' ' + id + ' ' + cat).toLowerCase())}" title="${esc(label)}"><span class="pi${g ? ' gen' : ''}" style="--src:url('${esc(iconUrl(id))}')"></span><span>${esc(label)}</span></button>`;
+                    const ic = ICONS[id], cls = ic.group === 'cf' ? '' : ic.logo ? ' logo' : ' ' + ic.group;
+                    return `<button type="button" class="pal-item" data-icon="${id}" data-q="${esc((label + ' ' + id + ' ' + cat).toLowerCase())}" title="${esc(label)}"><span class="pi${cls}" style="--src:url('${esc(iconUrl(id))}')"></span><span>${esc(label)}</span></button>`;
                 }).join('') + '</div>').join('');
         }
         function filterPalette() {
@@ -1311,6 +1347,7 @@
         function applyPaletteColors() {
             document.documentElement.style.setProperty('--cf-color', settings.iconColor);
             document.documentElement.style.setProperty('--gen-color', settings.genericColor);
+            document.documentElement.style.setProperty('--gh-color', ghColorScreen());
         }
 
         // パレットからのドラッグ・フリック・タップ
@@ -1691,6 +1728,11 @@
                     `<div class="field"><span class="lbl">汎用アイコンの色</span><div class="swatches">` +
                     ['#57606a', '#1f2328', '#2563eb', '#F38020'].map(c => `<button type="button" class="swatch${settings.genericColor.toLowerCase() === c.toLowerCase() ? ' on' : ''}" data-gcolor="${c}" style="background:${c}" title="${c}"></button>`).join('') +
                     `<input type="color" id="fGenColor" value="${esc(settings.genericColor)}" title="ほかの色"></div></div>` +
+                    `<div class="field"><span class="lbl">GitHub アイコン（Actions / Pages）の色</span><div class="swatches">` +
+                    `<button type="button" class="swatch${settings.ghColor === 'auto' ? ' on' : ''}" data-ghcolor="auto" style="background:linear-gradient(135deg,#1f2328 50%,#e6edf3 50%)" title="自動（文字色）"></button>` +
+                    ['#57606a', '#2563eb', '#8250df'].map(c => `<button type="button" class="swatch${settings.ghColor.toLowerCase() === c.toLowerCase() ? ' on' : ''}" data-ghcolor="${c}" style="background:${c}" title="${c}"></button>`).join('') +
+                    `<input type="color" id="fGhColor" value="${esc(settings.ghColor === 'auto' ? GH_AUTO_EXPORT : settings.ghColor)}" title="ほかの色"></div>` +
+                    `<span class="hint">GitHub のロゴは改変が禁止されているので色は変わりません（黒。ダーク表示では白）。</span></div>` +
                     `<label class="check"><input type="checkbox" id="fSnap"${settings.snap ? ' checked' : ''}> グリッドに吸着</label>` +
                     `<label class="check"><input type="checkbox" id="fCredit"${settings.credit ? ' checked' : ''}> 書き出す図にアイコンの出典を入れる</label>` +
                     `<div class="field" style="margin-top:12px"><span class="lbl">操作</span><ul class="ops">` +
@@ -1709,6 +1751,7 @@
             if (t.id === 'fLabel') { (n || e).label = t.value; renderScene(); save(); }
             else if (t.id === 'fIconColor') { settings.iconColor = t.value; applySettings(); }
             else if (t.id === 'fGenColor') { settings.genericColor = t.value; applySettings(); }
+            else if (t.id === 'fGhColor') { settings.ghColor = t.value; applySettings(); }
         });
         $('#inspBody').addEventListener('change', ev => {
             const t = ev.target;
@@ -1716,7 +1759,7 @@
             if (t.id === 'fFill' && n) { snapshot(); n.fill = t.checked; renderScene(); save(); }
             else if (t.id === 'fSnap') { settings.snap = t.checked; save(); }
             else if (t.id === 'fCredit') { settings.credit = t.checked; save(); }
-            else if (t.id === 'fIconColor' || t.id === 'fGenColor') renderInspector();
+            else if (t.id === 'fIconColor' || t.id === 'fGenColor' || t.id === 'fGhColor') renderInspector();
         });
         $('#inspBody').addEventListener('click', ev => {
             const b = ev.target.closest('button');
@@ -1734,6 +1777,7 @@
             if (b.dataset.color && n) { snapshot(); n.color = b.dataset.color; renderScene(); renderInspector(); save(); return; }
             if (b.dataset.icolor) { settings.iconColor = b.dataset.icolor; applySettings(); renderInspector(); return; }
             if (b.dataset.gcolor) { settings.genericColor = b.dataset.gcolor; applySettings(); renderInspector(); return; }
+            if (b.dataset.ghcolor) { settings.ghColor = b.dataset.ghcolor; applySettings(); renderInspector(); return; }
             if (b.id === 'bDel') deleteSelection();
             else if (b.id === 'bDup') duplicateSelection();
             else if (b.id === 'bFlip' && e) { snapshot(); [e.from, e.to] = [e.to, e.from]; renderScene(); renderInspector(); save(); }
@@ -1755,21 +1799,28 @@
         }
         const stamp = () => { const d = new Date(), z = v => String(v).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; };
         const iconIds = () => doc.nodes.filter(n => n.type === 'icon').map(n => ICONS[n.icon] ? n.icon : 'g-cloud');
+        // 図で使っている素材の出典（使っていない素材は書かない）
+        function credits(ids = iconIds()) {
+            const groups = new Set(ids.map(id => ICONS[id].group));
+            return ['cf', 'gh'].filter(g => groups.has(g)).map(g => CREDITS[g]);
+        }
+        const creditLine = cs => cs.length ? 'Icons: ' + cs.map(c => c.short).join(' / ') : '';
         async function buildSVG() {
             if (!doc.nodes.length) throw new Error('図が空です');
             await loadAllIcons(iconIds());
-            const b = bounds(), pad = 32, creditH = settings.credit ? 22 : 0;
+            const cs = settings.credit ? credits() : [];
+            const b = bounds(), pad = 32, creditH = cs.length ? 22 : 0;
             const x = Math.floor(b.x - pad), y = Math.floor(b.y - pad);
             const w = Math.ceil(b.w + pad * 2), h = Math.ceil(b.h + pad * 2 + creditH);
             let s = `<svg xmlns="${SVGNS}" width="${w}" height="${h}" viewBox="${x} ${y} ${w} ${h}" font-family="${esc(FONT)}">`;
             s += `<title>Cloudflare 構成図</title>`;
-            if (settings.credit) s += `<desc>${esc(CREDIT)}. Source: ${esc(ICON_SOURCE)} / License: https://creativecommons.org/licenses/by/4.0/ . Cloudflare and the Cloudflare logo are trademarks of Cloudflare, Inc.</desc>`;
-            s += `<defs>${tintFilter('tint-cf', settings.iconColor)}${tintFilter('tint-gen', settings.genericColor)}${markerDefs(true)}</defs>`;
+            if (cs.length) s += `<desc>${esc(cs.map(c => c.long).join(' '))}</desc>`;
+            s += `<defs>${exportDefs()}${markerDefs(true)}</defs>`;
             s += `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#ffffff"/>`;
             s += sortedFrames().map(n => drawFrame(n, true)).join('');
             s += doc.edges.map(e => drawEdge(e, true)).join('') + doc.edges.map(e => drawEdge(e, true, 'label')).join('');
             s += doc.nodes.filter(n => n.type !== 'frame').map(n => drawNode(n, true, id => dataCache[id])).join('');
-            if (settings.credit) s += `<text x="${x + w - 10}" y="${y + h - 10}" text-anchor="end" font-size="10" fill="#8c959f">${esc(CREDIT)}</text>`;
+            if (cs.length) s += `<text x="${x + w - 10}" y="${y + h - 10}" text-anchor="end" font-size="10" fill="#8c959f">${esc(creditLine(cs))}</text>`;
             return { svg: s + '</svg>', w, h };
         }
         async function exportSVG() {
@@ -1799,7 +1850,8 @@
         }
         // draw.io は style の区切りが ; なので、画像は data:image/svg+xml,<base64> の形で埋め込む
         function coloredIconSVG(id, size = 48) {
-            const ic = ICONS[id], color = ic.generic ? settings.genericColor : settings.iconColor;
+            const ic = ICONS[id];
+            const color = ic.group === 'gen' ? settings.genericColor : ic.group === 'gh' ? (ic.logo ? LOGO_EXPORT : ghColorExport()) : settings.iconColor;
             return `<svg xmlns="${SVGNS}" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><defs>${tintFilter('t', color)}</defs><image href="${dataCache[id]}" width="${size}" height="${size}" filter="url(#t)"/></svg>`;
         }
         const xmlAttr = s => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '&#10;');
@@ -1831,9 +1883,10 @@
                 const st = `${e.route === 'elbow' ? 'edgeStyle=orthogonalEdgeStyle;' : ''}rounded=0;html=1;strokeColor=#57606a;strokeWidth=1.5;fontSize=11;fontColor=#1f2328;labelBackgroundColor=#ffffff;endArrow=${e.arrow === 'none' ? 'none' : 'classic'};startArrow=${e.arrow === 'both' ? 'classic' : 'none'};dashed=${e.style === 'dashed' ? 1 : 0};`;
                 cells.push(`<mxCell id="${cid(e.id)}" value="${xmlAttr(htmlLabel(e.label))}" style="${xmlAttr(st)}" edge="1" parent="1" source="${cid(e.from)}" target="${cid(e.to)}"><mxGeometry relative="1" as="geometry"/></mxCell>`);
             }
-            if (settings.credit) {
+            const cs = settings.credit ? credits() : [];
+            if (cs.length) {
                 const b = bounds();
-                cells.push(`<mxCell id="credit" value="${xmlAttr(CREDIT)}" style="text;html=1;align=right;verticalAlign=middle;fontSize=10;fontColor=#8c959f;" vertex="1" parent="1"><mxGeometry x="${b.x + b.w - 420}" y="${b.y + b.h + 12}" width="420" height="20" as="geometry"/></mxCell>`);
+                cells.push(`<mxCell id="credit" value="${xmlAttr(creditLine(cs))}" tooltip="${xmlAttr(cs.map(c => c.long).join(' '))}" style="text;html=1;align=right;verticalAlign=middle;fontSize=10;fontColor=#8c959f;" vertex="1" parent="1"><mxGeometry x="${b.x + b.w - 420}" y="${b.y + b.h + 12}" width="420" height="20" as="geometry"/></mxCell>`);
             }
             const xml = `<mxfile host="tool.taka1156.site" type="device"><diagram id="cf-diagram" name="構成図"><mxGraphModel grid="1" gridSize="16" guides="1" tooltips="1" connect="1" arrows="1" page="0" math="0" shadow="0"><root>${cells.join('')}</root></mxGraphModel></diagram></mxfile>`;
             download(new Blob([xml], { type: 'application/xml' }), `cf-diagram-${stamp()}.drawio`);
@@ -1878,8 +1931,8 @@
             return out.join('\n') + '\n';
         }
         function iconListMarkdown() {
-            const rows = Object.values(ICONS).filter(ic => !ic.generic).map(ic => `| ${ic.label} | ${ic.cat} | ${new URL(ICON_DIR + ic.id + '.svg', location.href).href} |`);
-            return `<!-- ${CREDIT.replace(', recolored', '')}. Source: ${ICON_SOURCE} -->\n` +
+            const rows = Object.values(ICONS).filter(ic => !ic.generic).map(ic => `| ${ic.label} | ${ic.cat} | ${new URL(ic.url, location.href).href} |`);
+            return `<!-- Cloudflare icons: Cloudflare Developer Documentation (CC BY 4.0) ${ICON_SOURCE} / GitHub icons: Octicons (MIT) https://github.com/primer/octicons。GitHub のロゴは色を変えずに使う -->\n` +
                 '| サービス | 分類 | URL（黒一色の SVG。draw.io では `shape=image;image=URL` で使える） |\n| --- | --- | --- |\n' + rows.join('\n') + '\n';
         }
         function exportJSON() {
@@ -1990,6 +2043,9 @@
             const probe = new Image();
             probe.onerror = () => toast('アイコンの読み込みに失敗しました（' + ICON_DIR + '）');
             probe.src = ICON_PROBE;
+            const probe2 = new Image();
+            probe2.onerror = () => toast('アイコンの読み込みに失敗しました（' + OCTI_DIR + '）');
+            probe2.src = OCTI_PROBE;
         })();
 
         initCommon({

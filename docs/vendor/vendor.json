@@ -210,6 +210,19 @@
       "note": "cloudflare/cloudflare-docs の src/icons から 60 個を無加工でコピー（npm 配布がないため手で登録。版は取得日とコミット）。色は表示時に SVG フィルターで付ける。Cloudflare の名称・ロゴの商標権は含まれない（NOTICE.md）",
       "source": "https://github.com/cloudflare/cloudflare-docs/tree/63684d34f7e1c5d0b464535441cbd6bc2d7d11a2/src/icons",
       "approved": "2026-12-04"
+    },
+    {
+      "kind": "library",
+      "name": "Octicons",
+      "npm": "@primer/octicons",
+      "version": "19.43.0",
+      "dir": "octicons/19.43.0",
+      "license": "MIT",
+      "licenseFiles": [
+        "LICENSE"
+      ],
+      "note": "GitHub / GitHub Actions / GitHub Pages 用に 3 つだけ無加工で配置。mark-github は GitHub のロゴなので色を変えずに表示する（GitHub Logos and Usage）",
+      "source": "https://github.com/primer/octicons"
     }
   ]
 }

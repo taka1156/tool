@@ -17,7 +17,7 @@
 | ドキュメント系 | markdown | `docs/feat/gfm_md.html` | マークダウン編集・プレビュー・PDF化 |
 | ドキュメント系 | mermaid | `docs/feat/mermaid.html` | Mermaid図の編集・プレビュー・SVG/PNG保存 |
 | ドキュメント系 | article memo | `docs/feat/article_memo.html` | 対話形式の質問に答えて記事メモを作成（Zenn風・Qiita風・完全自由の frontmatter）・プレビュー・Markdown入出力・質問設定のJSON書き出し |
-| ドキュメント系 | cf diagram | `docs/feat/cf_diagram.html` | Cloudflare のサービスアイコンをドラッグ・フリックで並べ、線で繋いで構成図を作成。SVG / PNG / draw.io / Mermaid で書き出し |
+| ドキュメント系 | cf diagram | `docs/feat/cf_diagram.html` | Cloudflare（と GitHub）のサービスアイコンをドラッグ・フリックで並べ、線で繋いで構成図を作成。SVG / PNG / draw.io / Mermaid で書き出し |
 | ドキュメント系 | ts playground | `docs/feat/ts_playground.html` | TypeScript / TSX を書いて型チェック・コンパイル・サンドボックス実行（tsrs / TypeScript 7）。ファイルツリー・tsconfig.json・React 対応、URL で共有 |
 | その他 | wrangler config | `docs/feat/wrangler_config.html` | フォーム入力から wrangler.jsonc / wrangler.toml を生成 |
 | その他 | vite plus check | `docs/feat/vite_plus_check.html` | チェックリストに答えて、Vite+ への移行が完全移行・部分的・非推奨のどれに向くかを判定 |
@@ -146,14 +146,14 @@ TypeScript の Playground です。型チェックとコンパイルは [tsrs](h
 
 Cloudflare のサービスアイコンを並べて線で繋ぎ、構成図を描くエディターです。スマホでも操作できます。
 
-- アイコン: Cloudflare 60 種（コンピュート・ストレージ・AI・ネットワーク・セキュリティ・Zero Trust・観測）と汎用 8 種（ユーザー・ブラウザ・サーバーなど。このツールで描いたもの）。名前で絞り込み
+- アイコン: Cloudflare 60 種（コンピュート・ストレージ・AI・ネットワーク・セキュリティ・Zero Trust・観測）、GitHub 3 種（GitHub・GitHub Actions・GitHub Pages）、汎用 8 種（ユーザー・ブラウザ・サーバーなど。このツールで描いたもの）。名前で絞り込み
 - 置き方: パレットからキャンバスへドラッグ。タップ（クリック）や素早いフリックでも画面中央に追加
 - 繋ぎ方: 選んだアイコンの右の ＋ を別のアイコンまでドラッグ。または「🔗 接続」をオンにして 2 つを順にタップ
 - 線: ラベル・実線 / 破線・矢印（→ / ↔ / なし）・直線 / カギ線・向きの反転
 - 枠: グループを囲む枠（見出し・色・塗り）。枠を動かすと中のアイコンも一緒に動く。右下の角で大きさを変更
 - テキスト、移動（ドラッグ・矢印キー）、グリッド吸着、複製（Ctrl+D）、削除（Delete）、元に戻す / やり直す（Ctrl+Z / Ctrl+Shift+Z）
 - 画面: 何もないところをドラッグで移動、2 本指・Ctrl+ホイールで拡大縮小、「全体」で全体表示
-- アイコンの色: Cloudflare アイコンと汎用アイコンで別々に指定
+- アイコンの色: Cloudflare・汎用・GitHub（Actions / Pages）で別々に指定。GitHub のロゴは色を変えない（黒。ダーク表示では白）
 - 書き出し: SVG / PNG（2 倍）/ draw.io ファイル（.drawio。アイコンは色付きで埋め込み）/ Mermaid（コピー。枠は subgraph）/ JSON（保存・読み込み。キャンバスへのドロップでも開ける）
 - draw.io 用アイコンライブラリ（.xml。draw.io の「ファイル → ライブラリを開く」）と、アイコンの URL 一覧（Markdown。Claude などに渡して draw.io の図を描かせる用）も出せる
 - 図はこのブラウザの localStorage（`webtools:cf_diagram`）に自動保存
@@ -165,6 +165,9 @@ Cloudflare のサービスアイコンを並べて線で繋ぎ、構成図を描
 - ライセンスは [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)（著作者: Cloudflare, Inc. and contributors）。表示時に SVG フィルターで色を付けるので、書き出した図のアイコンは色を変えた改変物です。書き出す図には出典（`Icons: Cloudflare Developer Documentation (CC BY 4.0), recolored`）を入れられます（既定でオン）
 - Cloudflare および各製品の名称・ロゴは Cloudflare, Inc. の商標です。CC BY 4.0 は商標を使う権利を与えないため、アイコンは構成図の中で Cloudflare の製品を指し示すためだけに使います（[商標のガイドライン](https://www.cloudflare.com/trademark/)）。このツールは Cloudflare, Inc. とは関係がなく、承認・後援を受けたものではありません
 - npm 配布がない素材なので `tool.py vendor add` は使わず、台帳（`vendor.json`）に `kind: "icon"` で手で登録しています（ライセンスページの「アイコン」に表示）
+- GitHub のアイコンは [Octicons](https://github.com/primer/octicons)（`@primer/octicons@19.43.0`、MIT、Copyright (c) GitHub Inc.）の `mark-github` / `play`（Actions）/ `browser`（Pages）を `tool.py vendor add` で無加工のまま `docs/vendor/octicons/19.43.0/` に置いています
+- `mark-github` は GitHub のロゴです。GitHub のロゴは色の変更を含む改変が禁止されているため（[GitHub Logos and Usage](https://github.com/logos)）、このツールではロゴにだけ色を付けず、黒（ダーク表示では白）で表示・書き出しします。Actions / Pages のアイコンはロゴではないので色を変えられます
+- 書き出す図の出典は、使っている素材のぶんだけ入ります（例: `Icons: Cloudflare Developer Documentation (CC BY 4.0, recolored) / GitHub Octicons (MIT)`）
 
 ## Claude に頼むとき
 
