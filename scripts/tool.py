@@ -652,7 +652,7 @@ def build_licenses(check: bool) -> bool:
 
 
 def _npm_pack(spec: str, workdir: Path) -> Path:
-    """npm pack で取得して展開し、package/ のパスを返す"""
+    """npm pack で取得して展開し、パッケージのルート（ふつうは package/）のパスを返す"""
     import tarfile
     try:
         out = subprocess.run(["npm", "pack", spec, "--json"], cwd=workdir,
@@ -667,7 +667,13 @@ def _npm_pack(spec: str, workdir: Path) -> Path:
             tf.extractall(workdir, filter="data")
         except TypeError:  # Python < 3.12
             tf.extractall(workdir)
-    return workdir / "package"
+    if (workdir / "package").is_dir():
+        return workdir / "package"
+    # @types/* などは package/ ではなくパッケージ名のフォルダ（react/ など）に入っている
+    dirs = [p for p in workdir.iterdir() if p.is_dir()]
+    if len(dirs) == 1 and (dirs[0] / "package.json").is_file():
+        return dirs[0]
+    sys.exit(f"npm pack {spec} の展開結果からパッケージのフォルダを特定できません")
 
 
 def cmd_vendor(args) -> int:

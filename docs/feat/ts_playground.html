@@ -4,9 +4,9 @@
 <head>
     <meta charset="UTF-8">
 <!-- tool:csp（外部への通信をブラウザに禁止させる。scripts/tool.py が自動で入れる。手で編集しない） -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'none'; worker-src 'self' blob: data:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' data:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'none'; worker-src 'self' blob: data:">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="TypeScript を書いて型チェック・コンパイル・サンドボックス実行（tsrs / TypeScript 7）、URL で共有">
+    <meta name="description" content="TypeScript / TSX を書いて型チェック・コンパイル・サンドボックス実行（tsrs / TypeScript 7）。複数ファイル・tsconfig.json・React 対応、URL で共有">
     <title>TypeScript Playground</title>
 <!-- tool:head（scripts/tool.py が自動生成。手で編集しない） -->
 <link rel="canonical" href="https://tool.taka1156.site/feat/ts_playground.html">
@@ -16,7 +16,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="tool">
 <meta property="og:title" content="TypeScript Playground | tool">
-<meta property="og:description" content="TypeScript を書いて型チェック・コンパイル・サンドボックス実行（tsrs / TypeScript 7）、URL で共有">
+<meta property="og:description" content="TypeScript / TSX を書いて型チェック・コンパイル・サンドボックス実行（tsrs / TypeScript 7）。複数ファイル・tsconfig.json・React 対応、URL で共有">
 <meta property="og:url" content="https://tool.taka1156.site/feat/ts_playground.html">
 <meta property="og:image" content="https://tool.taka1156.site/assets/ogp.png?v=86c82b72">
 <meta property="og:image:width" content="1200">
@@ -28,7 +28,7 @@
     <meta name="tool:name" content="ts playground">
     <meta name="tool:category" content="ドキュメント系">
     <meta name="tool:date" content="2026-12-01">
-    <meta name="tool:csp" content="script-src 'wasm-unsafe-eval'; worker-src blob: data:">
+    <meta name="tool:csp" content="script-src 'wasm-unsafe-eval' data:; worker-src blob: data:">
     <meta name="color-scheme" content="light dark">
     <link rel="stylesheet" href="../vendor/driver.js/1.3.5/driver.css">
     <link rel="stylesheet" href="../vendor/monaco-editor/0.58.0/min/vs/editor/editor.main.css">
@@ -457,6 +457,127 @@
             color: #fff;
         }
 
+        /* ファイルのタブ */
+        .file-bar {
+            padding: 0 4px 0 0;
+            gap: 2px;
+        }
+
+        .file-tabs {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            align-items: stretch;
+            overflow-x: auto;
+            scrollbar-width: thin;
+            align-self: stretch;
+        }
+
+        .ftab {
+            flex: none;
+            display: flex;
+            align-items: center;
+            border-bottom: 2px solid transparent;
+            border-right: 1px solid var(--border);
+        }
+
+        .ftab[aria-selected="true"] {
+            background: var(--panel);
+            border-bottom-color: var(--accent);
+        }
+
+        .ftab button {
+            border: 0;
+            border-radius: 0;
+            background: transparent;
+            font-size: 12px;
+            color: var(--muted);
+            padding: 6px 4px 6px 10px;
+            white-space: nowrap;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        }
+
+        .ftab[aria-selected="true"] button.ftab-name {
+            color: var(--text);
+        }
+
+        .ftab button.ftab-close {
+            padding: 6px 8px 6px 4px;
+            opacity: .55;
+        }
+
+        .ftab button.ftab-close:hover {
+            opacity: 1;
+            color: var(--danger);
+        }
+
+        .ftab .entry-mark {
+            color: var(--accent);
+            margin-right: 3px;
+            font-size: 10px;
+        }
+
+        .ftab .ftab-err {
+            display: inline-block;
+            min-width: 15px;
+            margin-left: 5px;
+            padding: 0 4px;
+            border-radius: 8px;
+            background: var(--danger);
+            color: #fff;
+            font-size: 10px;
+            line-height: 15px;
+            text-align: center;
+        }
+
+        .ftab-input {
+            width: 13em;
+            margin: 3px 4px;
+            padding: 2px 6px !important;
+            font: 12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important;
+        }
+
+        .file-add {
+            flex: none;
+            font-size: 14px;
+            padding: 2px 9px;
+            border: 0;
+            background: transparent;
+            color: var(--muted);
+        }
+
+        .entry-sel {
+            flex: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 11px;
+            color: var(--accent);
+            padding-left: 6px;
+            border-left: 1px solid var(--border);
+        }
+
+        .entry-sel select {
+            width: auto;
+            max-width: 11em;
+            padding: 2px 4px;
+            font-size: 12px;
+        }
+
+        .cfg-note {
+            font-size: 12px;
+            color: var(--accent);
+        }
+
+        .toast button {
+            margin-left: 10px;
+            font-size: 12px;
+            padding: 2px 8px;
+            color: inherit;
+            background: transparent;
+            border-color: currentColor;
+        }
+
         #editor,
         #jsView {
             flex: 1;
@@ -733,7 +854,12 @@
         <div class="group">
             <button id="btnRun" type="button" class="primary" title="コンパイルして実行（Ctrl / ⌘ + Enter）">▶ 実行 <kbd>Ctrl+Enter</kbd></button>
             <button id="btnShare" type="button" title="コードを埋め込んだ URL をコピー">🔗 共有</button>
-            <button id="btnSample" type="button" title="サンプルコードに戻す（Ctrl / ⌘ + Z で元に戻せます）">サンプル</button>
+            <select id="optSample" aria-label="サンプル" title="サンプルを読み込む（読み込んだ直後なら元に戻せます）">
+                <option value="">サンプル…</option>
+                <option value="ts">TypeScript（1 ファイル）</option>
+                <option value="multi">複数ファイル（import）</option>
+                <option value="react">React（JSX）+ tsconfig.json</option>
+            </select>
         </div>
         <div class="group" id="modeGroup">
             <span class="lbl">実行先</span>
@@ -751,6 +877,8 @@
                 <option value="esnext">ESNext</option>
             </select>
             <label class="chk"><input type="checkbox" id="optStrict"> strict</label>
+            <span class="cfg-note" id="cfgNote" hidden>tsconfig.json の設定を使用中</span>
+            <button id="btnTsconfig" type="button" title="tsconfig.json を追加 / 開く">＋ tsconfig.json</button>
             <label class="chk"><input type="checkbox" id="optAutoRun"> 自動実行</label>
         </div>
         <span id="status" role="status">コンパイラを読み込み中…</span>
@@ -764,7 +892,11 @@
 
     <main class="pg-main">
         <section class="pane" id="editorPane">
-            <div class="pane-title"><span class="name">main.ts</span></div>
+            <div class="pane-title file-bar">
+                <div class="file-tabs" id="fileTabs" role="tablist" aria-label="ファイル"></div>
+                <button type="button" class="file-add" id="btnAddFile" title="ファイルを追加（.ts / .tsx / .d.ts / tsconfig.json）" aria-label="ファイルを追加">＋</button>
+                <label class="entry-sel" title="実行するときの起点のファイル">▶ <select id="optEntry" aria-label="エントリー（実行の起点）"></select></label>
+            </div>
             <div id="editor"><div class="editor-loading">エディターを読み込み中…</div></div>
         </section>
         <div class="splitter splitter-v" id="splitMain" role="separator" aria-orientation="vertical" aria-label="エディターと実行結果の幅" tabindex="0" title="ドラッグで幅を変更（ダブルクリックで元に戻す）"></div>
@@ -785,7 +917,7 @@
                 <div id="console"><div class="empty">「▶ 実行」を押すと、console.log の出力がここに出ます。</div></div>
             </div>
             <div class="tabpanel" id="panelJs" role="tabpanel" hidden>
-                <div class="sub-title"><span>コンパイル後の JavaScript</span><span class="spacer"></span><button id="btnCopyJs" type="button">コピー</button></div>
+                <div class="sub-title"><span id="jsTitle">コンパイル後の JavaScript</span><span class="spacer"></span><button id="btnCopyJs" type="button">コピー</button></div>
                 <div id="jsView"></div>
             </div>
             <div class="tabpanel" id="panelDiag" role="tabpanel" hidden>
@@ -827,6 +959,17 @@
                     </ul>
                     <p><b>止める仕組み</b>：実行中のコードは 0.1 秒ごとに「動いてるよ」と合図を送ります。合図が 2 秒途切れたら、固まったとみなして外から止めます。<code>await</code> で待っているだけなら合図は届くので、止まりません。</p>
 
+                    <h3>複数ファイル・tsconfig.json・React（JSX）</h3>
+                    <ul>
+                        <li>エディター上のタブで複数のファイルを扱えます。「＋」で追加（<code>src/util.ts</code> のようにフォルダ付きの名前も可）、タブのダブルクリックで名前の変更、「×」で削除します。使える拡張子は <code>.ts</code> / <code>.tsx</code> / <code>.mts</code> / <code>.d.ts</code> と <code>tsconfig.json</code> です。</li>
+                        <li>ファイル同士は <code>import { add } from "./util"</code> のように読み込めます（<code>./util.ts</code> / <code>./util.js</code> と書いても可）。「▶」の欄で選んだファイル（エントリー）から実行します。</li>
+                        <li><b>tsconfig.json</b> を置くと、ツールバーの target / strict の代わりにその設定（<code>tsc -p tsconfig.json</code>）で型チェック・コンパイルします。コメントや末尾のカンマも書けます。<code>paths</code>（例: <code>"@/*": ["./src/*"]</code>）は実行時の import にも効きます。</li>
+                        <li>実行のため、tsconfig.json の一部は上書きします：出力先（<code>outDir</code> / <code>rootDir</code>）、<code>noEmit</code>（常に出力する）、<code>module</code> が CommonJS などのときは <code>esnext</code>。<code>allowImportingTsExtensions</code> があれば <code>rewriteRelativeImportExtensions</code> を付けます。</li>
+                        <li>tsconfig.json がないときは、<code>module: esnext</code>・<code>moduleResolution: bundler</code>・<code>jsx: react-jsx</code> でコンパイルします。</li>
+                        <li><b>React</b>：<code>react</code> / <code>react/jsx-runtime</code> / <code>react-dom</code> / <code>react-dom/client</code> を import できます（React 19・開発用ビルド。警告もコンソールに出ます）。画面に出すときは実行先を「DOM（iframe）」にして、プレビューにある <code>&lt;div id="root"&gt;</code> に <code>createRoot</code> で描画してください。型定義（@types/react）も入っています。</li>
+                        <li>ほかの npm パッケージは使えません。循環 import（A が B を、B が A を読み込む）も実行できません（型チェックはできます）。</li>
+                    </ul>
+
                     <h3>データの扱い</h3>
                     <ul>
                         <li>型チェック・コンパイル・実行は、すべてこのブラウザの中で行います。コードを外部のサーバーに送ることはありません。</li>
@@ -837,7 +980,7 @@
 
                     <h3>できないこと</h3>
                     <ul>
-                        <li><code>import</code>（npm パッケージ・複数ファイル）</li>
+                        <li>React / React DOM 以外の npm パッケージの <code>import</code>、CSS などコード以外のファイル</li>
                         <li>2 秒以上かかる重い計算（止められます）</li>
                         <li><code>--watch</code> などコンパイラの一部機能（tsrs の制限）</li>
                     </ul>
@@ -853,12 +996,13 @@
                     <h3>ショートカット・URL</h3>
                     <ul>
                         <li><kbd>Ctrl</kbd> / <kbd>⌘</kbd> + <kbd>Enter</kbd>：実行</li>
-                        <li><code>?code=…</code>：lz-string で圧縮したコード（公式 Playground の <code>#code/…</code> も開けます）</li>
+                        <li><code>?code=…</code>：lz-string で圧縮したコード（main.ts 1 つだけのとき。公式 Playground の <code>#code/…</code> も開けます）</li>
+                        <li><code>?files=…</code>：複数ファイル（ファイル名・中身・エントリー）を lz-string で圧縮したもの。「共有」で自動的に切り替わります</li>
                         <li><code>&amp;run=dom</code>：DOM モードで開く</li>
                         <li><code>?onBoarding=1</code>：使い方ツアーを表示</li>
                         <li>仕切り（エディターと右側の間、プレビューとコンソールの間）はドラッグで大きさを変えられます。ダブルクリックで元に戻ります。</li>
                     </ul>
-                    <p class="help-foot">コンパイラ: tsrs（TypeScript 7 の Rust 移植）の WebAssembly 版 / エディター: Monaco Editor</p>
+                    <p class="help-foot">コンパイラ: tsrs（TypeScript 7 の Rust 移植）の WebAssembly 版 / エディター: Monaco Editor / 実行時ライブラリ: React 19（同じサイトから配信）</p>
                 </div>
             </div>
         </section>
@@ -891,7 +1035,8 @@
 
         /* ---------- toast / clipboard ---------- */
         let toastTimer;
-        function toast(msg) {
+        // action: { label, fn } を渡すと、トーストにボタン（「元に戻す」など）を出す
+        function toast(msg, action) {
             let el = $('#toast');
             if (!el) {
                 el = document.createElement('div');
@@ -899,9 +1044,16 @@
                 document.body.appendChild(el);
             }
             el.textContent = msg;
+            el.style.pointerEvents = action ? 'auto' : '';
+            if (action) {
+                const b = document.createElement('button');
+                b.type = 'button'; b.textContent = action.label;
+                b.addEventListener('click', () => { el.classList.remove('show'); action.fn(); });
+                el.append(b);
+            }
             el.classList.add('show');
             clearTimeout(toastTimer);
-            toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+            toastTimer = setTimeout(() => el.classList.remove('show'), action ? 6000 : 2200);
         }
         async function copyText(text) {
             try {
@@ -968,9 +1120,34 @@
         const TSRS_BROWSER = '../vendor/tsrs-wasm/7.1.0-beta.tsrs7/browser.js';
         const TSRS_WASM = '../vendor/tsrs-wasm/7.1.0-beta.tsrs7/tsrs.wasm';
 
-        const SAMPLE = `// TypeScript Playground へようこそ！
+        // 実行時に import できるパッケージ。npm の CommonJS（development ビルド）を、実行環境の中で評価する
+        const EXTERNALS = {
+            'react': { src: '../vendor/react/19.3.1/react.development.js', deps: [] },
+            'react/jsx-runtime': { src: '../vendor/react/19.3.1/react-jsx-runtime.development.js', deps: ['react'] },
+            'react/jsx-dev-runtime': { src: '../vendor/react/19.3.1/react-jsx-dev-runtime.development.js', deps: ['react'] },
+            'react-dom': { src: '../vendor/react-dom/19.3.1/react-dom.development.js', deps: ['react'] },
+            'react-dom/client': { src: '../vendor/react-dom/19.3.1/react-dom-client.development.js', deps: ['react', 'react-dom', 'scheduler'] },
+            'scheduler': { src: '../vendor/scheduler/0.28.0/scheduler.development.js', deps: [], internal: true },
+        };
+        // 型定義。tsrs の仮想ファイルと Monaco（補完・ホバー）の両方に入れる
+        const TYPE_FILES = {
+            '/node_modules/@types/react/package.json': '../vendor/types-react/19.3.3/package.json',
+            '/node_modules/@types/react/index.d.ts': '../vendor/types-react/19.3.3/index.d.ts',
+            '/node_modules/@types/react/global.d.ts': '../vendor/types-react/19.3.3/global.d.ts',
+            '/node_modules/@types/react/jsx-runtime.d.ts': '../vendor/types-react/19.3.3/jsx-runtime.d.ts',
+            '/node_modules/@types/react/jsx-dev-runtime.d.ts': '../vendor/types-react/19.3.3/jsx-dev-runtime.d.ts',
+            '/node_modules/@types/react-dom/package.json': '../vendor/types-react-dom/19.3.0/package.json',
+            '/node_modules/@types/react-dom/index.d.ts': '../vendor/types-react-dom/19.3.0/index.d.ts',
+            '/node_modules/@types/react-dom/client.d.ts': '../vendor/types-react-dom/19.3.0/client.d.ts',
+            '/node_modules/csstype/package.json': '../vendor/csstype/3.2.4/package.json',
+            '/node_modules/csstype/index.d.ts': '../vendor/csstype/3.2.4/index.d.ts',
+        };
+        const REACT_SPEC_RE = /["'](?:react|react-dom)(?:\/[\w-]+)?["']/;
+
+        const SAMPLE_TS = `// TypeScript Playground へようこそ！
 // 「▶ 実行」（Ctrl / ⌘ + Enter）でコンパイル後の JS を隔離環境（サンドボックス）で実行します。
 // 型チェックとコンパイルは tsrs（TypeScript 7 の Rust 移植・WebAssembly）がブラウザ内で行います。
+// 上の「＋」でファイルを増やして import したり、tsconfig.json を置いたりもできます（「サンプル」に例があります）。
 
 type Shape =
   | { kind: "circle"; radius: number }
@@ -1019,8 +1196,132 @@ console.info("done!");
 // const n: number = "hello";
 `;
 
+        const SAMPLES = {
+            ts: { entry: 'main.ts', files: [['main.ts', SAMPLE_TS]] },
+            multi: {
+                entry: 'main.ts', files: [
+                    ['main.ts', `// 複数ファイルのサンプル：ほかのファイルを import して使えます
+// 「＋」でファイルを追加、タブのダブルクリックで名前を変更、「▶」の欄で実行の起点（エントリー）を選べます
+import { sum, average } from "./lib/math";
+import { formatUser, type User } from "./lib/user";
+
+const users: User[] = [
+  { name: "Alice", age: 30 },
+  { name: "Bob", age: 25 },
+  { name: "Carol", age: 41 },
+];
+
+users.map(formatUser).forEach((line) => console.log(line));
+console.log("合計:", sum(users.map((u) => u.age)));
+console.log("平均:", average(users.map((u) => u.age)).toFixed(1));
+`],
+                    ['lib/math.ts', `export function sum(values: number[]): number {
+  return values.reduce((a, b) => a + b, 0);
+}
+
+export function average(values: number[]): number {
+  return values.length ? sum(values) / values.length : 0;
+}
+`],
+                    ['lib/user.ts', `export interface User {
+  name: string;
+  age: number;
+}
+
+export function formatUser(user: User): string {
+  return \`\${user.name}（\${user.age} 歳）\`;
+}
+`],
+                ]
+            },
+            react: {
+                entry: 'src/main.tsx', mode: 'dom', files: [
+                    ['src/main.tsx', `// React（JSX）のサンプル。実行先は「DOM（iframe）」で、プレビューに描画します
+import { createRoot } from "react-dom/client";
+import { App } from "./App";
+
+// プレビューには <div id="root"></div> が用意されています
+createRoot(document.getElementById("root")!).render(<App />);
+`],
+                    ['src/App.tsx', `import { useState, version } from "react";
+import { Counter } from "@/components/Counter"; // tsconfig.json の paths で "@/" → "src/"
+
+type Todo = { id: number; text: string; done: boolean };
+
+export function App() {
+  const [todos, setTodos] = useState<Todo[]>([
+    { id: 1, text: "tsconfig.json を読む", done: true },
+    { id: 2, text: "JSX を書く", done: false },
+  ]);
+  const [text, setText] = useState("");
+
+  const add = () => {
+    if (!text.trim()) return;
+    setTodos([...todos, { id: Date.now(), text, done: false }]);
+    setText("");
+  };
+  const toggle = (id: number) =>
+    setTodos(todos.map((t) => (t.id === id ? { ...t, done: !t.done } : t)));
+
+  return (
+    <main>
+      <h1>Hello, React {version}</h1>
+      <Counter initial={1} />
+      <ul>
+        {todos.map((t) => (
+          <li key={t.id}>
+            <label style={{ textDecoration: t.done ? "line-through" : undefined }}>
+              <input type="checkbox" checked={t.done} onChange={() => toggle(t.id)} /> {t.text}
+            </label>
+          </li>
+        ))}
+      </ul>
+      <input value={text} onChange={(e) => setText(e.target.value)} placeholder="やること" />
+      <button onClick={add}>追加</button>
+    </main>
+  );
+}
+`],
+                    ['src/components/Counter.tsx', `import { useEffect, useState } from "react";
+
+type Props = { initial: number };
+
+export function Counter({ initial }: Props) {
+  const [count, setCount] = useState(initial);
+  useEffect(() => {
+    console.log("count:", count); // console の出力は下のコンソール欄に出ます
+  }, [count]);
+
+  return (
+    <p>
+      <button onClick={() => setCount((c) => c - 1)}>-</button> {count}{" "}
+      <button onClick={() => setCount((c) => c + 1)}>+</button>
+    </p>
+  );
+}
+`],
+                    ['tsconfig.json', `{
+  // tsconfig.json があると、ツールバーの target / strict の代わりにこの設定で型チェック・コンパイルします
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "strict": true,
+    "paths": {
+      "@/*": ["./src/*"]
+    }
+  },
+  "include": ["src"]
+}
+`],
+                ]
+            },
+        };
+
         /* ---------- 設定 ---------- */
-        const defaults = { target: 'es2022', strict: true, autoRun: false, code: null, mode: 'worker' };
+        const defaults = { target: 'es2022', strict: true, autoRun: false, mode: 'worker' };
         let settings = defaults;
         try { settings = Object.assign({}, defaults, JSON.parse(lsGet(KEY, '{}')) || {}); } catch (e) { }
         const saveSettings = debounce(() => lsSet(KEY, JSON.stringify(settings)), 300);
@@ -1041,62 +1342,195 @@ console.info("done!");
             $('#previewBox').hidden = runMode !== 'dom';
             $('#consoleTitle').textContent = runMode === 'dom' ? 'コンソール' : 'コンソール（Worker で実行）';
             $('#modeDesc').textContent = runMode === 'dom'
-                ? '実行先 DOM（iframe）：プレビュー欄で document が使えます。無限ループの自動停止は PC の Chrome のみで、他のブラウザではタブごと固まることがあります。'
+                ? '実行先 DOM（iframe）：プレビュー欄で document が使えます（React は #root に描画）。無限ループの自動停止は PC の Chrome のみで、他のブラウザではタブごと固まることがあります。'
                 : '実行先 Worker：画面とは別のスレッドで実行します。console だけ使えます（document は使えません）。無限ループは 2 秒で自動停止します。';
         }
         applyModeUI();
 
-        /* ---------- ?code= の読み込み（lz-string） ---------- */
-        function codeFromUrl() {
+        /* ---------- ファイル ----------
+           files: [{ name: 'src/App.tsx', content }]。tsrs の仮想ファイルでは '/' + name に置く */
+        const isConfig = (n) => n === 'tsconfig.json';
+        const isDecl = (n) => /\.d\.ts$/.test(n);
+        const isSource = (n) => /\.(tsx?|mts)$/.test(n) && !isDecl(n);
+        function normalizeName(raw) {
+            let n = String(raw || '').trim().replace(/\\/g, '/').replace(/^(\.\/|\/)+/, '');
+            const parts = n.split('/');
+            if (!n || parts.some(p => !p || p === '.' || p === '..')) return { error: 'ファイル名が正しくありません' };
+            if (!/^[\w.@\-/]+$/.test(n)) return { error: '使える文字は英数字・_ - . @ / だけです' };
+            if (/^(node_modules|__out)(\/|$)/.test(n)) return { error: `${parts[0]}/ には置けません` };
+            if (!isConfig(n) && !isDecl(n) && !isSource(n)) return { error: '拡張子は .ts / .tsx / .mts / .d.ts（または tsconfig.json）にしてください' };
+            return { name: n };
+        }
+        function sanitizeFiles(list) {
+            const out = [];
+            for (const it of Array.isArray(list) ? list : []) {
+                const [name, content] = Array.isArray(it) ? it : [it && it.name, it && it.content];
+                const r = normalizeName(name);
+                if (r.name && typeof content === 'string' && !out.some(f => f.name === r.name)) out.push({ name: r.name, content });
+            }
+            return out;
+        }
+
+        /* ---------- URL（?code= / ?files= / 公式 Playground の #code/）の読み込み ---------- */
+        function projectFromUrl() {
+            const q = new URLSearchParams(location.search);
+            const mainName = q.get('filetype') === 'tsx' ? 'main.tsx' : 'main.ts';
             try {
-                const q = new URLSearchParams(location.search).get('code');
-                if (q) return LZString.decompressFromEncodedURIComponent(q);
-                // 公式 Playground の #code/... 形式も受け付ける
+                const fq = q.get('files');
+                if (fq) {
+                    const data = JSON.parse(LZString.decompressFromEncodedURIComponent(fq));
+                    const files = sanitizeFiles(data.f);
+                    if (files.length) return { files, entry: data.e };
+                }
+                const cq = q.get('code');
+                if (cq) {
+                    const code = LZString.decompressFromEncodedURIComponent(cq);
+                    if (typeof code === 'string') return { files: [{ name: mainName, content: code }] };
+                }
                 const m = location.hash.match(/^#code\/(.+)$/);
-                if (m) return LZString.decompressFromEncodedURIComponent(m[1]);
+                if (m) {
+                    const code = LZString.decompressFromEncodedURIComponent(m[1]);
+                    if (typeof code === 'string') return { files: [{ name: mainName, content: code }] };
+                }
             } catch (e) { }
             return null;
         }
-        let initialCode = null;
+        let initial = null;
         if (typeof LZString === 'undefined') {
             toast('lz-string の読み込みに失敗しました（共有 URL が使えません）');
         } else {
-            initialCode = codeFromUrl();
-            if (initialCode === null && (new URLSearchParams(location.search).has('code') || /^#code\//.test(location.hash))) {
+            initial = projectFromUrl();
+            const q = new URLSearchParams(location.search);
+            if (!initial && (q.has('code') || q.has('files') || /^#code\//.test(location.hash))) {
                 setTimeout(() => toast('URL のコードを復元できませんでした'), 300);
             }
         }
-        if (initialCode === null) initialCode = typeof settings.code === 'string' ? settings.code : SAMPLE;
+        if (!initial) {
+            const saved = sanitizeFiles(settings.files);
+            if (saved.length) initial = { files: saved, entry: settings.entry, active: settings.active };
+            else if (typeof settings.code === 'string') initial = { files: [{ name: 'main.ts', content: settings.code }] }; // 1 ファイル時代の保存形式
+            else initial = { files: sanitizeFiles(SAMPLES.ts.files), entry: 'main.ts' };
+        }
+        let files = initial.files;
+        let entry = initial.entry;
+        let active = initial.active;
+        const getFile = (n) => files.find(f => f.name === n);
+        function fixEntryAndActive() {
+            const sources = files.filter(f => isSource(f.name));
+            if (!entry || !getFile(entry) || !isSource(entry)) {
+                const pick = sources.find(f => /(^|\/)(main|index)\.tsx?$/.test(f.name)) || sources[0];
+                entry = pick ? pick.name : null;
+            }
+            if (!active || !getFile(active)) active = entry || (files[0] && files[0].name);
+        }
+        fixEntryAndActive();
+        const hasConfig = () => files.some(f => isConfig(f.name));
 
-        function shareUrl(code) {
+        function persistFiles() {
+            settings.files = files.map(f => [f.name, f.content]);
+            settings.entry = entry;
+            settings.active = active;
+            delete settings.code;
+            saveSettings();
+        }
+
+        function shareUrl() {
             const u = new URL(location.href);
             u.hash = '';
-            u.searchParams.delete('onBoarding');
-            u.searchParams.set('code', LZString.compressToEncodedURIComponent(code));
+            ['onBoarding', 'code', 'files', 'filetype'].forEach(k => u.searchParams.delete(k));
+            if (files.length === 1 && files[0].name === 'main.ts') {
+                u.searchParams.set('code', LZString.compressToEncodedURIComponent(files[0].content));
+            } else {
+                u.searchParams.set('files', LZString.compressToEncodedURIComponent(JSON.stringify({ f: files.map(f => [f.name, f.content]), e: entry })));
+            }
             if (runMode === 'dom') u.searchParams.set('run', 'dom'); else u.searchParams.delete('run');
             return u.toString();
         }
-        const syncUrl = debounce((code) => {
+        const syncUrl = debounce(() => {
             if (typeof LZString === 'undefined') return;
-            try { history.replaceState(null, '', shareUrl(code)); } catch (e) { }
+            try { history.replaceState(null, '', shareUrl()); } catch (e) { }
         }, 500);
 
-        /* ---------- エディター（Monaco。読み込めなければ textarea） ---------- */
-        let monacoRef = null, editor = null, jsEditor = null, fallbackTa = null;
-        const getCode = () => editor ? editor.getValue() : (fallbackTa ? fallbackTa.value : initialCode);
-        function setCode(code) {
-            if (editor) {
-                const model = editor.getModel();
-                editor.pushUndoStop();
-                editor.executeEdits('sample', [{ range: model.getFullModelRange(), text: code }]);
-                editor.pushUndoStop();
-                editor.setPosition({ lineNumber: 1, column: 1 });
-                editor.revealLine(1);
-            } else if (fallbackTa) {
-                fallbackTa.value = code;
-                onCodeChange();
+        /* ---------- tsconfig.json（コメント・末尾カンマ付きの JSON）を読む ---------- */
+        function parseJsonc(text) {
+            let out = '';
+            const n = text.length;
+            const skipWs = (j) => {
+                for (; ;) {
+                    while (j < n && /\s/.test(text[j])) j++;
+                    if (text[j] === '/' && text[j + 1] === '/') { while (j < n && text[j] !== '\n') j++; }
+                    else if (text[j] === '/' && text[j + 1] === '*') { const e = text.indexOf('*/', j + 2); j = e < 0 ? n : e + 2; }
+                    else return j;
+                }
+            };
+            for (let i = 0; i < n;) {
+                const c = text[i];
+                if (c === '"') {
+                    let j = i + 1;
+                    while (j < n && text[j] !== '"') { if (text[j] === '\\') j++; j++; }
+                    out += text.slice(i, j + 1); i = j + 1;
+                } else if (c === '/' && (text[i + 1] === '/' || text[i + 1] === '*')) {
+                    i = skipWs(i);
+                } else if (c === ',') {
+                    const j = skipWs(i + 1);
+                    if (text[j] !== '}' && text[j] !== ']') out += c;
+                    i++;
+                } else { out += c; i++; }
             }
+            return JSON.parse(out);
         }
+        function configOptions() {
+            const f = files.find(x => isConfig(x.name));
+            if (!f) return {};
+            try {
+                const j = parseJsonc(f.content);
+                return (j && typeof j.compilerOptions === 'object' && j.compilerOptions) || {};
+            } catch (e) { return {}; }
+        }
+        function defaultTsconfig() {
+            const t = optTarget.value;
+            const lib = runMode === 'worker' ? `"${t}", "WebWorker"` : `"${t}", "DOM", "DOM.Iterable"`;
+            return `{
+  // tsconfig.json があると、ツールバーの target / strict の代わりにこの設定で型チェック・コンパイルします
+  "compilerOptions": {
+    "target": "${t}",
+    "lib": [${lib}],
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "moduleDetection": "force",
+    "jsx": "react-jsx",
+    "strict": ${optStrict.checked}
+  }
+}
+`;
+        }
+        function updateConfigUI() {
+            const cfg = hasConfig();
+            optTarget.disabled = optStrict.disabled = cfg;
+            $('#cfgNote').hidden = !cfg;
+            $('#btnTsconfig').textContent = cfg ? 'tsconfig.json を開く' : '＋ tsconfig.json';
+            updateMonacoOptions();
+        }
+
+        /* ---------- エディター（Monaco。読み込めなければ textarea） ---------- */
+        let monacoRef = null, tsApi = null, editor = null, jsEditor = null, fallbackTa = null;
+        const models = new Map(), viewStates = new Map();
+        const langOf = (n) => isConfig(n) ? 'json' : 'typescript';
+        const uriOf = (n) => monacoRef.Uri.parse('file:///' + n);
+
+        function createModel(f) {
+            const model = monacoRef.editor.createModel(f.content, langOf(f.name), uriOf(f.name));
+            model.onDidChangeContent(() => { f.content = model.getValue(); onCodeChange(f); });
+            models.set(f.name, model);
+            return model;
+        }
+        function disposeModel(name) {
+            const m = models.get(name);
+            if (m) m.dispose();
+            models.delete(name);
+            viewStates.delete(name);
+        }
+
         let lastJs = '';
         function setJs(js) {
             lastJs = js;
@@ -1114,6 +1548,30 @@ console.info("done!");
         document.addEventListener('themechange', applyEditorTheme);
         try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyEditorTheme); } catch (e) { }
 
+        function setActive(name, { focus = true } = {}) {
+            if (!getFile(name)) return;
+            if (editor && models.has(active)) viewStates.set(active, editor.saveViewState());
+            active = name;
+            if (editor) {
+                editor.setModel(models.get(name));
+                const vs = viewStates.get(name);
+                if (vs) editor.restoreViewState(vs);
+                if (focus) editor.focus();
+            } else if (fallbackTa) {
+                fallbackTa.value = getFile(name).content;
+            }
+            settings.active = active; saveSettings();
+            // タブは作り直さず選択だけ切り替える（作り直すとダブルクリックでの名前変更が効かなくなる）
+            let found = false;
+            for (const t of fileTabsEl.querySelectorAll('.ftab')) {
+                const on = t.dataset.name === name;
+                t.setAttribute('aria-selected', String(on));
+                if (on) { found = true; if (t.scrollIntoView) t.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+            }
+            if (!found) renderFileTabs();
+            showJsForActive();
+        }
+
         function useFallbackEditor(err) {
             console.error(err);
             const box = $('#editor');
@@ -1124,9 +1582,9 @@ console.info("done!");
             msg.textContent = 'Monaco Editor を読み込めなかったため、簡易エディターで表示しています。';
             fallbackTa = document.createElement('textarea');
             fallbackTa.spellcheck = false;
-            fallbackTa.value = initialCode;
+            fallbackTa.value = getFile(active) ? getFile(active).content : '';
             fallbackTa.style.cssText = 'flex:1;width:100%;height:calc(100% - 40px);border:0;border-radius:0;resize:none;font:13px/1.6 ui-monospace,Menlo,Consolas,monospace;tab-size:2;padding:10px 14px';
-            fallbackTa.addEventListener('input', onCodeChange);
+            fallbackTa.addEventListener('input', () => { const f = getFile(active); if (f) { f.content = fallbackTa.value; onCodeChange(f); } });
             fallbackTa.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); run(); } });
             box.style.display = 'flex'; box.style.flexDirection = 'column';
             box.append(msg, fallbackTa);
@@ -1135,6 +1593,24 @@ console.info("done!");
             pre.style.cssText = 'flex:1;border-radius:0;overflow:auto';
             pre.textContent = lastJs;
             $('#jsView').append(pre);
+        }
+
+        function updateMonacoOptions() {
+            if (!tsApi || !tsApi.typescriptDefaults) return;
+            const co = hasConfig() ? configOptions() : {};
+            const opts = {
+                target: tsApi.ScriptTarget.ESNext, module: tsApi.ModuleKind.ESNext,
+                moduleResolution: 100 /* Bundler */, moduleDetection: 3, strict: true, allowNonTsExtensions: true,
+                jsx: 4 /* ReactJSX */, allowImportingTsExtensions: true, noEmit: true, skipLibCheck: true
+            };
+            if (co.paths && typeof co.paths === 'object') { opts.baseUrl = 'file:///'; opts.paths = co.paths; }
+            tsApi.typescriptDefaults.setCompilerOptions(opts);
+        }
+        let monacoLibsAdded = false;
+        function addMonacoLibs() {
+            if (monacoLibsAdded || !tsApi || !typeFiles) return;
+            monacoLibsAdded = true;
+            for (const [p, text] of Object.entries(typeFiles)) tsApi.typescriptDefaults.addExtraLib(text, 'file://' + p);
         }
 
         function initMonaco() {
@@ -1146,25 +1622,26 @@ console.info("done!");
                         const monaco = window.monaco || mod;
                         monacoRef = monaco;
                         // 型チェックは tsrs に任せる（Monaco 内蔵の TS は補完・ホバー用）
-                        const tsApi = monaco.typescript || (monaco.languages && monaco.languages.typescript);
+                        tsApi = monaco.typescript || (monaco.languages && monaco.languages.typescript);
                         if (tsApi && tsApi.typescriptDefaults) {
                             tsApi.typescriptDefaults.setDiagnosticsOptions({ noSemanticValidation: true, noSyntaxValidation: true });
-                            tsApi.typescriptDefaults.setCompilerOptions({
-                                target: tsApi.ScriptTarget.ESNext, module: tsApi.ModuleKind.ESNext,
-                                moduleDetection: 3, strict: true, allowNonTsExtensions: true
-                            });
+                            tsApi.typescriptDefaults.setEagerModelSync(true);
+                            updateMonacoOptions();
+                            addMonacoLibs();
                         }
+                        // tsconfig.json のコメント・末尾カンマを許す
+                        const jsonApi = monaco.json || (monaco.languages && monaco.languages.json);
+                        if (jsonApi && jsonApi.jsonDefaults) jsonApi.jsonDefaults.setDiagnosticsOptions({ validate: true, allowComments: true, trailingCommas: 'ignore' });
                         $('#editor').innerHTML = '';
-                        const model = monaco.editor.createModel(getCode(), 'typescript', monaco.Uri.parse('file:///main.ts'));
+                        for (const f of files) createModel(f);
                         const common = {
                             automaticLayout: true, minimap: { enabled: false }, fontSize: 13, tabSize: 2,
                             scrollBeyondLastLine: false, fixedOverflowWidgets: true,
                             theme: isDark() ? 'vs-dark' : 'vs'
                         };
-                        editor = monaco.editor.create($('#editor'), Object.assign({ model }, common));
+                        editor = monaco.editor.create($('#editor'), Object.assign({ model: models.get(active) || null }, common));
                         jsEditor = monaco.editor.create($('#jsView'), Object.assign({ value: lastJs, language: 'javascript', readOnly: true, domReadOnly: true }, common));
                         editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => run());
-                        model.onDidChangeContent(onCodeChange);
                         applyMarkers();
                         editor.focus();
                     } catch (e) { useFallbackEditor(e); }
@@ -1172,7 +1649,182 @@ console.info("done!");
             }).catch(useFallbackEditor);
         }
 
+        /* ---------- ファイルのタブ（追加・名前の変更・削除・エントリー） ---------- */
+        const fileTabsEl = $('#fileTabs'), optEntry = $('#optEntry');
+        let errorsByFile = {};
+
+        function renderFileTabs() {
+            fileTabsEl.innerHTML = '';
+            for (const f of files) {
+                const tab = document.createElement('div');
+                tab.className = 'ftab';
+                tab.setAttribute('role', 'tab');
+                tab.setAttribute('aria-selected', String(f.name === active));
+                tab.dataset.name = f.name;
+                const nameBtn = document.createElement('button');
+                nameBtn.type = 'button';
+                nameBtn.className = 'ftab-name';
+                nameBtn.title = f.name + (f.name === entry ? '（エントリー）' : '') + ' — ダブルクリックで名前を変更';
+                if (f.name === entry) {
+                    const mk = document.createElement('span'); mk.className = 'entry-mark'; mk.textContent = '▶';
+                    nameBtn.append(mk);
+                }
+                nameBtn.append(document.createTextNode(f.name));
+                const ec = errorsByFile[f.name];
+                if (ec) {
+                    const b = document.createElement('span'); b.className = 'ftab-err'; b.textContent = ec;
+                    nameBtn.append(b);
+                }
+                nameBtn.addEventListener('click', () => setActive(f.name));
+                nameBtn.addEventListener('dblclick', () => startNameInput(tab, f.name));
+                tab.append(nameBtn);
+                if (files.length > 1) {
+                    const x = document.createElement('button');
+                    x.type = 'button'; x.className = 'ftab-close'; x.textContent = '×';
+                    x.title = f.name + ' を削除'; x.setAttribute('aria-label', f.name + ' を削除');
+                    x.addEventListener('click', (e) => { e.stopPropagation(); deleteFile(f.name); });
+                    tab.append(x);
+                }
+                fileTabsEl.append(tab);
+            }
+            const act = fileTabsEl.querySelector('.ftab[aria-selected="true"]');
+            if (act && act.scrollIntoView) act.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+            // エントリーの選択肢
+            optEntry.innerHTML = '';
+            const sources = files.filter(f => isSource(f.name));
+            for (const f of sources) {
+                const o = document.createElement('option');
+                o.value = f.name; o.textContent = f.name;
+                optEntry.append(o);
+            }
+            if (!sources.length) {
+                const o = document.createElement('option'); o.value = ''; o.textContent = '（なし）'; optEntry.append(o);
+            }
+            optEntry.value = entry || '';
+        }
+
+        // 新規作成（tab = null）または名前の変更（tab = 対象のタブ）の入力欄
+        function startNameInput(tab, oldName) {
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.className = 'ftab-input';
+            input.spellcheck = false;
+            input.setAttribute('aria-label', oldName ? '新しいファイル名' : '追加するファイル名');
+            input.placeholder = 'src/util.ts';
+            input.value = oldName || suggestName();
+            let done = false;
+            const finish = (commit) => {
+                if (done) return;
+                done = true;
+                const v = input.value;
+                input.remove();
+                if (commit && v.trim() && v.trim() !== oldName) {
+                    if (oldName) renameFile(oldName, v); else addFile(v);
+                } else renderFileTabs();
+            };
+            input.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') { e.preventDefault(); finish(true); }
+                else if (e.key === 'Escape') { e.preventDefault(); finish(false); }
+            });
+            input.addEventListener('blur', () => finish(true));
+            if (tab) tab.replaceWith(input); else fileTabsEl.append(input);
+            input.focus();
+            // 拡張子の前までを選択
+            const dot = input.value.lastIndexOf('.');
+            const slash = input.value.lastIndexOf('/');
+            input.setSelectionRange(slash + 1, dot > slash ? (input.value.endsWith('.d.ts') ? input.value.length - 5 : dot) : input.value.length);
+        }
+        function suggestName() {
+            const useTsx = files.some(f => /\.tsx$/.test(f.name));
+            const dir = (entry && entry.includes('/')) ? entry.slice(0, entry.lastIndexOf('/') + 1) : '';
+            const base = useTsx ? 'Component' : 'util', ext = useTsx ? '.tsx' : '.ts';
+            for (let i = 0; ; i++) {
+                const n = dir + base + (i ? i + 1 : '') + ext;
+                if (!getFile(n)) return n;
+            }
+        }
+        function afterFilesChanged() {
+            fixEntryAndActive();
+            persistFiles();
+            syncUrl();
+            renderFileTabs();
+            updateConfigUI();
+            latestResult = null;
+            compile();
+        }
+        function addFile(raw, content) {
+            const r = normalizeName(raw);
+            if (r.error) { toast(r.error); renderFileTabs(); return false; }
+            if (getFile(r.name)) { toast(`${r.name} はすでにあります`); setActive(r.name); return false; }
+            const f = { name: r.name, content: content ?? (isConfig(r.name) ? defaultTsconfig() : '') };
+            files.push(f);
+            if (monacoRef) createModel(f);
+            if (!entry && isSource(f.name)) entry = f.name;
+            afterFilesChanged();
+            setActive(f.name);
+            return true;
+        }
+        function renameFile(oldName, raw) {
+            const f = getFile(oldName);
+            const r = normalizeName(raw);
+            if (!f) return;
+            if (r.error) { toast(r.error); renderFileTabs(); return; }
+            if (getFile(r.name)) { toast(`${r.name} はすでにあります`); renderFileTabs(); return; }
+            if (monacoRef) disposeModel(oldName);
+            f.name = r.name;
+            if (monacoRef) createModel(f);
+            if (entry === oldName) entry = isSource(r.name) ? r.name : null;
+            if (active === oldName) active = null;
+            afterFilesChanged();
+            setActive(r.name);
+        }
+        function deleteFile(name) {
+            const f = getFile(name);
+            if (!f || files.length <= 1) return;
+            if (f.content.trim() && !confirm(`${name} を削除しますか？`)) return;
+            files = files.filter(x => x !== f);
+            if (monacoRef) disposeModel(name);
+            if (entry === name) entry = null;
+            const wasActive = active === name;
+            if (wasActive) active = null;
+            afterFilesChanged();
+            if (wasActive) setActive(active);
+            toast(`${name} を削除しました`);
+        }
+
+        $('#btnAddFile').addEventListener('click', () => startNameInput(null, null));
+        optEntry.addEventListener('change', () => {
+            if (!optEntry.value) return;
+            entry = optEntry.value;
+            persistFiles(); syncUrl(); renderFileTabs();
+        });
+        $('#btnTsconfig').addEventListener('click', () => {
+            if (hasConfig()) setActive('tsconfig.json');
+            else { addFile('tsconfig.json'); toast('tsconfig.json を追加しました（この設定でコンパイルします）'); }
+        });
+
+        // サンプル（または共有 URL）の中身にまるごと入れ替える。直前の状態は「元に戻す」で戻せる
+        function loadProject(p, { undoable = true, label = 'サンプルを読み込みました' } = {}) {
+            const prev = { files: files.map(f => [f.name, f.content]), entry, active, mode: runMode };
+            if (monacoRef) for (const n of [...models.keys()]) disposeModel(n);
+            files = sanitizeFiles(p.files);
+            entry = p.entry; active = p.active || p.entry;
+            if (monacoRef) for (const f of files) createModel(f);
+            if (p.mode && p.mode !== runMode) setMode(p.mode, { quiet: true });
+            afterFilesChanged();
+            setActive(active, { focus: false });
+            if (undoable) toast(label + (p.mode === 'dom' ? '（実行先: DOM）' : ''), {
+                label: '元に戻す', fn: () => loadProject(prev, { undoable: false }) || toast('元に戻しました')
+            });
+        }
+        $('#optSample').addEventListener('change', (e) => {
+            const s = SAMPLES[e.target.value];
+            e.target.value = '';
+            if (s) loadProject(s);
+        });
+
         /* ---------- コンパイラ（tsrs を Web Worker で実行） ---------- */
+        const OUT = '/__out';
         const statusEl = $('#status');
         function setStatus(text, isErr = false) {
             statusEl.textContent = text;
@@ -1182,18 +1834,22 @@ console.info("done!");
         const WORKER_SRC = `
 import { tsc, loadModule } from ${JSON.stringify(new URL(TSRS_BROWSER, location.href).href)};
 const ready = loadModule(${JSON.stringify(new URL(TSRS_WASM, location.href).href)});
+let libFiles = {};
 ready.then(async (module) => {
   let version = '';
   try { version = (await tsc(['--version'], { module, files: {} })).stdout.trim(); } catch (e) { }
   postMessage({ type: 'ready', version });
 }, (e) => postMessage({ type: 'loaderror', message: String(e && e.message || e) }));
 onmessage = async (e) => {
-  const { id, code, args } = e.data;
+  const { id, files, args, lib } = e.data;
+  if (lib) libFiles = lib;
   try {
     const module = await ready;
     const t0 = performance.now();
-    const r = await tsc(['/main.ts', ...args], { module, cwd: '/', files: { '/main.ts': code }, diagnostics: 'json' });
-    postMessage({ type: 'result', id, exitCode: r.exitCode, js: r.files['/main.js'] ?? '', diagnostics: r.diagnostics || [], stderr: r.stderr, ms: performance.now() - t0 });
+    const r = await tsc(args, { module, cwd: '/', files: Object.assign({}, libFiles, files), diagnostics: 'json' });
+    const outputs = {};
+    for (const [k, v] of Object.entries(r.files)) if (k.startsWith(${JSON.stringify(OUT + '/')}) && /\\.m?js$/.test(k)) outputs[k] = v;
+    postMessage({ type: 'result', id, exitCode: r.exitCode, outputs, diagnostics: r.diagnostics || [], stderr: r.stderr, ms: performance.now() - t0 });
   } catch (err) {
     postMessage({ type: 'result', id, error: String(err && err.message || err) });
   }
@@ -1218,18 +1874,61 @@ onmessage = async (e) => {
             }
         }
 
+        /* React の型定義（必要になったときに 1 回だけ読む） */
+        let typeFiles = null, typesPromise = null, typesFailed = false, libSent = false;
+        function loadTypes() {
+            if (!typesPromise) {
+                typesPromise = Promise.all(Object.entries(TYPE_FILES).map(async ([path, url]) => {
+                    const r = await fetch(url);
+                    if (!r.ok) throw new Error(`${url}（${r.status}）`);
+                    return [path, await r.text()];
+                })).then((entries) => {
+                    typeFiles = Object.fromEntries(entries);
+                    addMonacoLibs();
+                    return typeFiles;
+                });
+                typesPromise.catch(() => { typesPromise = null; });
+            }
+            return typesPromise;
+        }
+        const needsReact = () => files.some(f => /\.tsx$/.test(f.name) || REACT_SPEC_RE.test(f.content));
+
         function compilerArgs() {
+            const common = ['--pretty', 'false', '--outDir', OUT, '--rootDir', '/'];
+            if (hasConfig()) {
+                // tsconfig.json の設定で。実行に必要な出力の設定だけ上書きする
+                const co = configOptions();
+                const args = ['-p', '/tsconfig.json', ...common, '--noEmit', 'false', '--emitDeclarationOnly', 'false'];
+                const mod = String(co.module || '').toLowerCase();
+                const res = String(co.moduleResolution || '').toLowerCase();
+                if ((!mod && !/^node(16|18|20|next)$/.test(res)) || ['commonjs', 'amd', 'umd', 'system', 'none'].includes(mod)) args.push('--module', 'esnext');
+                if (co.allowImportingTsExtensions === true && co.rewriteRelativeImportExtensions !== true) args.push('--rewriteRelativeImportExtensions', 'true');
+                return args;
+            }
             // Worker モードは Worker 用の型定義（document などがない）で型チェックする
             const lib = runMode === 'worker' ? ['--lib', optTarget.value + ',webworker'] : [];
-            return ['--target', optTarget.value, '--module', 'esnext', '--moduleDetection', 'force',
-                '--strict', String(optStrict.checked), '--pretty', 'false', ...lib];
+            return [...files.filter(f => !isConfig(f.name)).map(f => '/' + f.name),
+                '--target', optTarget.value, '--module', 'esnext', '--moduleResolution', 'bundler', '--moduleDetection', 'force',
+                '--jsx', 'react-jsx', '--strict', String(optStrict.checked), '--skipLibCheck', 'true',
+                '--allowImportingTsExtensions', 'true', '--rewriteRelativeImportExtensions', 'true', ...common, ...lib];
         }
 
         function compile() {
             if (!compilerReady) return;
+            if (needsReact() && !typeFiles && !typesFailed) {
+                setStatus('React の型定義を読み込み中…');
+                loadTypes().then(() => compile(), (e) => {
+                    typesFailed = true;
+                    toast('React の型定義を読み込めませんでした: ' + e.message);
+                    compile();
+                });
+                return;
+            }
             const id = ++compileSeq;
             setStatus('コンパイル中…');
-            worker.postMessage({ id, code: getCode(), args: compilerArgs() });
+            const msg = { id, files: Object.fromEntries(files.map(f => ['/' + f.name, f.content])), args: compilerArgs() };
+            if (typeFiles && !libSent) { msg.lib = typeFiles; libSent = true; }
+            worker.postMessage(msg);
         }
         const compileSoon = debounce(compile, 350);
 
@@ -1251,23 +1950,24 @@ onmessage = async (e) => {
                 }
                 latestResult = m;
                 diagnostics = m.diagnostics;
-                setJs(m.js);
+                showJsForActive();
                 applyMarkers();
                 renderDiagnostics();
+                renderFileTabs();
                 const errs = diagnostics.filter(d => d.category === 1).length;
                 const crashed = m.exitCode === 5;
                 setStatus(crashed ? 'コンパイラがクラッシュしました: ' + (m.stderr || '').slice(0, 200)
-                    : `TypeScript ${compilerVersion} · ${Math.round(m.ms)}ms · ` + (errs ? `エラー ${errs} 件` : 'エラーなし'), crashed);
-                if (runWhenCompiled) { runWhenCompiled = false; execute(m.js); }
-                else if (optAutoRun.checked) execute(m.js);
+                    : `TypeScript ${compilerVersion}${hasConfig() ? ' · tsconfig.json' : ''} · ${Math.round(m.ms)}ms · ` + (errs ? `エラー ${errs} 件` : 'エラーなし'), crashed);
+                if (runWhenCompiled) { runWhenCompiled = false; execute(m); }
+                else if (optAutoRun.checked) execute(m);
             }
         }
 
-        function onCodeChange() {
+        function onCodeChange(f) {
             latestResult = null;
-            const code = getCode();
-            settings.code = code; saveSettings();
-            syncUrl(code);
+            persistFiles();
+            syncUrl();
+            if (f && isConfig(f.name)) updateConfigUI();
             compileSoon();
         }
 
@@ -1277,26 +1977,40 @@ onmessage = async (e) => {
         }));
         optAutoRun.addEventListener('change', () => { settings.autoRun = optAutoRun.checked; saveSettings(); });
 
+        /* ---------- コンパイル後の JS（開いているファイルの分） ---------- */
+        const outName = (n) => n.replace(/\.mts$/, '.mjs').replace(/\.tsx?$/, '.js');
+        function showJsForActive() {
+            const name = active && isSource(active) ? active : entry;
+            $('#jsTitle').textContent = name ? `コンパイル後の JavaScript（${outName(name)}）` : 'コンパイル後の JavaScript';
+            if (!latestResult) return;
+            const js = name ? latestResult.outputs[OUT + '/' + outName(name)] : undefined;
+            setJs(js ?? (name ? `// ${name} の出力はありません（tsconfig.json の include / files に入っているか確認してください）` : '// .ts / .tsx のファイルがありません'));
+        }
+
         /* ---------- 型エラー表示 ---------- */
+        const diagFile = (d) => (d.fileName || '').replace(/^\//, '');
         function flattenMessage(d, indent = 0) {
             let s = '  '.repeat(indent) + d.text;
             for (const c of d.messageChain || []) s += '\n' + flattenMessage(c, indent + 1);
             return s;
         }
         function applyMarkers() {
-            if (!monacoRef || !editor) return;
+            errorsByFile = {};
+            for (const d of diagnostics) if (d.category === 1 && getFile(diagFile(d))) errorsByFile[diagFile(d)] = (errorsByFile[diagFile(d)] || 0) + 1;
+            if (!monacoRef) return;
             const S = monacoRef.MarkerSeverity;
             const sev = { 0: S.Warning, 1: S.Error, 2: S.Hint, 3: S.Info };
-            const model = editor.getModel();
-            monacoRef.editor.setModelMarkers(model, 'tsrs', diagnostics.map(d => {
-                const st = d.startPosition || { line: 0, character: 0 };
-                const en = d.endPosition || st;
-                const endCol = (en.line === st.line && en.character === st.character) ? en.character + 2 : en.character + 1;
-                return {
-                    severity: sev[d.category] ?? S.Error, message: flattenMessage(d), code: String(d.code), source: 'ts',
-                    startLineNumber: st.line + 1, startColumn: st.character + 1, endLineNumber: en.line + 1, endColumn: endCol
-                };
-            }));
+            for (const [name, model] of models) {
+                monacoRef.editor.setModelMarkers(model, 'tsrs', diagnostics.filter(d => diagFile(d) === name).map(d => {
+                    const st = d.startPosition || { line: 0, character: 0 };
+                    const en = d.endPosition || st;
+                    const endCol = (en.line === st.line && en.character === st.character) ? en.character + 2 : en.character + 1;
+                    return {
+                        severity: sev[d.category] ?? S.Error, message: flattenMessage(d), code: String(d.code), source: 'ts',
+                        startLineNumber: st.line + 1, startColumn: st.character + 1, endLineNumber: en.line + 1, endColumn: endCol
+                    };
+                }));
+            }
         }
         function renderDiagnostics() {
             const list = $('#diagList');
@@ -1309,15 +2023,20 @@ onmessage = async (e) => {
                 list.innerHTML = '<div class="empty">型エラーはありません。</div>';
                 return;
             }
+            const many = files.length > 1;
             for (const d of diagnostics) {
+                const name = diagFile(d);
                 const b = document.createElement('button');
                 b.type = 'button';
                 b.className = 'diag' + (d.category === 0 ? ' warn' : d.category >= 2 ? ' sugg' : '');
                 const pos = document.createElement('span'); pos.className = 'pos';
-                pos.textContent = d.startPosition ? `${d.startPosition.line + 1}:${d.startPosition.character + 1}` : '全体';
+                const lc = d.startPosition ? `${d.startPosition.line + 1}:${d.startPosition.character + 1}` : '';
+                pos.textContent = name ? ((many || !getFile(name) ? name + (lc ? ':' : '') : '') + lc) : '全体';
                 const code = document.createElement('span'); code.className = 'code'; code.textContent = 'TS' + d.code;
                 b.append(pos, code, document.createTextNode(flattenMessage(d)));
                 b.addEventListener('click', () => {
+                    if (!getFile(name)) return;
+                    if (name !== active) setActive(name);
                     if (!d.startPosition) return;
                     const p = { lineNumber: d.startPosition.line + 1, column: d.startPosition.character + 1 };
                     if (editor) { editor.setPosition(p); editor.revealPositionInCenter(p); editor.focus(); }
@@ -1326,19 +2045,143 @@ onmessage = async (e) => {
             }
         }
 
+        /* ---------- 実行用のモジュールを組み立てる ----------
+           コンパイル後の各ファイルを data: URL のモジュールにし、import の指定子をその URL に書き換える（依存先から順に作る）。
+           react などは、実行環境の中で CommonJS を評価するランタイム（__pgRequire）と、それを ES モジュールとして見せる小さなモジュールにする。 */
+        const SPEC_RE = /(\bimport\s*\(\s*|\bfrom\s*|\bimport\s*)(["'])([^"'\r\n]+)\2/g;
+        const normPath = (p) => {
+            const out = [];
+            for (const s of p.split('/')) {
+                if (!s || s === '.') continue;
+                if (s === '..') { if (!out.length) return null; out.pop(); } else out.push(s);
+            }
+            return out.join('/');
+        };
+        const dirOf = (n) => n.includes('/') ? n.slice(0, n.lastIndexOf('/')) : '';
+        const dataUrl = (name, code) => 'data:text/javascript;charset=utf-8;name=' + encodeURIComponent(name) + ',' + encodeURIComponent(code);
+
+        let extSources = null, extPromise = null;
+        function loadExternals() {
+            if (!extPromise) {
+                extPromise = Promise.all(Object.entries(EXTERNALS).map(async ([name, x]) => {
+                    const r = await fetch(x.src);
+                    if (!r.ok) throw new Error(`${x.src}（${r.status}）`);
+                    const src = await r.text();
+                    // 名前付きエクスポート（exports.useState = … の形）を拾う
+                    const names = [...new Set([...src.matchAll(/\bexports\.([A-Za-z_$][\w$]*)\s*=/g)].map(m => m[1]))].filter(n => n !== 'default');
+                    return [name, { src, names }];
+                })).then(e => (extSources = Object.fromEntries(e)));
+                extPromise.catch(() => { extPromise = null; });
+            }
+            return extPromise;
+        }
+        const runtimeCache = new Map();
+        function runtimeUrl(used) {
+            // 使うパッケージとその依存を集める
+            const need = [];
+            const visit = (n) => { if (need.includes(n)) return; EXTERNALS[n].deps.forEach(visit); need.push(n); };
+            [...used].forEach(visit);
+            const key = need.join(',');
+            if (runtimeCache.has(key)) return runtimeCache.get(key);
+            const defs = need.map(n => `${JSON.stringify(n)}: function (module, exports, require, process) {\n${extSources[n].src}\n}`).join(',\n');
+            const code = `const defs = {\n${defs}\n};
+const cache = {};
+const process = { env: { NODE_ENV: "development" } };
+globalThis.__pgRequire = function require(name) {
+  if (cache[name]) return cache[name].exports;
+  const def = defs[name];
+  if (!def) throw new Error("Cannot find module '" + name + "'");
+  const module = { exports: {} };
+  cache[name] = module;
+  def.call(module.exports, module, module.exports, require, process);
+  return module.exports;
+};\n`;
+            // 大きいので base64 にする（encodeURIComponent より短い）
+            const bytes = new TextEncoder().encode(code);
+            let bin = '';
+            for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+            const url = 'data:text/javascript;charset=utf-8;name=react;base64,' + btoa(bin); // スタックトレースでは「react:行:列」と出る
+            runtimeCache.set(key, url);
+            return url;
+        }
+        function stubUrl(spec) {
+            const names = extSources[spec].names.filter(n => /^[A-Za-z_$][\w$]*$/.test(n));
+            return dataUrl(spec, `const m = globalThis.__pgRequire(${JSON.stringify(spec)});\nexport default m;\nexport const { ${names.join(', ')} } = m;\n`);
+        }
+
+        async function buildProgram(result) {
+            if (!entry) throw new Error('実行するファイル（.ts / .tsx）がありません');
+            const outputs = result.outputs;
+            if (Object.values(outputs).some(c => REACT_SPEC_RE.test(c))) {
+                try { await loadExternals(); } catch (e) { throw new Error('React を読み込めませんでした: ' + e.message); }
+            }
+            const sources = files.filter(f => isSource(f.name)).map(f => f.name);
+            const decls = files.filter(f => isDecl(f.name)).map(f => f.name);
+            const paths = (hasConfig() && configOptions().paths) || {};
+            const tryBase = (base) => {
+                if (base === null) return null;
+                const m = base.match(/^(.*)\.(js|jsx|mjs|ts|tsx|mts)$/);
+                const cands = [];
+                if (m) cands.push(...(m[2] === 'js' || m[2] === 'jsx' ? [m[1] + '.ts', m[1] + '.tsx'] : m[2] === 'mjs' ? [m[1] + '.mts'] : [base]));
+                cands.push(base + '.ts', base + '.tsx', base + '.mts', base + '/index.ts', base + '/index.tsx');
+                return cands.find(c => sources.includes(c)) || (decls.includes(base + '.d.ts') ? false : null);
+            };
+            const resolveSource = (spec, from) => {
+                if (/^\.{1,2}\//.test(spec) || spec.startsWith('/')) return tryBase(normPath(spec.startsWith('/') ? spec : dirOf(from) + '/' + spec));
+                for (const [pat, targets] of Object.entries(paths)) {
+                    const star = pat.indexOf('*');
+                    let cap = null;
+                    if (star < 0) { if (spec === pat) cap = ''; }
+                    else {
+                        const pre = pat.slice(0, star), suf = pat.slice(star + 1);
+                        if (spec.startsWith(pre) && spec.endsWith(suf) && spec.length >= pre.length + suf.length) cap = spec.slice(pre.length, spec.length - suf.length);
+                    }
+                    if (cap === null || !Array.isArray(targets)) continue;
+                    for (const t of targets) { const r = tryBase(normPath(String(t).replace('*', cap))); if (r) return r; }
+                }
+                return null;
+            };
+
+            const urls = new Map(), stack = [], warnings = [], used = new Set();
+            const moduleUrl = (src) => {
+                if (urls.has(src)) return urls.get(src);
+                if (stack.includes(src)) throw new Error('循環 import は実行できません: ' + [...stack.slice(stack.indexOf(src)), src].join(' → '));
+                const code = outputs[OUT + '/' + outName(src)];
+                if (code === undefined) throw new Error(`${src} のコンパイル結果がありません（tsconfig.json の include / files に入っているか確認してください）`);
+                stack.push(src);
+                const rewritten = code.replace(SPEC_RE, (all, pre, q, spec) => {
+                    if (/^(data|blob|https?):/.test(spec)) return all;
+                    const s = resolveSource(spec, src);
+                    if (s) return pre + '"' + moduleUrl(s) + '"';
+                    if (s === false) return all; // .d.ts だけのもの（型だけなので、ふつうは出力に残らない）
+                    if (EXTERNALS[spec] && !EXTERNALS[spec].internal && extSources) { used.add(spec); return pre + '"' + stubUrl(spec) + '"'; }
+                    warnings.push(/^[./]/.test(spec) ? `'${spec}' が見つかりません（${src}）` : `パッケージ '${spec}' は使えません（使えるのは react / react-dom だけです）（${src}）`);
+                    return all;
+                });
+                stack.pop();
+                const url = dataUrl(outName(src), rewritten);
+                urls.set(src, url);
+                return url;
+            };
+            const entryUrl = moduleUrl(entry);
+            return { entryUrl, runtimeUrl: used.size ? runtimeUrl(used) : null, warnings };
+        }
+
         /* ---------- 実行（Worker / sandbox iframe） ----------
            worker: data: URL の Module Worker で実行。オリジンは null（このサイトの保存データや外部へは届かない）。
                    親ページとは別スレッドなので、固まっても親の見張りが terminate() で必ず止められる。
            dom:    sandbox="allow-scripts" の iframe（srcdoc）で実行。オリジンは null。DOM が使える。
-                   固まったときに止められるのは、iframe を別プロセスで動かすブラウザ（PC の Chrome など）だけ。 */
+                   固まったときに止められるのは、iframe を別プロセスで動かすブラウザ（PC の Chrome など）だけ。
+           どちらも、コードのモジュールは data: URL（CSP の script-src data:）で読み込む。 */
         const consoleEl = $('#console');
         let runId = 0, runner = null; // runner: { kind: 'worker', w } | { kind: 'dom', el }
 
-        // 実行先に入れる console の橋渡し。post は送り先（iframe なら parent、Worker なら self）
-        const BRIDGE = function (RUN, post, OFFSET) {
-            // スタックトレースの data: URL / about:srcdoc を「main.js:行:列」（コンパイル後の JS の行）に置き換える
-            const cleanStack = (st) => String(st).replace(/(?:data:text\/javascript\S*?|about:srcdoc):(\d+):(\d+)(?=\)?$)/gm,
-                (_, l, c) => `main.js:${Math.max(1, l - OFFSET)}:${c}`);
+        // 実行先に入れる console の橋渡しとローダー。post は送り先（iframe なら parent、Worker なら self）
+        const BRIDGE = function (RUN, post, RUNTIME, ENTRY) {
+            // スタックトレースの data: URL を「src/App.js:行:列」（コンパイル後の JS の行）に置き換える
+            const cleanStack = (st) => String(st)
+                .replace(/data:text\/javascript[^,\s]*?;name=([^;,\s]+)\S*?:(\d+):(\d+)(?=\)?$)/gm, (_, n, l, c) => `${decodeURIComponent(n)}:${l}:${c}`)
+                .replace(/(?:data:text\/javascript\S*?|about:srcdoc):(\d+):(\d+)(?=\)?$)/gm, 'playground:$1:$2');
             const fmt = (v, depth, seen, top) => {
                 if (typeof v === 'string') return top ? v : JSON.stringify(v);
                 if (v === null) return 'null';
@@ -1360,13 +2203,29 @@ onmessage = async (e) => {
                     if (v instanceof Set) return `Set(${v.size}) {` + [...v].slice(0, 50).map(x => fmt(x, depth + 1, seen)).join(', ') + '}';
                     if (v instanceof Promise) return 'Promise {…}';
                     if (Array.isArray(v)) return '[' + v.slice(0, 100).map(x => fmt(x, depth + 1, seen)).join(', ') + (v.length > 100 ? `, …${v.length - 100} more` : '') + ']';
+                    if (v.$$typeof && typeof v.$$typeof === 'symbol') return `<${typeof v.type === 'string' ? v.type : (v.type && (v.type.displayName || v.type.name)) || 'Component'} />`; // React 要素
                     const name = v.constructor && v.constructor !== Object && v.constructor.name ? v.constructor.name + ' ' : '';
                     const keys = Object.keys(v);
                     return name + '{ ' + keys.slice(0, 100).map(k => `${/^[A-Za-z_$][\w$]*$/.test(k) ? k : JSON.stringify(k)}: ${fmt(v[k], depth + 1, seen)}`).join(', ') + (keys.length > 100 ? ', …' : '') + ' }';
                 } catch (e) { return '[Object]'; } finally { seen.delete(v); }
             };
+            // console.log("%s 件", n) のような書式指定子（React の警告で使われる）を埋める
+            const format = (args) => {
+                if (typeof args[0] !== 'string' || !/%[sdifoOc]/.test(args[0]) || args.length < 2) return args;
+                let i = 1;
+                const head = args[0].replace(/%([sdifoOc%])/g, (m, t) => {
+                    if (t === '%') return '%';
+                    if (i >= args.length) return m;
+                    const a = args[i++];
+                    if (t === 'c') return '';
+                    if (t === 'd' || t === 'i') return String(parseInt(a, 10));
+                    if (t === 'f') return String(parseFloat(a));
+                    return t === 's' && typeof a === 'string' ? a : fmt(a, 0, new Set(), true);
+                });
+                return [head, ...args.slice(i)];
+            };
             const send = (level, args) => {
-                try { post({ __tsp: RUN, level, text: args.map(a => fmt(a, 0, new Set(), true)).join(' ') }); } catch (e) { }
+                try { post({ __tsp: RUN, level, text: format(args).map(a => fmt(a, 0, new Set(), true)).join(' ') }); } catch (e) { }
             };
             for (const level of ['log', 'info', 'warn', 'error', 'debug']) {
                 const orig = console[level] && console[level].bind(console);
@@ -1384,12 +2243,16 @@ onmessage = async (e) => {
             addEventListener('unhandledrejection', (e) => send('error', ['Uncaught (in promise)', e.reason]));
             // 生存報告。ユーザーのコードが無限ループなどで固まると、これも止まる（親の見張りが気づいて止める）
             setInterval(() => { try { post({ __tsp: RUN, beat: 1 }); } catch (e) { } }, 100);
+            // ランタイム（react など）→ エントリーの順に読み込む。モジュールの評価中の例外はここで受ける
+            (async () => {
+                try {
+                    if (RUNTIME) await import(RUNTIME);
+                    await import(ENTRY);
+                } catch (e) {
+                    send('error', ['Uncaught', e]);
+                }
+            })();
         };
-
-        function escapeForScript(js) {
-            // 閉じタグ（< / script）や HTML コメント開始（< ! - -）で script 要素が途中で切れないよう、< の後ろに \ を挟む（JS としての意味は変わらない）
-            return js.replace(/<(\/script|!--)/gi, '<\\$1');
-        }
 
         function stopRunner() {
             if (!runner) return;
@@ -1398,22 +2261,31 @@ onmessage = async (e) => {
             runner = null;
         }
 
-        function execute(js) {
+        async function execute(result) {
             stopRunner();
             const id = ++runId;
             clearConsole(true);
             domHintShown = false;
-            if (runMode === 'dom') executeDom(js, id); else executeWorker(js, id);
-            startWatchdog();
             showTab('panelRun');
+            let prog;
+            try {
+                prog = await buildProgram(result);
+            } catch (e) {
+                if (id === runId) addLog('error', e.message);
+                return;
+            }
+            if (id !== runId) return; // 組み立て中に次の実行が始まった
+            for (const w of prog.warnings) addLog('warn', w);
+            const boot = '(' + BRIDGE.toString() + ')(' + id + ', ' + (runMode === 'dom' ? '(m) => parent.postMessage(m, "*")' : '(m) => self.postMessage(m)')
+                + ', ' + JSON.stringify(prog.runtimeUrl) + ', ' + JSON.stringify(prog.entryUrl) + ');';
+            if (runMode === 'dom') executeDom(boot); else executeWorker(boot);
+            startWatchdog();
         }
 
-        function executeWorker(js, id) {
-            const prelude = '(' + BRIDGE.toString() + ')(' + id + ', (m) => self.postMessage(m), __LINE_OFFSET__);\n';
-            const src = prelude.replace('__LINE_OFFSET__', String(prelude.split('\n').length - 1)) + js;
+        function executeWorker(boot) {
             let w;
             try {
-                w = new Worker('data:text/javascript;charset=utf-8,' + encodeURIComponent(src), { type: 'module', name: 'ts-playground-run' });
+                w = new Worker('data:text/javascript;charset=utf-8,' + encodeURIComponent(boot), { type: 'module', name: 'ts-playground-run' });
             } catch (e) {
                 addLog('error', 'Worker を起動できませんでした: ' + e.message);
                 return;
@@ -1423,16 +2295,15 @@ onmessage = async (e) => {
             w.onerror = (e) => {
                 e.preventDefault();
                 if (!runner || runner.w !== w) return;
-                addLog('error', e.message || 'コードを読み込めませんでした（構文エラーや、使えない import の可能性があります）');
+                addLog('error', e.message || 'コードを読み込めませんでした');
             };
         }
 
-        function executeDom(js, id) {
-            const head = '<!DOCTYPE html><html><head><meta charset="utf-8">'
+        function executeDom(boot) {
+            // boot に入る URL は encodeURIComponent / base64 済みで < を含まないので、script 要素の中にそのまま置ける
+            const html = '<!DOCTYPE html><html><head><meta charset="utf-8">'
                 + '<style>body{font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","Hiragino Sans","Noto Sans JP",sans-serif;margin:12px;color:#1f2328;background:#fff}</style>'
-                + '<script>(' + BRIDGE.toString() + ')(' + id + ', (m) => parent.postMessage(m, "*"), __LINE_OFFSET__);<\/script></head><body>'
-                + '<script type="module">\n';
-            const html = head.replace('__LINE_OFFSET__', String(head.split('\n').length - 1)) + escapeForScript(js) + '\n<\/script></body></html>';
+                + '<script>' + boot.replace(/<\/(script)/gi, '<\\/$1') + '<\/script></head><body><div id="root"></div></body></html>';
             const f = document.createElement('iframe');
             f.setAttribute('sandbox', 'allow-scripts');
             f.setAttribute('title', '実行結果のプレビュー');
@@ -1510,7 +2381,7 @@ onmessage = async (e) => {
             }
             const errs = (latestResult ? latestResult.diagnostics : []).filter(d => d.category === 1).length;
             if (latestResult) {
-                execute(latestResult.js);
+                execute(latestResult);
             } else {
                 runWhenCompiled = true;
                 compile();
@@ -1529,10 +2400,9 @@ onmessage = async (e) => {
         $('#btnRun').addEventListener('click', run);
         $('#btnClear').addEventListener('click', () => clearConsole(false));
         $('#btnCopyJs').addEventListener('click', () => copyText(lastJs));
-        $('#btnSample').addEventListener('click', () => { setCode(SAMPLE); toast('サンプルに戻しました（Ctrl / ⌘ + Z で元に戻せます）'); });
         $('#btnShare').addEventListener('click', () => {
             if (typeof LZString === 'undefined') { toast('lz-string を読み込めていないため共有できません'); return; }
-            const url = shareUrl(getCode());
+            const url = shareUrl();
             try { history.replaceState(null, '', url); } catch (e) { }
             copyText(url);
             if (url.length > 8000) setTimeout(() => toast(`URL が長め（${url.length} 文字）です。共有先によっては切れることがあります`), 2300);
@@ -1541,15 +2411,17 @@ onmessage = async (e) => {
             if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && !editor) { e.preventDefault(); run(); }
         });
 
-        optMode.addEventListener('change', () => {
-            runMode = optMode.value;
+        function setMode(mode, { quiet = false } = {}) {
+            runMode = mode;
+            optMode.value = mode;
             settings.mode = runMode; saveSettings();
             stopRunner();
             applyModeUI();
-            syncUrl(getCode());
+            syncUrl();
             latestResult = null; compile(); // 型定義（DOM / Worker）が変わるので型チェックし直す
-            toast(runMode === 'dom' ? 'DOM モード：プレビュー欄で DOM が使えます' : 'Worker モード：無限ループも確実に止まります（DOM は使えません）');
-        });
+            if (!quiet) toast(runMode === 'dom' ? 'DOM モード：プレビュー欄で DOM が使えます' : 'Worker モード：無限ループも確実に止まります（DOM は使えません）');
+        }
+        optMode.addEventListener('change', () => setMode(optMode.value));
 
         $('#btnModeHelp').addEventListener('click', () => showTab('panelHelp'));
 
@@ -1613,25 +2485,32 @@ onmessage = async (e) => {
         });
 
         /* ---------- 起動 ---------- */
-        syncUrl(initialCode);
+        renderFileTabs();
+        updateConfigUI();
+        persistFiles();
+        syncUrl();
+        if (needsReact()) { loadTypes().catch(() => { }); }
         startCompiler();
         initMonaco();
 
         initCommon({
             steps: () => [
-                { popover: { title: 'TS Playground', description: 'TypeScript を書いて、型チェック・コンパイル・実行までブラウザ内で行います。コンパイラは tsrs（TypeScript 7 の Rust 移植）の WebAssembly 版です。コードは外部に送信されません。' } },
-                { element: '#editorPane', popover: { title: 'エディター', description: 'ここに TypeScript を書きます。補完やホバーが使えます。型エラーは波線で表示されます。', side: 'right', align: 'start' } },
+                { popover: { title: 'TS Playground', description: 'TypeScript / TSX（React）を書いて、型チェック・コンパイル・実行までブラウザ内で行います。複数ファイルと tsconfig.json にも対応しています。コンパイラは tsrs（TypeScript 7 の Rust 移植）の WebAssembly 版です。コードは外部に送信されません。' } },
+                { element: '#editorPane', popover: { title: 'エディター', description: 'ここに TypeScript / TSX を書きます。補完やホバーが使えます。型エラーは波線で表示されます。', side: 'right', align: 'start' } },
+                { element: '#fileTabs', popover: { title: 'ファイル', description: 'タブでファイルを切り替えます。ダブルクリックで名前を変更、「×」で削除。エラーのあるファイルには件数が出ます。', side: 'bottom', align: 'start' } },
+                { element: '#btnAddFile', popover: { title: 'ファイルを追加', description: '「src/util.ts」のようにフォルダ付きの名前も使えます。ほかのファイルからは import { … } from "./util" で読み込めます。', side: 'bottom', align: 'start' } },
+                { element: '.entry-sel', popover: { title: 'エントリー', description: '「▶ 実行」で最初に動かすファイルです。ここから import をたどって実行します。', side: 'bottom', align: 'end' } },
                 { element: '#btnRun', popover: { title: '▶ 実行', description: 'コンパイル後の JS を、隔離環境（サンドボックス）で実行します。Ctrl / ⌘ + Enter でも実行できます。無限ループなどで 2 秒以上固まると自動で止めます。', side: 'bottom', align: 'start' } },
                 { element: '#modeGroup', popover: { title: '実行先', description: 'コードを動かす場所を選びます。選んでいるモードの説明は、すぐ下のバーに常に表示されます。', side: 'bottom', align: 'start' } },
                 { element: '#modeBar', popover: { title: '実行先の説明', description: '今のモードでできること・できないことです。「くわしく」でヘルプタブを開きます。', side: 'bottom', align: 'start' } },
-                { element: '#optGroup', popover: { title: 'コンパイル設定', description: '出力する JS のバージョン（target）と strict を選べます。「自動実行」をオンにすると、書き換えるたびに実行します。', side: 'bottom', align: 'start' } },
+                { element: '#optGroup', popover: { title: 'コンパイル設定', description: '出力する JS のバージョン（target）と strict を選べます。「＋ tsconfig.json」で tsconfig.json を置くと、代わりにその設定でコンパイルします。「自動実行」をオンにすると、書き換えるたびに実行します。', side: 'bottom', align: 'start' } },
                 { element: '#tabRun', popover: { title: '実行結果', description: 'console.log などの出力が出ます。DOM モードのときは、上に document（DOM）のプレビューも出ます。どちらのモードも、このページや外部にはアクセスできません。', side: 'bottom', align: 'start' } },
                 { element: '#tabJs', popover: { title: 'JS', description: 'コンパイル後の JavaScript です。型エラーがあっても出力されます。', side: 'bottom', align: 'start' } },
                 { element: '#tabDiag', popover: { title: 'エラー', description: '型エラーの一覧です。クリックすると該当箇所へ移動します。', side: 'bottom', align: 'start' } },
                 { element: '#splitMain', popover: { title: '幅を変える', description: 'この仕切りをドラッグすると、エディターと右側の幅を変えられます。DOM モードでは、プレビューとコンソールの間の仕切りで高さも変えられます。ダブルクリックで元に戻ります。', side: 'left', align: 'center' } },
                 { element: '#tabHelp', popover: { title: 'ヘルプ', description: '実行先の違い、隔離環境（サンドボックス）でできること・できないこと、推奨ブラウザなどをまとめています。', side: 'bottom', align: 'end' } },
-                { element: '#btnShare', popover: { title: '共有', description: 'コードを圧縮して URL（?code=…）に埋め込み、コピーします。実行先が DOM のときは &run=dom も付きます。公式 Playground の #code/… 形式の URL も開けます。', side: 'bottom', align: 'start' } },
-                { element: '#btnSample', popover: { title: 'サンプル', description: 'サンプルコードに戻します。Ctrl / ⌘ + Z で元のコードに戻せます。', side: 'bottom', align: 'start' } },
+                { element: '#btnShare', popover: { title: '共有', description: 'すべてのファイルを圧縮して URL（?files=…。main.ts 1 つだけなら ?code=…）に埋め込み、コピーします。実行先が DOM のときは &run=dom も付きます。公式 Playground の #code/… 形式の URL も開けます。', side: 'bottom', align: 'start' } },
+                { element: '#optSample', popover: { title: 'サンプル', description: 'TypeScript・複数ファイル・React（JSX）+ tsconfig.json のサンプルを読み込みます。読み込んだ直後に出る「元に戻す」で、前のファイルに戻せます。', side: 'bottom', align: 'start' } },
                 { element: '#btnTheme', popover: { title: 'ライト / ダーク', description: '「自動」「ライト」「ダーク」を順に切り替えます。エディターの配色も追従します。', side: 'bottom', align: 'end' } },
                 { element: '#btnHelp', popover: { title: 'ツアーをもう一度', description: 'このボタンでいつでも再表示できます。URLに ?onBoarding=1 を付けて開いても始まります。', side: 'bottom', align: 'end' } }
             ]

@@ -17,7 +17,7 @@
 | ドキュメント系 | markdown | `docs/feat/gfm_md.html` | マークダウン編集・プレビュー・PDF化 |
 | ドキュメント系 | mermaid | `docs/feat/mermaid.html` | Mermaid図の編集・プレビュー・SVG/PNG保存 |
 | ドキュメント系 | article memo | `docs/feat/article_memo.html` | 対話形式の質問に答えて記事メモを作成（Zenn風・Qiita風・完全自由の frontmatter）・プレビュー・Markdown入出力・質問設定のJSON書き出し |
-| ドキュメント系 | ts playground | `docs/feat/ts_playground.html` | TypeScript を書いて型チェック・コンパイル・サンドボックス実行（tsrs / TypeScript 7）、URL で共有 |
+| ドキュメント系 | ts playground | `docs/feat/ts_playground.html` | TypeScript / TSX を書いて型チェック・コンパイル・サンドボックス実行（tsrs / TypeScript 7）。複数ファイル・tsconfig.json・React 対応、URL で共有 |
 | その他 | wrangler config | `docs/feat/wrangler_config.html` | フォーム入力から wrangler.jsonc / wrangler.toml を生成 |
 | その他 | vite plus check | `docs/feat/vite_plus_check.html` | チェックリストに答えて、Vite+ への移行が完全移行・部分的・非推奨のどれに向くかを判定 |
 | その他 | prompt guard | `docs/feat/prompt_guard.html` | AIに送る前のプロンプトから個人情報・社内情報・認証情報を検出して警告・マスク |
@@ -122,7 +122,10 @@ AI に貼り付ける前の文章から、個人情報・社内情報・認証�
 
 TypeScript の Playground です。型チェックとコンパイルは [tsrs](https://github.com/oxc-project/tsrs)（TypeScript 7 の Rust 移植）の WebAssembly 版を Web Worker で動かし、ブラウザ内だけで行います。エディターは Monaco Editor です。
 
-- 型エラーはエディターの波線と「エラー」タブに表示（tsrs の診断を Monaco のマーカーに変換。Monaco 内蔵の TS は補完・ホバー用）
+- 型エラーはエディターの波線と「エラー」タブに表示（tsrs の診断を Monaco のマーカーに変換。Monaco 内蔵の TS は補完・ホバー用）。ファイルのタブにもエラー件数を表示
+- 複数ファイル: タブで追加（`src/util.ts` のようなフォルダ付きも可）・ダブルクリックで名前の変更・削除。`.ts` / `.tsx` / `.mts` / `.d.ts` と `tsconfig.json` が使える。「▶」の欄で選んだエントリーから `import` をたどって実行（`./util` / `./util.ts` / `./util.js` のどれでも可）。各ファイルを data: URL のモジュールにして指定子を書き換える方式で、循環 import は実行できない（型チェックは可）
+- tsconfig.json: 置くと `tsc -p tsconfig.json` でコンパイル（ツールバーの target / strict は無効になる）。コメント・末尾カンマ可。`paths` は実行時の import にも効く。実行のために `outDir` / `rootDir` / `noEmit: false` を上書きし、`module` が CommonJS などなら `esnext`、`allowImportingTsExtensions` があれば `rewriteRelativeImportExtensions` を付ける。tsconfig.json がないときは `module: esnext`・`moduleResolution: bundler`・`jsx: react-jsx`
+- React（JSX）: tsrs の `jsx: react-jsx` でコンパイルし、`react` / `react/jsx-runtime` / `react-dom` / `react-dom/client` を import できる（React 19 の CommonJS development ビルドを `docs/vendor/` から読み、実行環境の中で評価。警告もコンソールに出る）。型定義（@types/react / @types/react-dom）は tsrs の仮想ファイルの `node_modules/@types` と Monaco に入れる。DOM モードのプレビューには `<div id="root">` がある
 - 「▶ 実行」（Ctrl / ⌘ + Enter）で、コンパイル後の JS を隔離環境で実行。実行先は 2 つ
   - **Worker（既定）**: data: URL の Module Worker で実行。オリジンは `null` で、このサイトの保存データ・ページ・外部には届かない。無限ループや重い処理で 2 秒以上応答がなければ `terminate()` で必ず止める。DOM は使えない（型チェックも `webworker` の型定義で行うので、`document` は型エラーになる）
   - **DOM（iframe）**: `sandbox="allow-scripts"` の iframe（srcdoc）で実行し、DOM の変更はプレビュー欄に出る。固まったら iframe を消して止めるが、効くのは iframe を別プロセスで動かすブラウザ（PC の Chrome など）だけ
@@ -130,8 +133,9 @@ TypeScript の Playground です。型チェックとコンパイルは [tsrs](h
 - 実行先の説明はツールバー下のバーに常時表示。ヘルプタブ: 実行先の違い・隔離環境でできること / できないこと・データの扱い・推奨ブラウザ（PC の Chrome）
 - 仕切りのドラッグ（タッチ・矢印キーも可）で、エディターと右側の幅、プレビューとコンソールの高さを変更。サイズは保存され、ダブルクリックで元に戻る
 - target（ES2017〜ESNext）・strict・自動実行の切り替え。コンパイル後の JS の表示・コピー
-- `?code=<lz-string で圧縮したコード>` で共有（「共有」ボタンで URL をコピー。編集中も URL を更新。DOM モードなら `&run=dom` も付く）。公式 Playground の `#code/…` 形式も開けます
-- サンプルコードを 1 つ同梱（「サンプル」ボタンで戻せます）
+- `?code=<lz-string で圧縮したコード>`（main.ts 1 つだけのとき）/ `?files=<ファイル名・中身・エントリーを lz-string で圧縮した JSON>` で共有（「共有」ボタンで URL をコピー。編集中も URL を更新。DOM モードなら `&run=dom` も付く）。公式 Playground の `#code/…` 形式も開けます
+- サンプル: TypeScript（1 ファイル）・複数ファイル（import）・React（JSX）+ tsconfig.json。読み込み直後の「元に戻す」で前のファイルに戻せる
+- 実行するモジュールは data: URL で読み込むので、このツールだけ CSP の `script-src` に `data:` を足している（`<meta name="tool:csp">`）
 - `file://` ではワーカーが動かないので、公開 URL か `python3 -m http.server` で開きます
 
 ## Claude に頼むとき
@@ -197,6 +201,6 @@ python3 scripts/tool.py vendor list | check            # 台帳の一覧・確�
 ## 注意点
 
 - 画像処理と設定ファイル生成はブラウザ内で行われます。画像や入力内容を外部サーバーへ送信する処理はありません。
-- 全ページに CSP（`<meta http-equiv="Content-Security-Policy">`）を入れ、同じドメイン以外からの読み込みや外部への通信（fetch など）をブラウザ側でも制限しています（ページ遷移による送信など、CSP で止められないものもあるため「禁止」ではなく「制限」）。`tool.py` が `<meta charset>` の直後に自動で入れます（ポリシーは `scripts/tool.py` の `CSP_POLICY`）。ツールごとに必要な分だけ `<meta name="tool:csp">` で足せます（`blob:` / `data:` / `'wasm-unsafe-eval'` のみ。外部ドメインは不可。例: ts playground の `script-src 'wasm-unsafe-eval'; worker-src blob:`）。開発者ツールのネットワークタブで、外部への通信がないことを確認できます。
+- 全ページに CSP（`<meta http-equiv="Content-Security-Policy">`）を入れ、同じドメイン以外からの読み込みや外部への通信（fetch など）をブラウザ側でも制限しています（ページ遷移による送信など、CSP で止められないものもあるため「禁止」ではなく「制限」）。`tool.py` が `<meta charset>` の直後に自動で入れます（ポリシーは `scripts/tool.py` の `CSP_POLICY`）。ツールごとに必要な分だけ `<meta name="tool:csp">` で足せます（`blob:` / `data:` / `'wasm-unsafe-eval'` のみ。外部ドメインは不可。例: ts playground の `script-src 'wasm-unsafe-eval' data:; worker-src blob: data:`）。開発者ツールのネットワークタブで、外部への通信がないことを確認できます。
 - 外部ライブラリ・フォントは外部 CDN から読み込まず、`docs/vendor/` に置いたもの（npm 配布物を無加工・LICENSE 同梱）を同じドメインから配信しています。一覧は `docs/licenses.html`（公開 URL の `/licenses.html`）。
 - `wrangler_config.html` で生成した設定値は、Cloudflare Workersのプロジェクトに合わせて内容を確認してから使用してください。

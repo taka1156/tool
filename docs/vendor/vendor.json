@@ -118,6 +118,84 @@
       ],
       "note": "AMD 版（min/vs）を無加工で配信。同梱ライブラリの表記は ThirdPartyNotices.txt",
       "source": "https://github.com/microsoft/monaco-editor"
+    },
+    {
+      "kind": "library",
+      "name": "React",
+      "npm": "react",
+      "version": "19.3.1",
+      "dir": "react/19.3.1",
+      "license": "MIT",
+      "licenseFiles": [
+        "LICENSE"
+      ],
+      "note": "CJS の development ビルドを無加工で配信（ts playground の実行環境で CommonJS として評価）",
+      "source": "https://github.com/react/react"
+    },
+    {
+      "kind": "library",
+      "name": "React DOM",
+      "npm": "react-dom",
+      "version": "19.3.1",
+      "dir": "react-dom/19.3.1",
+      "license": "MIT",
+      "licenseFiles": [
+        "LICENSE"
+      ],
+      "note": "CJS の development ビルドを無加工で配信（ts playground の実行環境で CommonJS として評価）",
+      "source": "https://github.com/react/react"
+    },
+    {
+      "kind": "library",
+      "name": "scheduler",
+      "npm": "scheduler",
+      "version": "0.28.0",
+      "dir": "scheduler/0.28.0",
+      "license": "MIT",
+      "licenseFiles": [
+        "LICENSE"
+      ],
+      "note": "react-dom/client の依存。CJS の development ビルドを無加工で配信",
+      "source": "https://github.com/react/react"
+    },
+    {
+      "kind": "library",
+      "name": "@types/react",
+      "npm": "@types/react",
+      "version": "19.3.3",
+      "dir": "types-react/19.3.3",
+      "license": "MIT",
+      "licenseFiles": [
+        "LICENSE"
+      ],
+      "note": "ts playground の型チェック用（tsrs の仮想ファイルの node_modules/@types/react に置く）",
+      "source": "https://github.com/DefinitelyTyped/DefinitelyTyped"
+    },
+    {
+      "kind": "library",
+      "name": "@types/react-dom",
+      "npm": "@types/react-dom",
+      "version": "19.3.0",
+      "dir": "types-react-dom/19.3.0",
+      "license": "MIT",
+      "licenseFiles": [
+        "LICENSE"
+      ],
+      "note": "ts playground の型チェック用",
+      "source": "https://github.com/DefinitelyTyped/DefinitelyTyped"
+    },
+    {
+      "kind": "library",
+      "name": "csstype",
+      "npm": "csstype",
+      "version": "3.2.4",
+      "dir": "csstype/3.2.4",
+      "license": "MIT",
+      "licenseFiles": [
+        "LICENSE"
+      ],
+      "note": "@types/react の依存（型定義のみ）",
+      "source": "https://github.com/frenic/csstype"
     }
   ]
 }
