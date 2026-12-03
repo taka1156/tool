@@ -2330,10 +2330,9 @@ export const styles = {
                 row.setAttribute('aria-selected', String(path === active));
                 const [label, cls] = fileIcon(path);
                 ic.className = 'ficon ' + cls; ic.textContent = label;
-                main.title = path + (path === entry ? '（エントリー）' : '') + (fixed ? '（固定）' : ' — ダブルクリックで名前を変更・ドラッグで移動');
+                main.title = path + (path === entry ? '（エントリー）' : '') + (fixed ? ' — コンパイラの設定（削除・名前の変更はできません）' : ' — ダブルクリックで名前を変更・ドラッグで移動');
                 main.append(tw, ic, nm);
                 if (path === entry) { const mk = document.createElement('span'); mk.className = 'entry-mark'; mk.textContent = '▶'; mk.title = 'エントリー'; main.append(mk); }
-                if (fixed) { const lk = document.createElement('span'); lk.className = 'entry-mark'; lk.textContent = '🔒'; lk.title = '固定'; main.append(lk); }
                 const ec = errorsByFile[path];
                 if (ec) { const b = document.createElement('span'); b.className = 'ftab-err'; b.textContent = ec; main.append(b); }
             }
