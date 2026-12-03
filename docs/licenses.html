@@ -35,6 +35,9 @@
       --accent: #3b82f6;
       --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
       box-sizing: border-box;
+      /* スマホのブラウザが文字量の多いブロック（ライセンス全文）を勝手に拡大しないようにする */
+      -webkit-text-size-adjust: 100%;
+      text-size-adjust: 100%;
       padding-top: env(safe-area-inset-top, 0px);
       padding-bottom: env(safe-area-inset-bottom, 0px);
     }
