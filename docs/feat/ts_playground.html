@@ -6,7 +6,7 @@
 <!-- tool:csp（外部への通信をブラウザに禁止させる。scripts/tool.py が自動で入れる。手で編集しない） -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' data:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'none'; worker-src 'self' blob: data:">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="TypeScript / TSX を書いて型チェック・コンパイル・サンドボックス実行（tsrs / TypeScript 7）。複数ファイル・tsconfig.json・React 対応、URL で共有">
+    <meta name="description" content="TypeScript / TSX を書いて型チェック・コンパイル・サンドボックス実行（tsrs / TypeScript 7）。ファイルツリー・tsconfig.json・React 対応、URL で共有">
     <title>TypeScript Playground</title>
 <!-- tool:head（scripts/tool.py が自動生成。手で編集しない） -->
 <link rel="canonical" href="https://tool.taka1156.site/feat/ts_playground.html">
@@ -16,7 +16,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="tool">
 <meta property="og:title" content="TypeScript Playground | tool">
-<meta property="og:description" content="TypeScript / TSX を書いて型チェック・コンパイル・サンドボックス実行（tsrs / TypeScript 7）。複数ファイル・tsconfig.json・React 対応、URL で共有">
+<meta property="og:description" content="TypeScript / TSX を書いて型チェック・コンパイル・サンドボックス実行（tsrs / TypeScript 7）。ファイルツリー・tsconfig.json・React 対応、URL で共有">
 <meta property="og:url" content="https://tool.taka1156.site/feat/ts_playground.html">
 <meta property="og:image" content="https://tool.taka1156.site/assets/ogp.png?v=86c82b72">
 <meta property="og:image:width" content="1200">
@@ -564,6 +564,260 @@
             font-size: 12px;
         }
 
+        /* ファイルツリー */
+        .editor-body {
+            flex: 1;
+            min-height: 0;
+            display: flex;
+        }
+
+        .editor-body #editor {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .file-tree {
+            flex: none;
+            width: 210px;
+            max-width: 45%;
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid var(--border);
+            background: var(--subtle);
+            font-size: 12px;
+        }
+
+        #editorPane.tree-hidden .file-tree {
+            display: none;
+        }
+
+        #btnTree[aria-pressed="true"] {
+            color: var(--accent);
+        }
+
+        .tree-head {
+            display: flex;
+            align-items: center;
+            gap: 2px;
+            padding: 4px 4px 4px 10px;
+            color: var(--muted);
+            font-size: 11px;
+            letter-spacing: .04em;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .tree-head button {
+            border: 0;
+            background: transparent;
+            color: var(--muted);
+            font-size: 12px;
+            padding: 2px 5px;
+        }
+
+        .tree-body {
+            flex: 1;
+            min-height: 0;
+            overflow: auto;
+            padding: 4px 0 24px;
+            outline: none;
+        }
+
+        .tree-body.drop-root {
+            background: var(--accent-weak);
+        }
+
+        .trow {
+            display: flex;
+            align-items: center;
+            position: relative;
+        }
+
+        .trow:hover {
+            background: var(--hover);
+        }
+
+        .trow.active {
+            background: var(--accent-weak);
+        }
+
+        .trow.active::before {
+            content: "";
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: var(--accent);
+        }
+
+        .trow.drop-target {
+            outline: 2px dashed var(--accent);
+            outline-offset: -2px;
+            background: var(--accent-weak);
+        }
+
+        .trow.dragging {
+            opacity: .45;
+        }
+
+        .trow-main {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            border: 0;
+            border-radius: 0;
+            background: transparent;
+            color: var(--text);
+            font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            padding: 3px 4px;
+            text-align: left;
+            white-space: nowrap;
+        }
+
+        .trow-main:hover {
+            background: transparent;
+        }
+
+        .trow-main .tname {
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .trow-main .twisty {
+            flex: none;
+            width: 10px;
+            color: var(--muted);
+            font-size: 9px;
+        }
+
+        .ficon {
+            flex: none;
+            min-width: 24px;
+            font: 700 9px/14px ui-monospace, Menlo, Consolas, monospace;
+            text-align: center;
+            border-radius: 3px;
+            color: #fff;
+            background: #3178c6;
+        }
+
+        .ficon.tsx {
+            background: #0e9fbf;
+        }
+
+        .ficon.dts {
+            background: #7a6ff0;
+        }
+
+        .ficon.cfg {
+            background: #8a8f98;
+        }
+
+        .ficon.dir {
+            background: transparent;
+            color: #c69026;
+            font-size: 12px;
+            min-width: 16px;
+        }
+
+        .trow .entry-mark {
+            color: var(--accent);
+            font-size: 9px;
+        }
+
+        .trow .ftab-err {
+            display: inline-block;
+            min-width: 15px;
+            padding: 0 4px;
+            border-radius: 8px;
+            background: var(--danger);
+            color: #fff;
+            font: 10px/15px -apple-system, sans-serif;
+            text-align: center;
+        }
+
+        .trow-acts {
+            display: none;
+            flex: none;
+            padding-right: 2px;
+        }
+
+        .trow:hover .trow-acts,
+        .trow:focus-within .trow-acts {
+            display: flex;
+        }
+
+        .trow-acts button {
+            border: 0;
+            border-radius: 4px;
+            background: transparent;
+            color: var(--muted);
+            font-size: 11px;
+            padding: 1px 4px;
+        }
+
+        .trow-acts button:hover {
+            color: var(--text);
+            background: var(--panel);
+        }
+
+        .tree-input {
+            display: block;
+            width: calc(100% - 8px);
+            margin: 2px 4px;
+            padding: 2px 6px !important;
+            font: 12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important;
+        }
+
+        .tree-empty {
+            padding: 10px 12px;
+            color: var(--muted);
+        }
+
+        .ctx-menu {
+            position: fixed;
+            z-index: 200;
+            min-width: 190px;
+            padding: 4px;
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, .18);
+            font-size: 12px;
+        }
+
+        .ctx-menu button {
+            display: flex;
+            width: 100%;
+            border: 0;
+            background: transparent;
+            padding: 6px 10px;
+            border-radius: 5px;
+            justify-content: space-between;
+            gap: 16px;
+        }
+
+        .ctx-menu button:hover,
+        .ctx-menu button:focus-visible {
+            background: var(--hover);
+        }
+
+        .ctx-menu button.danger {
+            color: var(--danger);
+        }
+
+        .ctx-menu .kb {
+            color: var(--muted);
+            font-size: 11px;
+        }
+
+        .ctx-menu hr {
+            border: 0;
+            border-top: 1px solid var(--border);
+            margin: 4px 2px;
+        }
+
         .cfg-note {
             font-size: 12px;
             color: var(--accent);
@@ -858,7 +1112,8 @@
                 <option value="">サンプル…</option>
                 <option value="ts">TypeScript（1 ファイル）</option>
                 <option value="multi">複数ファイル（import）</option>
-                <option value="react">React（JSX）+ tsconfig.json</option>
+                <option value="react">React（JSX）</option>
+                <option value="todo">React Todo アプリ（JSX・複数ファイル）</option>
             </select>
         </div>
         <div class="group" id="modeGroup">
@@ -869,16 +1124,7 @@
             </select>
         </div>
         <div class="group" id="optGroup">
-            <span class="lbl">target</span>
-            <select id="optTarget" aria-label="target">
-                <option value="es2017">ES2017</option>
-                <option value="es2020">ES2020</option>
-                <option value="es2022">ES2022</option>
-                <option value="esnext">ESNext</option>
-            </select>
-            <label class="chk"><input type="checkbox" id="optStrict"> strict</label>
-            <span class="cfg-note" id="cfgNote" hidden>tsconfig.json の設定を使用中</span>
-            <button id="btnTsconfig" type="button" title="tsconfig.json を追加 / 開く">＋ tsconfig.json</button>
+            <button id="btnTsconfig" type="button" title="コンパイラの設定（tsconfig.json）を開く">⚙ tsconfig.json</button>
             <label class="chk"><input type="checkbox" id="optAutoRun"> 自動実行</label>
         </div>
         <span id="status" role="status">コンパイラを読み込み中…</span>
@@ -893,12 +1139,26 @@
     <main class="pg-main">
         <section class="pane" id="editorPane">
             <div class="pane-title file-bar">
+                <button type="button" class="file-add" id="btnTree" title="ファイルツリーの表示 / 非表示" aria-label="ファイルツリーの表示 / 非表示" aria-pressed="true">☰</button>
                 <div class="file-tabs" id="fileTabs" role="tablist" aria-label="ファイル"></div>
                 <button type="button" class="file-add" id="btnAddFile" title="ファイルを追加（.ts / .tsx / .d.ts / tsconfig.json）" aria-label="ファイルを追加">＋</button>
                 <label class="entry-sel" title="実行するときの起点のファイル">▶ <select id="optEntry" aria-label="エントリー（実行の起点）"></select></label>
             </div>
-            <div id="editor"><div class="editor-loading">エディターを読み込み中…</div></div>
+            <div class="editor-body">
+                <nav class="file-tree" id="fileTree" aria-label="ファイルツリー">
+                    <div class="tree-head">
+                        <span>ファイル</span>
+                        <span class="spacer"></span>
+                        <button type="button" id="btnTreeNewFile" title="新しいファイル" aria-label="新しいファイル">＋</button>
+                        <button type="button" id="btnTreeNewDir" title="新しいフォルダー" aria-label="新しいフォルダー">📁＋</button>
+                        <button type="button" id="btnTreeCollapse" title="すべて折りたたむ" aria-label="すべて折りたたむ">⊟</button>
+                    </div>
+                    <div class="tree-body" id="treeBody" role="tree" aria-label="ファイル" tabindex="-1"></div>
+                </nav>
+                <div id="editor"><div class="editor-loading">エディターを読み込み中…</div></div>
+            </div>
         </section>
+        <div class="ctx-menu" id="ctxMenu" role="menu" hidden></div>
         <div class="splitter splitter-v" id="splitMain" role="separator" aria-orientation="vertical" aria-label="エディターと実行結果の幅" tabindex="0" title="ドラッグで幅を変更（ダブルクリックで元に戻す）"></div>
         <section class="pane" id="outPane">
             <div class="pane-title" role="tablist">
@@ -937,7 +1197,7 @@
                         </tbody>
                     </table>
                     <ul>
-                        <li>ふだんは <b>Worker</b> で十分です。Worker モードでは <code>document</code> などを書くと型エラー（<code>Cannot find name 'document'</code>）になります。DOM を使うコードなら「DOM（iframe）」に切り替えてください。</li>
+                        <li>ふだんは <b>Worker</b> で十分です。Worker モードでは <code>document</code> などは使えません（実行時にエラーになります）。DOM や React の画面を使うコードなら「DOM（iframe）」に切り替えてください。</li>
                         <li>DOM モードでタブが固まったときは、タブを閉じて開き直してください（コードは自動保存されています）。</li>
                         <li>実行先は共有 URL にも入ります（DOM のときは <code>&amp;run=dom</code>）。</li>
                     </ul>
@@ -959,15 +1219,32 @@
                     </ul>
                     <p><b>止める仕組み</b>：実行中のコードは 0.1 秒ごとに「動いてるよ」と合図を送ります。合図が 2 秒途切れたら、固まったとみなして外から止めます。<code>await</code> で待っているだけなら合図は届くので、止まりません。</p>
 
-                    <h3>複数ファイル・tsconfig.json・React（JSX）</h3>
+                    <h3>ファイルツリー・複数ファイル</h3>
                     <ul>
-                        <li>エディター上のタブで複数のファイルを扱えます。「＋」で追加（<code>src/util.ts</code> のようにフォルダ付きの名前も可）、タブのダブルクリックで名前の変更、「×」で削除します。使える拡張子は <code>.ts</code> / <code>.tsx</code> / <code>.mts</code> / <code>.d.ts</code> と <code>tsconfig.json</code> です。</li>
-                        <li>ファイル同士は <code>import { add } from "./util"</code> のように読み込めます（<code>./util.ts</code> / <code>./util.js</code> と書いても可）。「▶」の欄で選んだファイル（エントリー）から実行します。</li>
-                        <li><b>tsconfig.json</b> を置くと、ツールバーの target / strict の代わりにその設定（<code>tsc -p tsconfig.json</code>）で型チェック・コンパイルします。コメントや末尾のカンマも書けます。<code>paths</code>（例: <code>"@/*": ["./src/*"]</code>）は実行時の import にも効きます。</li>
-                        <li>実行のため、tsconfig.json の一部は上書きします：出力先（<code>outDir</code> / <code>rootDir</code>）、<code>noEmit</code>（常に出力する）、<code>module</code> が CommonJS などのときは <code>esnext</code>。<code>allowImportingTsExtensions</code> があれば <code>rewriteRelativeImportExtensions</code> を付けます。</li>
-                        <li>tsconfig.json がないときは、<code>module: esnext</code>・<code>moduleResolution: bundler</code>・<code>jsx: react-jsx</code> でコンパイルします。</li>
-                        <li><b>React</b>：<code>react</code> / <code>react/jsx-runtime</code> / <code>react-dom</code> / <code>react-dom/client</code> を import できます（React 19・開発用ビルド。警告もコンソールに出ます）。画面に出すときは実行先を「DOM（iframe）」にして、プレビューにある <code>&lt;div id="root"&gt;</code> に <code>createRoot</code> で描画してください。型定義（@types/react）も入っています。</li>
-                        <li>ほかの npm パッケージは使えません。循環 import（A が B を、B が A を読み込む）も実行できません（型チェックはできます）。</li>
+                        <li>エディターの左のツリー（「☰」で表示 / 非表示）で、ファイルとフォルダーを操作できます。ファイルはブラウザ内の仮想ファイルとして、コンパイラ（tsrs）とエディター（Monaco）にそのまま渡されます。</li>
+                        <li><b>作成</b>：ツリー上部の「＋」（ファイル）「📁＋」（フォルダー）、フォルダーにカーソルを置いたときの「＋」「📁」、右クリックメニュー。<code>src/util.ts</code> のようにパスで書けば、フォルダーもまとめて作られます。</li>
+                        <li><b>名前の変更・移動</b>：ダブルクリック、F2、「✎」。入力するのはパス全体なので、フォルダー部分を書き換えると移動になります。フォルダーの名前を変えると、中のファイルもまとめて変わります。</li>
+                        <li><b>ドラッグ＆ドロップ</b>：ファイルやフォルダーをフォルダーの上に落とすと移動、何もないところに落とすとルートへ移動します。</li>
+                        <li><b>削除</b>：Delete キー（Mac は ⌘ + ⌫）、「×」、右クリックメニュー。フォルダーは中のファイルごと削除します。</li>
+                        <li><b>右クリック（「⋯」）メニュー</b>：開く・エントリーにする・新しいファイル / フォルダー・名前を変更・複製・パスをコピー・折りたたみ・削除。</li>
+                        <li><b>キーボード</b>：↑↓ で移動、→ / ← でフォルダーの開閉、Enter で開く、Shift + F10 でメニュー。</li>
+                        <li>使える拡張子は <code>.ts</code> / <code>.tsx</code> / <code>.mts</code> / <code>.d.ts</code> です。ファイル同士は <code>import { add } from "./util"</code> のように読み込めます（<code>./util.ts</code> / <code>./util.js</code> と書いても可）。▶ の付いたファイル（エントリー）から実行します。</li>
+                    </ul>
+
+                    <h3>tsconfig.json（固定）</h3>
+                    <ul>
+                        <li>ルートの <b>tsconfig.json</b> は常にあり、削除・名前の変更はできません。型チェック・コンパイルはすべてこの設定（<code>tsc -p tsconfig.json</code>）で行います。target や strict などはここで変えてください（ツールバーの「⚙ tsconfig.json」で開けます）。</li>
+                        <li>コメントや末尾のカンマも書けます。<code>paths</code>（例: <code>"@/*": ["./src/*"]</code>）は実行時の import にも効きます。</li>
+                        <li>実行のため、一部だけ上書きします：出力先（<code>outDir</code> / <code>rootDir</code>）、<code>noEmit</code>（常に出力する）、<code>module</code> が CommonJS などのときは <code>esnext</code>。<code>allowImportingTsExtensions</code> があれば <code>rewriteRelativeImportExtensions</code> を付けます。</li>
+                        <li>既定の設定は <code>lib</code> に DOM を含むので、Worker モードで <code>document</code> を書いても型エラーにはならず、実行時のエラーになります。Worker 用に型チェックしたいときは <code>"lib": ["ES2022", "WebWorker"]</code> にしてください。</li>
+                    </ul>
+
+                    <h3>React（JSX）</h3>
+                    <ul>
+                        <li><code>react</code> / <code>react/jsx-runtime</code> / <code>react-dom</code> / <code>react-dom/client</code> を import できます（React 19・開発用ビルド。警告もコンソールに出ます）。型定義（@types/react）も入っています。</li>
+                        <li>画面に出すときは実行先を「DOM（iframe）」にして、プレビューにある <code>&lt;div id="root"&gt;</code> に <code>createRoot</code> で描画してください。「サンプル」の「React Todo アプリ」が例です。</li>
+                        <li>プレビューの中ではフォーム送信と <code>localStorage</code> が使えません（隔離環境のため）。</li>
+                        <li>ほかの npm パッケージ、CSS ファイルは使えません。循環 import（A が B を、B が A を読み込む）も実行できません（型チェックはできます）。</li>
                     </ul>
 
                     <h3>データの扱い</h3>
@@ -1196,6 +1473,24 @@ console.info("done!");
 // const n: number = "hello";
 `;
 
+        // tsconfig.json は常にルートに 1 つ置く（削除・名前の変更はできない）。型チェック・コンパイルはこの設定で行う
+        const DEFAULT_TSCONFIG = `{
+  // コンパイラの設定。このファイルは固定です（削除・名前の変更はできません）
+  // 型チェック・コンパイルはこの設定で行います（実行のため outDir / rootDir / noEmit などだけ上書きします）
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "moduleDetection": "force",
+    "jsx": "react-jsx",
+    "strict": true,
+    "allowImportingTsExtensions": true,
+    "skipLibCheck": true
+  }
+}
+`;
+
         const SAMPLES = {
             ts: { entry: 'main.ts', files: [['main.ts', SAMPLE_TS]] },
             multi: {
@@ -1246,38 +1541,16 @@ createRoot(document.getElementById("root")!).render(<App />);
                     ['src/App.tsx', `import { useState, version } from "react";
 import { Counter } from "@/components/Counter"; // tsconfig.json の paths で "@/" → "src/"
 
-type Todo = { id: number; text: string; done: boolean };
-
 export function App() {
-  const [todos, setTodos] = useState<Todo[]>([
-    { id: 1, text: "tsconfig.json を読む", done: true },
-    { id: 2, text: "JSX を書く", done: false },
-  ]);
-  const [text, setText] = useState("");
-
-  const add = () => {
-    if (!text.trim()) return;
-    setTodos([...todos, { id: Date.now(), text, done: false }]);
-    setText("");
-  };
-  const toggle = (id: number) =>
-    setTodos(todos.map((t) => (t.id === id ? { ...t, done: !t.done } : t)));
-
+  const [name, setName] = useState("TypeScript");
   return (
     <main>
       <h1>Hello, React {version}</h1>
+      <p>
+        名前: <input value={name} onChange={(e) => setName(e.target.value)} />
+      </p>
+      <p>こんにちは、{name || "名無し"} さん！</p>
       <Counter initial={1} />
-      <ul>
-        {todos.map((t) => (
-          <li key={t.id}>
-            <label style={{ textDecoration: t.done ? "line-through" : undefined }}>
-              <input type="checkbox" checked={t.done} onChange={() => toggle(t.id)} /> {t.text}
-            </label>
-          </li>
-        ))}
-      </ul>
-      <input value={text} onChange={(e) => setText(e.target.value)} placeholder="やること" />
-      <button onClick={add}>追加</button>
     </main>
   );
 }
@@ -1301,7 +1574,7 @@ export function Counter({ initial }: Props) {
 }
 `],
                     ['tsconfig.json', `{
-  // tsconfig.json があると、ツールバーの target / strict の代わりにこの設定で型チェック・コンパイルします
+  // コンパイラの設定。このファイルは固定です（削除・名前の変更はできません）
   "compilerOptions": {
     "target": "ES2022",
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
@@ -1318,17 +1591,302 @@ export function Counter({ initial }: Props) {
 `],
                 ]
             },
+            todo: {
+                entry: 'src/main.tsx', mode: 'dom', active: 'src/App.tsx', files: [
+                    ['src/main.tsx', `// React の Todo アプリ（JSX・複数ファイル）。実行先は「DOM（iframe）」でプレビューに描画します
+import { createRoot } from "react-dom/client";
+import { App } from "./App";
+
+createRoot(document.getElementById("root")!).render(<App />);
+`],
+                    ['src/App.tsx', `import { useMemo, useState } from "react";
+import { useTodos } from "@/hooks/useTodos";
+import { TodoInput } from "@/components/TodoInput";
+import { TodoList } from "@/components/TodoList";
+import { FilterBar } from "@/components/FilterBar";
+import type { Filter } from "@/types";
+import { styles } from "@/styles";
+
+export function App() {
+  const { todos, dispatch } = useTodos();
+  const [filter, setFilter] = useState<Filter>("all");
+
+  const visible = useMemo(
+    () => todos.filter((t) => (filter === "all" ? true : filter === "done" ? t.done : !t.done)),
+    [todos, filter],
+  );
+  const left = todos.filter((t) => !t.done).length;
+
+  return (
+    <main style={styles.app}>
+      <h1 style={styles.title}>Todo</h1>
+      <TodoInput onAdd={(text) => dispatch({ type: "add", text })} />
+      <TodoList
+        todos={visible}
+        onToggle={(id) => dispatch({ type: "toggle", id })}
+        onEdit={(id, text) => dispatch({ type: "edit", id, text })}
+        onRemove={(id) => dispatch({ type: "remove", id })}
+      />
+      <FilterBar
+        filter={filter}
+        left={left}
+        hasDone={todos.length > left}
+        onChange={setFilter}
+        onClearDone={() => dispatch({ type: "clearDone" })}
+      />
+    </main>
+  );
+}
+`],
+                    ['src/types.ts', `export type Todo = {
+  id: number;
+  text: string;
+  done: boolean;
+};
+
+export type Filter = "all" | "active" | "done";
+
+// useReducer に渡す操作（判別可能なユニオン型）
+export type Action =
+  | { type: "add"; text: string }
+  | { type: "toggle"; id: number }
+  | { type: "edit"; id: number; text: string }
+  | { type: "remove"; id: number }
+  | { type: "clearDone" };
+`],
+                    ['src/hooks/useTodos.ts', `import { useEffect, useReducer } from "react";
+import type { Action, Todo } from "@/types";
+
+let nextId = 4;
+
+const initialTodos: Todo[] = [
+  { id: 1, text: "左のファイルツリーで App.tsx を開く", done: true },
+  { id: 2, text: "項目をダブルクリックして編集する", done: false },
+  { id: 3, text: "フィルターを切り替える", done: false },
+];
+
+function reducer(todos: Todo[], action: Action): Todo[] {
+  switch (action.type) {
+    case "add":
+      return [...todos, { id: nextId++, text: action.text, done: false }];
+    case "toggle":
+      return todos.map((t) => (t.id === action.id ? { ...t, done: !t.done } : t));
+    case "edit":
+      return todos.map((t) => (t.id === action.id ? { ...t, text: action.text } : t));
+    case "remove":
+      return todos.filter((t) => t.id !== action.id);
+    case "clearDone":
+      return todos.filter((t) => !t.done);
+  }
+}
+
+export function useTodos() {
+  const [todos, dispatch] = useReducer(reducer, initialTodos);
+  useEffect(() => {
+    console.log(\`残り \${todos.filter((t) => !t.done).length} 件 / 全 \${todos.length} 件\`);
+  }, [todos]);
+  return { todos, dispatch };
+}
+`],
+                    ['src/components/TodoInput.tsx', `import { useState } from "react";
+import { styles } from "@/styles";
+
+type Props = { onAdd: (text: string) => void };
+
+// 実行環境の iframe はフォーム送信が禁止なので、<form> ではなく Enter キーとボタンで追加する
+export function TodoInput({ onAdd }: Props) {
+  const [text, setText] = useState("");
+  const add = () => {
+    const t = text.trim();
+    if (!t) return;
+    onAdd(t);
+    setText("");
+  };
+  return (
+    <div style={styles.row}>
+      <input
+        style={styles.input}
+        value={text}
+        placeholder="やることを入力して Enter"
+        onChange={(e) => setText(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && !e.nativeEvent.isComposing) add();
+        }}
+      />
+      <button style={styles.primary} onClick={add}>
+        追加
+      </button>
+    </div>
+  );
+}
+`],
+                    ['src/components/TodoList.tsx', `import type { Todo } from "@/types";
+import { TodoItem } from "./TodoItem";
+import { styles } from "@/styles";
+
+type Props = {
+  todos: Todo[];
+  onToggle: (id: number) => void;
+  onEdit: (id: number, text: string) => void;
+  onRemove: (id: number) => void;
+};
+
+export function TodoList({ todos, onToggle, onEdit, onRemove }: Props) {
+  if (todos.length === 0) return <p style={styles.empty}>項目はありません</p>;
+  return (
+    <ul style={styles.list}>
+      {todos.map((todo) => (
+        <TodoItem
+          key={todo.id}
+          todo={todo}
+          onToggle={() => onToggle(todo.id)}
+          onEdit={(text) => onEdit(todo.id, text)}
+          onRemove={() => onRemove(todo.id)}
+        />
+      ))}
+    </ul>
+  );
+}
+`],
+                    ['src/components/TodoItem.tsx', `import { useState } from "react";
+import type { Todo } from "@/types";
+import { styles } from "@/styles";
+
+type Props = {
+  todo: Todo;
+  onToggle: () => void;
+  onEdit: (text: string) => void;
+  onRemove: () => void;
+};
+
+export function TodoItem({ todo, onToggle, onEdit, onRemove }: Props) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(todo.text);
+
+  const commit = () => {
+    const t = draft.trim();
+    if (t) onEdit(t);
+    else setDraft(todo.text);
+    setEditing(false);
+  };
+
+  return (
+    <li style={styles.item}>
+      <input type="checkbox" checked={todo.done} onChange={onToggle} />
+      {editing ? (
+        <input
+          style={styles.edit}
+          value={draft}
+          autoFocus
+          onChange={(e) => setDraft(e.target.value)}
+          onBlur={commit}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && !e.nativeEvent.isComposing) commit();
+            if (e.key === "Escape") {
+              setDraft(todo.text);
+              setEditing(false);
+            }
+          }}
+        />
+      ) : (
+        <span
+          style={{ ...styles.text, ...(todo.done ? styles.done : {}) }}
+          title="ダブルクリックで編集"
+          onDoubleClick={() => setEditing(true)}
+        >
+          {todo.text}
+        </span>
+      )}
+      <button style={styles.remove} onClick={onRemove} aria-label="削除">
+        ×
+      </button>
+    </li>
+  );
+}
+`],
+                    ['src/components/FilterBar.tsx', `import type { Filter } from "@/types";
+import { styles } from "@/styles";
+
+type Props = {
+  filter: Filter;
+  left: number;
+  hasDone: boolean;
+  onChange: (filter: Filter) => void;
+  onClearDone: () => void;
+};
+
+const labels: Record<Filter, string> = { all: "すべて", active: "未完了", done: "完了" };
+
+export function FilterBar({ filter, left, hasDone, onChange, onClearDone }: Props) {
+  return (
+    <div style={styles.footer}>
+      <span>残り {left} 件</span>
+      <span style={styles.filters}>
+        {(Object.keys(labels) as Filter[]).map((f) => (
+          <button key={f} style={f === filter ? styles.filterOn : styles.filter} onClick={() => onChange(f)}>
+            {labels[f]}
+          </button>
+        ))}
+      </span>
+      <button style={styles.link} onClick={onClearDone} disabled={!hasDone}>
+        完了を削除
+      </button>
+    </div>
+  );
+}
+`],
+                    ['src/styles.ts', `import type { CSSProperties } from "react";
+
+// CSS ファイルは使えないので、スタイルは TypeScript のオブジェクトで書く
+export const styles = {
+  app: { maxWidth: 480, margin: "8px auto", fontFamily: "system-ui, sans-serif" },
+  title: { margin: "0 0 12px", fontSize: 28, color: "#2563eb" },
+  row: { display: "flex", gap: 8 },
+  input: { flex: 1, padding: "8px 10px", fontSize: 14, border: "1px solid #d0d7de", borderRadius: 6 },
+  primary: { padding: "8px 14px", border: 0, borderRadius: 6, background: "#2563eb", color: "#fff", cursor: "pointer" },
+  list: { listStyle: "none", padding: 0, margin: "12px 0" },
+  item: { display: "flex", alignItems: "center", gap: 8, padding: "8px 4px", borderBottom: "1px solid #eaeef2" },
+  text: { flex: 1, cursor: "text" },
+  done: { color: "#8c959f", textDecoration: "line-through" },
+  edit: { flex: 1, padding: "4px 6px", fontSize: 14 },
+  remove: { border: 0, background: "transparent", color: "#cf222e", fontSize: 16, cursor: "pointer" },
+  empty: { color: "#8c959f", textAlign: "center", padding: 16 },
+  footer: { display: "flex", alignItems: "center", gap: 8, fontSize: 13, color: "#57606a" },
+  filters: { display: "flex", gap: 4, margin: "0 auto" },
+  filter: { padding: "2px 8px", border: "1px solid transparent", borderRadius: 4, background: "transparent", cursor: "pointer" },
+  filterOn: { padding: "2px 8px", border: "1px solid #2563eb", borderRadius: 4, background: "#eff4ff", cursor: "pointer" },
+  link: { border: 0, background: "transparent", color: "#57606a", cursor: "pointer", textDecoration: "underline" },
+} satisfies Record<string, CSSProperties>;
+`],
+                    ['tsconfig.json', `{
+  // コンパイラの設定。このファイルは固定です（削除・名前の変更はできません）
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "moduleDetection": "force",
+    "jsx": "react-jsx",
+    "strict": true,
+    "skipLibCheck": true,
+    "paths": {
+      "@/*": ["./src/*"]
+    }
+  },
+  "include": ["src"]
+}
+`],
+                ]
+            },
         };
 
         /* ---------- 設定 ---------- */
-        const defaults = { target: 'es2022', strict: true, autoRun: false, mode: 'worker' };
+        const defaults = { autoRun: false, mode: 'worker' };
         let settings = defaults;
         try { settings = Object.assign({}, defaults, JSON.parse(lsGet(KEY, '{}')) || {}); } catch (e) { }
         const saveSettings = debounce(() => lsSet(KEY, JSON.stringify(settings)), 300);
 
-        const optTarget = $('#optTarget'), optStrict = $('#optStrict'), optAutoRun = $('#optAutoRun');
-        if ([...optTarget.options].some(o => o.value === settings.target)) optTarget.value = settings.target;
-        optStrict.checked = !!settings.strict;
+        const optAutoRun = $('#optAutoRun');
         optAutoRun.checked = !!settings.autoRun;
 
         // 実行先（worker / dom）。URL の run= があれば優先する
@@ -1400,6 +1958,13 @@ export function Counter({ initial }: Props) {
             toast('lz-string の読み込みに失敗しました（共有 URL が使えません）');
         } else {
             initial = projectFromUrl();
+            if (initial) {
+                // 編集中は URL も更新しているので、リロードでは保存したものと同じになる。そのときは保存した側（空のフォルダーなど）を使う
+                const key = (list) => JSON.stringify(list.filter(f => !(isConfig(f.name) && f.content === DEFAULT_TSCONFIG)).map(f => [f.name, f.content]).sort());
+                const saved = sanitizeFiles(settings.files);
+                if (saved.length && key(saved) === key(initial.files)) initial = { files: saved, entry: initial.entry || settings.entry, active: settings.active };
+                else initial.fromUrl = true;
+            }
             const q = new URLSearchParams(location.search);
             if (!initial && (q.has('code') || q.has('files') || /^#code\//.test(location.hash))) {
                 setTimeout(() => toast('URL のコードを復元できませんでした'), 300);
@@ -1411,7 +1976,9 @@ export function Counter({ initial }: Props) {
             else if (typeof settings.code === 'string') initial = { files: [{ name: 'main.ts', content: settings.code }] }; // 1 ファイル時代の保存形式
             else initial = { files: sanitizeFiles(SAMPLES.ts.files), entry: 'main.ts' };
         }
-        let files = initial.files;
+        // tsconfig.json がなければ既定のものを足す（古い保存データ・?code= の共有 URL・サンプルなど）
+        const withConfig = (list) => list.some(f => isConfig(f.name)) ? list : [...list, { name: 'tsconfig.json', content: DEFAULT_TSCONFIG }];
+        let files = withConfig(initial.files);
         let entry = initial.entry;
         let active = initial.active;
         const getFile = (n) => files.find(f => f.name === n);
@@ -1424,13 +1991,14 @@ export function Counter({ initial }: Props) {
             if (!active || !getFile(active)) active = entry || (files[0] && files[0].name);
         }
         fixEntryAndActive();
-        const hasConfig = () => files.some(f => isConfig(f.name));
 
         function persistFiles() {
             settings.files = files.map(f => [f.name, f.content]);
             settings.entry = entry;
             settings.active = active;
-            delete settings.code;
+            settings.dirs = [...extraDirs].filter(d => !files.some(f => f.name.startsWith(d + '/')));
+            settings.treeCollapsed = [...collapsed];
+            delete settings.code; delete settings.target; delete settings.strict;
             saveSettings();
         }
 
@@ -1438,10 +2006,12 @@ export function Counter({ initial }: Props) {
             const u = new URL(location.href);
             u.hash = '';
             ['onBoarding', 'code', 'files', 'filetype'].forEach(k => u.searchParams.delete(k));
-            if (files.length === 1 && files[0].name === 'main.ts') {
-                u.searchParams.set('code', LZString.compressToEncodedURIComponent(files[0].content));
+            // 既定のままの tsconfig.json は URL に入れない（開いたときに足される）
+            const list = files.filter(f => !(isConfig(f.name) && f.content === DEFAULT_TSCONFIG));
+            if (list.length === 1 && list[0].name === 'main.ts') {
+                u.searchParams.set('code', LZString.compressToEncodedURIComponent(list[0].content));
             } else {
-                u.searchParams.set('files', LZString.compressToEncodedURIComponent(JSON.stringify({ f: files.map(f => [f.name, f.content]), e: entry })));
+                u.searchParams.set('files', LZString.compressToEncodedURIComponent(JSON.stringify({ f: list.map(f => [f.name, f.content]), e: entry })));
             }
             if (runMode === 'dom') u.searchParams.set('run', 'dom'); else u.searchParams.delete('run');
             return u.toString();
@@ -1487,28 +2057,7 @@ export function Counter({ initial }: Props) {
                 return (j && typeof j.compilerOptions === 'object' && j.compilerOptions) || {};
             } catch (e) { return {}; }
         }
-        function defaultTsconfig() {
-            const t = optTarget.value;
-            const lib = runMode === 'worker' ? `"${t}", "WebWorker"` : `"${t}", "DOM", "DOM.Iterable"`;
-            return `{
-  // tsconfig.json があると、ツールバーの target / strict の代わりにこの設定で型チェック・コンパイルします
-  "compilerOptions": {
-    "target": "${t}",
-    "lib": [${lib}],
-    "module": "esnext",
-    "moduleResolution": "bundler",
-    "moduleDetection": "force",
-    "jsx": "react-jsx",
-    "strict": ${optStrict.checked}
-  }
-}
-`;
-        }
         function updateConfigUI() {
-            const cfg = hasConfig();
-            optTarget.disabled = optStrict.disabled = cfg;
-            $('#cfgNote').hidden = !cfg;
-            $('#btnTsconfig').textContent = cfg ? 'tsconfig.json を開く' : '＋ tsconfig.json';
             updateMonacoOptions();
         }
 
@@ -1561,7 +2110,13 @@ export function Counter({ initial }: Props) {
                 fallbackTa.value = getFile(name).content;
             }
             settings.active = active; saveSettings();
-            // タブは作り直さず選択だけ切り替える（作り直すとダブルクリックでの名前変更が効かなくなる）
+            // タブ・ツリーは作り直さず選択だけ切り替える（作り直すとダブルクリックでの名前変更が効かなくなる）
+            revealInTree(name);
+            for (const r of treeBody.querySelectorAll('.trow[data-type="file"]')) {
+                const on = r.dataset.path === name;
+                r.classList.toggle('active', on);
+                r.setAttribute('aria-selected', String(on));
+            }
             let found = false;
             for (const t of fileTabsEl.querySelectorAll('.ftab')) {
                 const on = t.dataset.name === name;
@@ -1597,7 +2152,7 @@ export function Counter({ initial }: Props) {
 
         function updateMonacoOptions() {
             if (!tsApi || !tsApi.typescriptDefaults) return;
-            const co = hasConfig() ? configOptions() : {};
+            const co = configOptions();
             const opts = {
                 target: tsApi.ScriptTarget.ESNext, module: tsApi.ModuleKind.ESNext,
                 moduleResolution: 100 /* Bundler */, moduleDetection: 3, strict: true, allowNonTsExtensions: true,
@@ -1649,11 +2204,39 @@ export function Counter({ initial }: Props) {
             }).catch(useFallbackEditor);
         }
 
-        /* ---------- ファイルのタブ（追加・名前の変更・削除・エントリー） ---------- */
+        /* ---------- ファイルのタブとツリー（作成・名前の変更・移動・削除・エントリー） ----------
+           どちらも files（tsrs の仮想ファイル・Monaco のモデルと同じ一覧）を直接操作する。
+           フォルダーはファイルのパスから決まる。中身のない空のフォルダーだけ extraDirs に持つ */
         const fileTabsEl = $('#fileTabs'), optEntry = $('#optEntry');
+        const treeBody = $('#treeBody'), editorPane = $('#editorPane');
         let errorsByFile = {};
+        // 空のフォルダー・折りたたみは保存したプロジェクトのもの。共有 URL で開いたときは引き継がない
+        let extraDirs = new Set(initial.fromUrl ? [] : (Array.isArray(settings.dirs) ? settings.dirs : []).filter(d => typeof d === 'string' && d));
+        let collapsed = new Set(initial.fromUrl ? [] : (Array.isArray(settings.treeCollapsed) ? settings.treeCollapsed : []).filter(d => typeof d === 'string'));
+        let naming = false, renderPending = false; // 名前の入力中は作り直さない（入力欄が消えるため）
+        const baseOf = (p) => p.slice(p.lastIndexOf('/') + 1);
+        const joinPath = (dir, name) => dir ? dir + '/' + name : name;
+        const FIXED_MSG = 'tsconfig.json は固定です（削除・名前の変更・移動はできません）';
+
+        function allDirs() {
+            const set = new Set();
+            const addAll = (p, upto) => { const parts = p.split('/'); for (let i = 1; i <= upto(parts); i++) set.add(parts.slice(0, i).join('/')); };
+            for (const f of files) addAll(f.name, (parts) => parts.length - 1);
+            for (const d of extraDirs) addAll(d, (parts) => parts.length);
+            return set;
+        }
+        function normDir(raw) {
+            const d = String(raw || '').trim().replace(/\\/g, '/').replace(/^(\.\/|\/)+/, '').replace(/\/+$/, '');
+            if (!d || d.split('/').some(p => !p || p === '.' || p === '..')) return { error: 'フォルダー名が正しくありません' };
+            if (!/^[\w.@\-/]+$/.test(d)) return { error: '使える文字は英数字・_ - . @ / だけです' };
+            if (/^(node_modules|__out)(\/|$)/.test(d)) return { error: `${d.split('/')[0]}/ は使えません` };
+            return { dir: d };
+        }
+        // ファイルを移動・削除して空になったフォルダーを残す
+        const keepDir = (d) => { if (d && !files.some(f => f.name.startsWith(d + '/'))) extraDirs.add(d); };
 
         function renderFileTabs() {
+            if (naming) { renderPending = true; return; }
             fileTabsEl.innerHTML = '';
             for (const f of files) {
                 const tab = document.createElement('div');
@@ -1664,7 +2247,7 @@ export function Counter({ initial }: Props) {
                 const nameBtn = document.createElement('button');
                 nameBtn.type = 'button';
                 nameBtn.className = 'ftab-name';
-                nameBtn.title = f.name + (f.name === entry ? '（エントリー）' : '') + ' — ダブルクリックで名前を変更';
+                nameBtn.title = f.name + (f.name === entry ? '（エントリー）' : '') + (isConfig(f.name) ? '' : ' — ダブルクリックで名前を変更');
                 if (f.name === entry) {
                     const mk = document.createElement('span'); mk.className = 'entry-mark'; mk.textContent = '▶';
                     nameBtn.append(mk);
@@ -1676,9 +2259,9 @@ export function Counter({ initial }: Props) {
                     nameBtn.append(b);
                 }
                 nameBtn.addEventListener('click', () => setActive(f.name));
-                nameBtn.addEventListener('dblclick', () => startNameInput(tab, f.name));
+                nameBtn.addEventListener('dblclick', () => { if (!isConfig(f.name)) startNameInput({ replace: tab, oldName: f.name }); });
                 tab.append(nameBtn);
-                if (files.length > 1) {
+                if (!isConfig(f.name)) {
                     const x = document.createElement('button');
                     x.type = 'button'; x.className = 'ftab-close'; x.textContent = '×';
                     x.title = f.name + ' を削除'; x.setAttribute('aria-label', f.name + ' を削除');
@@ -1701,50 +2284,326 @@ export function Counter({ initial }: Props) {
                 const o = document.createElement('option'); o.value = ''; o.textContent = '（なし）'; optEntry.append(o);
             }
             optEntry.value = entry || '';
+            renderTree();
         }
 
-        // 新規作成（tab = null）または名前の変更（tab = 対象のタブ）の入力欄
-        function startNameInput(tab, oldName) {
+        /* --- ツリーの描画 --- */
+        const fileIcon = (n) => isConfig(n) ? ['{}', 'cfg'] : isDecl(n) ? ['D.TS', 'dts'] : /\.tsx$/.test(n) ? ['TSX', 'tsx'] : ['TS', 'ts'];
+        const cmpName = (a, b) => a.localeCompare(b, 'en', { numeric: true, sensitivity: 'base' });
+        function renderTree() {
+            const focused = document.activeElement && document.activeElement.closest && document.activeElement.closest('.trow');
+            const focusKey = focused && treeBody.contains(focused) ? focused.dataset.type + ':' + focused.dataset.path : null;
+            treeBody.innerHTML = '';
+            const dirs = allDirs();
+            const walk = (parent, depth) => {
+                for (const d of [...dirs].filter(x => dirOf(x) === parent).sort(cmpName)) {
+                    addTreeRow('dir', d, depth);
+                    if (!collapsed.has(d)) walk(d, depth + 1);
+                }
+                for (const f of files.filter(x => dirOf(x.name) === parent).sort((a, b) => cmpName(baseOf(a.name), baseOf(b.name)))) {
+                    addTreeRow('file', f.name, depth);
+                }
+            };
+            walk('', 0);
+            if (focusKey) focusTreeRow(...focusKey.split(/:(.*)/s));
+        }
+        function addTreeRow(type, path, depth) {
+            const row = document.createElement('div');
+            row.className = 'trow' + (type === 'file' && path === active ? ' active' : '');
+            row.dataset.type = type;
+            row.dataset.path = path;
+            row.setAttribute('role', 'treeitem');
+            row.setAttribute('aria-level', String(depth + 1));
+            const fixed = type === 'file' && isConfig(path);
+            row.draggable = !fixed;
+            const main = document.createElement('button');
+            main.type = 'button';
+            main.className = 'trow-main';
+            main.style.paddingLeft = (6 + depth * 14) + 'px';
+            const tw = document.createElement('span'); tw.className = 'twisty';
+            const ic = document.createElement('span');
+            const nm = document.createElement('span'); nm.className = 'tname'; nm.textContent = baseOf(path);
+            if (type === 'dir') {
+                const open = !collapsed.has(path);
+                row.setAttribute('aria-expanded', String(open));
+                tw.textContent = open ? '▾' : '▸';
+                ic.className = 'ficon dir'; ic.textContent = open ? '📂' : '📁';
+                main.title = path + '/ — クリックで開閉・ダブルクリックで名前を変更・ドラッグで移動';
+                main.append(tw, ic, nm);
+                const errs = Object.entries(errorsByFile).filter(([n]) => n.startsWith(path + '/')).reduce((a, [, c]) => a + c, 0);
+                if (errs && !open) { const b = document.createElement('span'); b.className = 'ftab-err'; b.textContent = errs; main.append(b); }
+            } else {
+                row.setAttribute('aria-selected', String(path === active));
+                const [label, cls] = fileIcon(path);
+                ic.className = 'ficon ' + cls; ic.textContent = label;
+                main.title = path + (path === entry ? '（エントリー）' : '') + (fixed ? '（固定）' : ' — ダブルクリックで名前を変更・ドラッグで移動');
+                main.append(tw, ic, nm);
+                if (path === entry) { const mk = document.createElement('span'); mk.className = 'entry-mark'; mk.textContent = '▶'; mk.title = 'エントリー'; main.append(mk); }
+                if (fixed) { const lk = document.createElement('span'); lk.className = 'entry-mark'; lk.textContent = '🔒'; lk.title = '固定'; main.append(lk); }
+                const ec = errorsByFile[path];
+                if (ec) { const b = document.createElement('span'); b.className = 'ftab-err'; b.textContent = ec; main.append(b); }
+            }
+            main.addEventListener('click', () => { if (type === 'dir') toggleDir(path); else setActive(path); });
+            main.addEventListener('dblclick', (e) => { if (!fixed) { e.preventDefault(); startRename(type, path); } });
+            main.addEventListener('keydown', (e) => onTreeKey(e, type, path, row));
+            row.addEventListener('contextmenu', (e) => { e.preventDefault(); e.stopPropagation(); openCtx(e.clientX, e.clientY, { type, path }); });
+            row.append(main);
+            // ホバー / フォーカス時の操作ボタン
+            const acts = document.createElement('span');
+            acts.className = 'trow-acts';
+            const act = (label, title, fn) => {
+                const b = document.createElement('button');
+                b.type = 'button'; b.textContent = label; b.title = title; b.setAttribute('aria-label', title + '：' + path);
+                b.tabIndex = -1;
+                b.addEventListener('click', (e) => { e.stopPropagation(); fn(); });
+                acts.append(b);
+            };
+            if (type === 'dir') {
+                act('＋', 'このフォルダーに新しいファイル', () => startNewFile(path));
+                act('📁', 'このフォルダーに新しいフォルダー', () => startNewDir(path));
+            }
+            if (!fixed) {
+                act('✎', '名前を変更（F2）', () => startRename(type, path));
+                act('×', '削除（Delete）', () => type === 'dir' ? deleteFolder(path) : deleteFile(path));
+            }
+            act('⋯', 'メニュー', () => { const r = main.getBoundingClientRect(); openCtx(r.right - 20, r.bottom, { type, path }); });
+            row.append(acts);
+            // ドラッグ＆ドロップで移動
+            row.addEventListener('dragstart', (e) => {
+                if (fixed) { e.preventDefault(); return; }
+                dragItem = { type, path };
+                row.classList.add('dragging');
+                e.dataTransfer.effectAllowed = 'move';
+                try { e.dataTransfer.setData('text/plain', path); } catch (err) { }
+            });
+            row.addEventListener('dragend', () => { dragItem = null; clearDropMarks(); });
+            row.addEventListener('dragover', (e) => {
+                const target = type === 'dir' ? path : dirOf(path);
+                if (!dragItem || !canMove(dragItem, target)) return;
+                e.preventDefault(); e.stopPropagation();
+                e.dataTransfer.dropEffect = 'move';
+                clearDropMarks();
+                const mark = type === 'dir' ? row : (target ? treeBody.querySelector(`.trow[data-type="dir"][data-path="${CSS.escape(target)}"]`) : null);
+                if (mark) mark.classList.add('drop-target'); else treeBody.classList.add('drop-root');
+            });
+            row.addEventListener('drop', (e) => {
+                if (!dragItem) return;
+                e.preventDefault(); e.stopPropagation();
+                const item = dragItem; dragItem = null; clearDropMarks();
+                moveItem(item, type === 'dir' ? path : dirOf(path));
+            });
+            treeBody.append(row);
+        }
+        let dragItem = null;
+        const clearDropMarks = () => {
+            treeBody.classList.remove('drop-root');
+            treeBody.querySelectorAll('.drop-target, .dragging').forEach(el => el.classList.remove('drop-target', 'dragging'));
+        };
+        // 何もないところへのドロップ・右クリックはルート
+        treeBody.addEventListener('dragover', (e) => {
+            if (!dragItem || !canMove(dragItem, '')) return;
+            e.preventDefault(); clearDropMarks(); treeBody.classList.add('drop-root');
+        });
+        treeBody.addEventListener('dragleave', (e) => { if (!treeBody.contains(e.relatedTarget)) clearDropMarks(); });
+        treeBody.addEventListener('drop', (e) => {
+            if (!dragItem) return;
+            e.preventDefault();
+            const item = dragItem; dragItem = null; clearDropMarks();
+            moveItem(item, '');
+        });
+        treeBody.addEventListener('contextmenu', (e) => { e.preventDefault(); openCtx(e.clientX, e.clientY, { type: 'root', path: '' }); });
+
+        function toggleDir(path, open) {
+            const willOpen = open ?? collapsed.has(path);
+            if (willOpen) collapsed.delete(path); else collapsed.add(path);
+            persistFiles();
+            renderTree();
+            focusTreeRow('dir', path);
+        }
+        function focusTreeRow(type, path) {
+            const row = treeBody.querySelector(`.trow[data-type="${type}"][data-path="${CSS.escape(path)}"]`);
+            if (row) row.querySelector('.trow-main').focus();
+        }
+        function revealInTree(name) {
+            let changed = false;
+            const parts = name.split('/');
+            for (let i = 1; i < parts.length; i++) { const d = parts.slice(0, i).join('/'); if (collapsed.delete(d)) changed = true; }
+            if (changed) { persistFiles(); renderTree(); }
+        }
+
+        /* --- キーボード（↑↓ 移動・←→ 開閉・Enter 開く・F2 名前変更・Delete 削除・Shift+F10 メニュー） --- */
+        function onTreeKey(e, type, path, row) {
+            const mains = [...treeBody.querySelectorAll('.trow-main')];
+            const i = mains.indexOf(e.currentTarget);
+            const fixed = type === 'file' && isConfig(path);
+            if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                e.preventDefault();
+                const n = mains[i + (e.key === 'ArrowDown' ? 1 : -1)];
+                if (n) n.focus();
+            } else if (e.key === 'ArrowRight' && type === 'dir') {
+                e.preventDefault();
+                if (collapsed.has(path)) toggleDir(path, true); else if (mains[i + 1]) mains[i + 1].focus();
+            } else if (e.key === 'ArrowLeft') {
+                e.preventDefault();
+                if (type === 'dir' && !collapsed.has(path)) toggleDir(path, false);
+                else if (dirOf(path)) focusTreeRow('dir', dirOf(path));
+            } else if (e.key === 'F2') {
+                e.preventDefault(); startRename(type, path);
+            } else if (e.key === 'Delete' || (e.key === 'Backspace' && (e.metaKey || e.ctrlKey))) {
+                e.preventDefault(); type === 'dir' ? deleteFolder(path) : deleteFile(path);
+            } else if (e.key === 'ContextMenu' || (e.key === 'F10' && e.shiftKey)) {
+                e.preventDefault();
+                const r = e.currentTarget.getBoundingClientRect();
+                openCtx(r.left + 24, r.bottom, { type, path });
+            }
+        }
+
+        /* --- 右クリック（⋯）メニュー --- */
+        const ctxEl = $('#ctxMenu');
+        function openCtx(x, y, item) {
+            const items = [];
+            const sep = () => items.push(null);
+            const add = (label, fn, opt = {}) => items.push({ label, fn, ...opt });
+            const here = item.type === 'dir' ? item.path : item.type === 'file' ? dirOf(item.path) : '';
+            const fixed = item.type === 'file' && isConfig(item.path);
+            if (item.type === 'file') {
+                add('開く', () => setActive(item.path), { kb: 'Enter' });
+                if (isSource(item.path) && item.path !== entry) add('▶ エントリーにする', () => setEntry(item.path));
+                sep();
+            }
+            add('新しいファイル' + (here ? `（${here}/）` : ''), () => startNewFile(here));
+            add('新しいフォルダー' + (here ? `（${here}/）` : ''), () => startNewDir(here));
+            if (item.type !== 'root') {
+                sep();
+                if (!fixed) add('名前を変更・移動', () => startRename(item.type, item.path), { kb: 'F2' });
+                if (item.type === 'file' && !fixed) add('複製', () => duplicateFile(item.path));
+                if (item.type === 'dir') add(collapsed.has(item.path) ? '展開する' : '折りたたむ', () => toggleDir(item.path));
+                add('パスをコピー', () => copyText(item.path + (item.type === 'dir' ? '/' : '')));
+                if (!fixed) { sep(); add('削除', () => item.type === 'dir' ? deleteFolder(item.path) : deleteFile(item.path), { kb: 'Del', danger: true }); }
+            } else {
+                sep();
+                add('すべて折りたたむ', collapseAll);
+            }
+            ctxEl.innerHTML = '';
+            for (const it of items) {
+                if (!it) { ctxEl.append(document.createElement('hr')); continue; }
+                const b = document.createElement('button');
+                b.type = 'button'; b.setAttribute('role', 'menuitem');
+                if (it.danger) b.className = 'danger';
+                const l = document.createElement('span'); l.textContent = it.label;
+                b.append(l);
+                if (it.kb) { const k = document.createElement('span'); k.className = 'kb'; k.textContent = it.kb; b.append(k); }
+                b.addEventListener('click', () => { closeCtx(); it.fn(); });
+                ctxEl.append(b);
+            }
+            ctxEl.hidden = false;
+            const r = ctxEl.getBoundingClientRect();
+            ctxEl.style.left = Math.max(4, Math.min(x, innerWidth - r.width - 4)) + 'px';
+            ctxEl.style.top = Math.max(4, Math.min(y, innerHeight - r.height - 4)) + 'px';
+            ctxEl.querySelector('button').focus();
+        }
+        function closeCtx() { ctxEl.hidden = true; }
+        document.addEventListener('pointerdown', (e) => { if (!ctxEl.hidden && !ctxEl.contains(e.target)) closeCtx(); }, true);
+        window.addEventListener('blur', closeCtx);
+        window.addEventListener('resize', closeCtx);
+        ctxEl.addEventListener('keydown', (e) => {
+            const bs = [...ctxEl.querySelectorAll('button')];
+            const i = bs.indexOf(document.activeElement);
+            if (e.key === 'Escape') { e.preventDefault(); closeCtx(); }
+            else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); bs[(i + (e.key === 'ArrowDown' ? 1 : bs.length - 1)) % bs.length].focus(); }
+            else if (e.key === 'Tab') closeCtx();
+        });
+
+        /* --- 名前の入力欄（タブ・ツリー共通） ---
+           opts: { replace: 置き換える要素, place: (input) => 置き場所, oldName, kind: 'file' | 'dir', value } */
+        function startNameInput(opts = {}) {
+            const kind = opts.kind || 'file';
+            const oldName = opts.oldName || null;
             const input = document.createElement('input');
             input.type = 'text';
-            input.className = 'ftab-input';
+            input.className = opts.tree ? 'tree-input' : 'ftab-input';
             input.spellcheck = false;
-            input.setAttribute('aria-label', oldName ? '新しいファイル名' : '追加するファイル名');
-            input.placeholder = 'src/util.ts';
-            input.value = oldName || suggestName();
+            input.setAttribute('aria-label', kind === 'dir' ? (oldName ? '新しいフォルダー名' : '追加するフォルダー名') : (oldName ? '新しいファイル名（パス）' : '追加するファイル名'));
+            input.placeholder = kind === 'dir' ? 'src/components' : 'src/util.ts';
+            input.value = opts.value ?? oldName ?? suggestName();
+            naming = true;
             let done = false;
             const finish = (commit) => {
                 if (done) return;
                 done = true;
-                const v = input.value;
+                naming = false;
+                const v = input.value.trim();
                 input.remove();
-                if (commit && v.trim() && v.trim() !== oldName) {
-                    if (oldName) renameFile(oldName, v); else addFile(v);
-                } else renderFileTabs();
+                if (commit && v && v !== oldName) {
+                    if (kind === 'dir') { if (oldName) renameFolder(oldName, v); else addFolder(v); }
+                    else if (oldName) renameFile(oldName, v); else addFile(v);
+                } else {
+                    renderPending = false;
+                    renderFileTabs();
+                    if (oldName) focusTreeRow(kind, oldName);
+                }
+                if (renderPending) { renderPending = false; renderFileTabs(); }
             };
             input.addEventListener('keydown', (e) => {
+                e.stopPropagation();
                 if (e.key === 'Enter') { e.preventDefault(); finish(true); }
                 else if (e.key === 'Escape') { e.preventDefault(); finish(false); }
             });
             input.addEventListener('blur', () => finish(true));
-            if (tab) tab.replaceWith(input); else fileTabsEl.append(input);
+            if (opts.place) opts.place(input);
+            else if (opts.replace) opts.replace.replaceWith(input);
+            else fileTabsEl.append(input);
+            if (opts.tree && opts.indent) { input.style.marginLeft = opts.indent; input.style.width = `calc(100% - ${opts.indent} - 4px)`; }
             input.focus();
-            // 拡張子の前までを選択
-            const dot = input.value.lastIndexOf('.');
+            // ファイルは名前の部分（拡張子の前まで）、フォルダーは最後の階層を選択
             const slash = input.value.lastIndexOf('/');
-            input.setSelectionRange(slash + 1, dot > slash ? (input.value.endsWith('.d.ts') ? input.value.length - 5 : dot) : input.value.length);
+            const dot = input.value.lastIndexOf('.');
+            const end = kind === 'dir' ? input.value.length : dot > slash ? (input.value.endsWith('.d.ts') ? input.value.length - 5 : dot) : input.value.length;
+            input.setSelectionRange(slash + 1, end);
         }
-        function suggestName() {
+        const rowOf = (type, path) => treeBody.querySelector(`.trow[data-type="${type}"][data-path="${CSS.escape(path)}"]`);
+        const depthOf = (p) => p ? p.split('/').length : 0;
+        // ツリーで、フォルダー dir の中（なければルートの先頭）に入力欄を出す
+        function placeInTree(dir) {
+            showTreePanel();
+            if (dir) { collapsed.delete(dir); renderTree(); }
+            const row = dir ? rowOf('dir', dir) : null;
+            return {
+                place: (input) => { if (row) row.after(input); else treeBody.prepend(input); },
+                indent: (6 + depthOf(dir) * 14) + 'px', tree: true
+            };
+        }
+        function startNewFile(dir) {
+            startNameInput({ ...placeInTree(dir), value: suggestName(dir) });
+        }
+        function startNewDir(dir) {
+            let n = joinPath(dir, 'folder');
+            for (let i = 2; allDirs().has(n); i++) n = joinPath(dir, 'folder' + i);
+            startNameInput({ ...placeInTree(dir), kind: 'dir', value: n });
+        }
+        function startRename(type, path) {
+            if (type === 'file' && isConfig(path)) { toast(FIXED_MSG); return; }
+            showTreePanel();
+            revealInTree(path);
+            const row = rowOf(type, path);
+            // 入力するのはパス全体（フォルダー部分を書き換えると移動になる）
+            startNameInput({ replace: row || undefined, place: row ? undefined : (i) => treeBody.prepend(i), kind: type, oldName: path, indent: (6 + (depthOf(path) - 1) * 14) + 'px', tree: true });
+        }
+        function suggestName(dir) {
             const useTsx = files.some(f => /\.tsx$/.test(f.name));
-            const dir = (entry && entry.includes('/')) ? entry.slice(0, entry.lastIndexOf('/') + 1) : '';
+            const d = dir !== undefined ? dir : (entry && entry.includes('/')) ? dirOf(entry) : '';
             const base = useTsx ? 'Component' : 'util', ext = useTsx ? '.tsx' : '.ts';
             for (let i = 0; ; i++) {
-                const n = dir + base + (i ? i + 1 : '') + ext;
+                const n = joinPath(d, base + (i ? i + 1 : '') + ext);
                 if (!getFile(n)) return n;
             }
         }
+
+        /* --- ファイル操作 --- */
         function afterFilesChanged() {
             fixEntryAndActive();
+            // 中身ができたフォルダーは extraDirs から外す
+            for (const d of [...extraDirs]) if (files.some(f => f.name.startsWith(d + '/'))) extraDirs.delete(d);
             persistFiles();
             syncUrl();
             renderFileTabs();
@@ -1756,59 +2615,165 @@ export function Counter({ initial }: Props) {
             const r = normalizeName(raw);
             if (r.error) { toast(r.error); renderFileTabs(); return false; }
             if (getFile(r.name)) { toast(`${r.name} はすでにあります`); setActive(r.name); return false; }
-            const f = { name: r.name, content: content ?? (isConfig(r.name) ? defaultTsconfig() : '') };
+            const f = { name: r.name, content: content ?? '' };
             files.push(f);
             if (monacoRef) createModel(f);
             if (!entry && isSource(f.name)) entry = f.name;
             afterFilesChanged();
+            revealInTree(f.name);
             setActive(f.name);
             return true;
         }
+        function addFolder(raw) {
+            const r = normDir(raw);
+            if (r.error) { toast(r.error); renderFileTabs(); return; }
+            if (allDirs().has(r.dir)) { toast(`${r.dir}/ はすでにあります`); renderFileTabs(); focusTreeRow('dir', r.dir); return; }
+            extraDirs.add(r.dir);
+            revealInTree(r.dir + '/x');
+            persistFiles();
+            renderFileTabs();
+            focusTreeRow('dir', r.dir);
+        }
         function renameFile(oldName, raw) {
             const f = getFile(oldName);
-            const r = normalizeName(raw);
             if (!f) return;
+            if (isConfig(oldName)) { toast(FIXED_MSG); renderFileTabs(); return; }
+            const r = normalizeName(raw);
             if (r.error) { toast(r.error); renderFileTabs(); return; }
+            if (isConfig(r.name)) { toast('tsconfig.json はすでにあります'); renderFileTabs(); return; }
             if (getFile(r.name)) { toast(`${r.name} はすでにあります`); renderFileTabs(); return; }
             if (monacoRef) disposeModel(oldName);
             f.name = r.name;
             if (monacoRef) createModel(f);
             if (entry === oldName) entry = isSource(r.name) ? r.name : null;
             if (active === oldName) active = null;
+            keepDir(dirOf(oldName));
             afterFilesChanged();
+            revealInTree(r.name);
             setActive(r.name);
+        }
+        // フォルダーの名前の変更・移動（中のファイルのパスをまとめて書き換える）
+        function renameFolder(oldDir, raw) {
+            const r = normDir(raw);
+            if (r.error) { toast(r.error); renderFileTabs(); return; }
+            const nd = r.dir;
+            if (nd === oldDir) { renderFileTabs(); return; }
+            if (nd.startsWith(oldDir + '/')) { toast('フォルダーを自分の中には移動できません'); renderFileTabs(); return; }
+            const mapName = (n) => (n === oldDir || n.startsWith(oldDir + '/')) ? nd + n.slice(oldDir.length) : n;
+            const moving = files.filter(f => f.name.startsWith(oldDir + '/'));
+            for (const f of moving) {
+                const n = mapName(f.name);
+                const e = normalizeName(n);
+                if (e.error) { toast(e.error); renderFileTabs(); return; }
+                const hit = getFile(n);
+                if (hit && !moving.includes(hit)) { toast(`${n} はすでにあります`); renderFileTabs(); return; }
+            }
+            const newActive = active ? mapName(active) : null;
+            for (const f of moving) {
+                if (monacoRef) disposeModel(f.name);
+                f.name = mapName(f.name);
+                if (monacoRef) createModel(f);
+            }
+            if (entry) entry = mapName(entry);
+            active = null;
+            extraDirs = new Set([...extraDirs].map(mapName));
+            collapsed = new Set([...collapsed].map(mapName));
+            keepDir(dirOf(oldDir));
+            afterFilesChanged();
+            revealInTree(nd + '/x');
+            if (newActive && getFile(newActive)) setActive(newActive, { focus: false });
+            renderTree();
+            focusTreeRow('dir', nd);
         }
         function deleteFile(name) {
             const f = getFile(name);
-            if (!f || files.length <= 1) return;
+            if (!f) return;
+            if (isConfig(name)) { toast(FIXED_MSG); return; }
             if (f.content.trim() && !confirm(`${name} を削除しますか？`)) return;
             files = files.filter(x => x !== f);
             if (monacoRef) disposeModel(name);
             if (entry === name) entry = null;
             const wasActive = active === name;
             if (wasActive) active = null;
+            keepDir(dirOf(name));
             afterFilesChanged();
-            if (wasActive) setActive(active);
+            if (wasActive) setActive(active, { focus: false });
             toast(`${name} を削除しました`);
         }
+        function deleteFolder(dir) {
+            const inside = files.filter(f => f.name.startsWith(dir + '/'));
+            if (inside.some(f => f.content.trim()) && !confirm(`${dir}/ と中の ${inside.length} 個のファイルを削除しますか？`)) return;
+            files = files.filter(f => !inside.includes(f));
+            if (monacoRef) inside.forEach(f => disposeModel(f.name));
+            extraDirs = new Set([...extraDirs].filter(d => d !== dir && !d.startsWith(dir + '/')));
+            collapsed = new Set([...collapsed].filter(d => d !== dir && !d.startsWith(dir + '/')));
+            if (entry && !getFile(entry)) entry = null;
+            const wasActive = active && !getFile(active);
+            if (wasActive) active = null;
+            keepDir(dirOf(dir));
+            afterFilesChanged();
+            if (wasActive) setActive(active, { focus: false });
+            toast(`${dir}/ を削除しました`);
+        }
+        function duplicateFile(name) {
+            const f = getFile(name);
+            const m = name.match(/^(.*?)(\.d\.ts|\.[^./]+)$/);
+            let n;
+            for (let i = 1; ; i++) { n = m[1] + '-copy' + (i > 1 ? i : '') + m[2]; if (!getFile(n)) break; }
+            addFile(n, f.content);
+        }
+        const canMove = (item, targetDir) => {
+            if (item.type === 'file') return dirOf(item.path) !== targetDir;
+            return dirOf(item.path) !== targetDir && targetDir !== item.path && !targetDir.startsWith(item.path + '/');
+        };
+        function moveItem(item, targetDir) {
+            if (!canMove(item, targetDir)) {
+                if (item.type === 'dir' && (targetDir === item.path || targetDir.startsWith(item.path + '/'))) toast('フォルダーを自分の中には移動できません');
+                return;
+            }
+            const to = joinPath(targetDir, baseOf(item.path));
+            if (item.type === 'file') renameFile(item.path, to); else renameFolder(item.path, to);
+            if (item.type === 'file' ? getFile(to) : allDirs().has(to)) toast(`${item.path}${item.type === 'dir' ? '/' : ''} → ${to}${item.type === 'dir' ? '/' : ''}`);
+        }
+        function setEntry(name) {
+            entry = name;
+            persistFiles(); syncUrl(); renderFileTabs();
+            toast(`${name} をエントリーにしました`);
+        }
+        function collapseAll() {
+            collapsed = new Set(allDirs());
+            persistFiles(); renderTree();
+        }
 
-        $('#btnAddFile').addEventListener('click', () => startNameInput(null, null));
+        /* --- ツリーの表示 / 非表示 --- */
+        let showTree = typeof settings.showTree === 'boolean' ? settings.showTree : innerWidth >= 700;
+        function applyTreeUI() {
+            editorPane.classList.toggle('tree-hidden', !showTree);
+            $('#btnTree').setAttribute('aria-pressed', String(showTree));
+        }
+        function showTreePanel() { if (!showTree) { showTree = true; settings.showTree = true; saveSettings(); applyTreeUI(); } }
+        applyTreeUI();
+        $('#btnTree').addEventListener('click', () => { showTree = !showTree; settings.showTree = showTree; saveSettings(); applyTreeUI(); });
+        $('#btnTreeNewFile').addEventListener('click', () => startNewFile(active && !isConfig(active) ? dirOf(active) : ''));
+        $('#btnTreeNewDir').addEventListener('click', () => startNewDir(''));
+        $('#btnTreeCollapse').addEventListener('click', collapseAll);
+
+        $('#btnAddFile').addEventListener('click', () => startNameInput({}));
         optEntry.addEventListener('change', () => {
             if (!optEntry.value) return;
             entry = optEntry.value;
             persistFiles(); syncUrl(); renderFileTabs();
         });
-        $('#btnTsconfig').addEventListener('click', () => {
-            if (hasConfig()) setActive('tsconfig.json');
-            else { addFile('tsconfig.json'); toast('tsconfig.json を追加しました（この設定でコンパイルします）'); }
-        });
+        $('#btnTsconfig').addEventListener('click', () => { revealInTree('tsconfig.json'); setActive('tsconfig.json'); });
 
         // サンプル（または共有 URL）の中身にまるごと入れ替える。直前の状態は「元に戻す」で戻せる
         function loadProject(p, { undoable = true, label = 'サンプルを読み込みました' } = {}) {
-            const prev = { files: files.map(f => [f.name, f.content]), entry, active, mode: runMode };
+            const prev = { files: files.map(f => [f.name, f.content]), entry, active, mode: runMode, dirs: [...extraDirs], collapsed: [...collapsed] };
             if (monacoRef) for (const n of [...models.keys()]) disposeModel(n);
-            files = sanitizeFiles(p.files);
+            files = withConfig(sanitizeFiles(p.files));
             entry = p.entry; active = p.active || p.entry;
+            extraDirs = new Set(p.dirs || []);
+            collapsed = new Set(p.collapsed || []);
             if (monacoRef) for (const f of files) createModel(f);
             if (p.mode && p.mode !== runMode) setMode(p.mode, { quiet: true });
             afterFilesChanged();
@@ -1894,23 +2859,14 @@ onmessage = async (e) => {
         const needsReact = () => files.some(f => /\.tsx$/.test(f.name) || REACT_SPEC_RE.test(f.content));
 
         function compilerArgs() {
-            const common = ['--pretty', 'false', '--outDir', OUT, '--rootDir', '/'];
-            if (hasConfig()) {
-                // tsconfig.json の設定で。実行に必要な出力の設定だけ上書きする
-                const co = configOptions();
-                const args = ['-p', '/tsconfig.json', ...common, '--noEmit', 'false', '--emitDeclarationOnly', 'false'];
-                const mod = String(co.module || '').toLowerCase();
-                const res = String(co.moduleResolution || '').toLowerCase();
-                if ((!mod && !/^node(16|18|20|next)$/.test(res)) || ['commonjs', 'amd', 'umd', 'system', 'none'].includes(mod)) args.push('--module', 'esnext');
-                if (co.allowImportingTsExtensions === true && co.rewriteRelativeImportExtensions !== true) args.push('--rewriteRelativeImportExtensions', 'true');
-                return args;
-            }
-            // Worker モードは Worker 用の型定義（document などがない）で型チェックする
-            const lib = runMode === 'worker' ? ['--lib', optTarget.value + ',webworker'] : [];
-            return [...files.filter(f => !isConfig(f.name)).map(f => '/' + f.name),
-                '--target', optTarget.value, '--module', 'esnext', '--moduleResolution', 'bundler', '--moduleDetection', 'force',
-                '--jsx', 'react-jsx', '--strict', String(optStrict.checked), '--skipLibCheck', 'true',
-                '--allowImportingTsExtensions', 'true', '--rewriteRelativeImportExtensions', 'true', ...common, ...lib];
+            // tsconfig.json の設定で。実行に必要な出力の設定だけ上書きする
+            const co = configOptions();
+            const args = ['-p', '/tsconfig.json', '--pretty', 'false', '--outDir', OUT, '--rootDir', '/', '--noEmit', 'false', '--emitDeclarationOnly', 'false'];
+            const mod = String(co.module || '').toLowerCase();
+            const res = String(co.moduleResolution || '').toLowerCase();
+            if ((!mod && !/^node(16|18|20|next)$/.test(res)) || ['commonjs', 'amd', 'umd', 'system', 'none'].includes(mod)) args.push('--module', 'esnext');
+            if (co.allowImportingTsExtensions === true && co.rewriteRelativeImportExtensions !== true) args.push('--rewriteRelativeImportExtensions', 'true');
+            return args;
         }
 
         function compile() {
@@ -1957,7 +2913,7 @@ onmessage = async (e) => {
                 const errs = diagnostics.filter(d => d.category === 1).length;
                 const crashed = m.exitCode === 5;
                 setStatus(crashed ? 'コンパイラがクラッシュしました: ' + (m.stderr || '').slice(0, 200)
-                    : `TypeScript ${compilerVersion}${hasConfig() ? ' · tsconfig.json' : ''} · ${Math.round(m.ms)}ms · ` + (errs ? `エラー ${errs} 件` : 'エラーなし'), crashed);
+                    : `TypeScript ${compilerVersion} · ${Math.round(m.ms)}ms · ` + (errs ? `エラー ${errs} 件` : 'エラーなし'), crashed);
                 if (runWhenCompiled) { runWhenCompiled = false; execute(m); }
                 else if (optAutoRun.checked) execute(m);
             }
@@ -1971,10 +2927,6 @@ onmessage = async (e) => {
             compileSoon();
         }
 
-        [optTarget, optStrict].forEach(el => el.addEventListener('change', () => {
-            settings.target = optTarget.value; settings.strict = optStrict.checked; saveSettings();
-            latestResult = null; compile();
-        }));
         optAutoRun.addEventListener('change', () => { settings.autoRun = optAutoRun.checked; saveSettings(); });
 
         /* ---------- コンパイル後の JS（開いているファイルの分） ---------- */
@@ -2117,7 +3069,7 @@ globalThis.__pgRequire = function require(name) {
             }
             const sources = files.filter(f => isSource(f.name)).map(f => f.name);
             const decls = files.filter(f => isDecl(f.name)).map(f => f.name);
-            const paths = (hasConfig() && configOptions().paths) || {};
+            const paths = configOptions().paths || {};
             const tryBase = (base) => {
                 if (base === null) return null;
                 const m = base.match(/^(.*)\.(js|jsx|mjs|ts|tsx|mts)$/);
@@ -2497,20 +3449,21 @@ globalThis.__pgRequire = function require(name) {
             steps: () => [
                 { popover: { title: 'TS Playground', description: 'TypeScript / TSX（React）を書いて、型チェック・コンパイル・実行までブラウザ内で行います。複数ファイルと tsconfig.json にも対応しています。コンパイラは tsrs（TypeScript 7 の Rust 移植）の WebAssembly 版です。コードは外部に送信されません。' } },
                 { element: '#editorPane', popover: { title: 'エディター', description: 'ここに TypeScript / TSX を書きます。補完やホバーが使えます。型エラーは波線で表示されます。', side: 'right', align: 'start' } },
+                { element: '#fileTree', popover: { title: 'ファイルツリー', description: 'ファイルとフォルダーの作成・名前の変更・ドラッグ＆ドロップでの移動・削除ができます。右クリックでメニュー、F2 で名前の変更、Delete で削除。「☰」で表示 / 非表示を切り替えます。', side: 'right', align: 'start' } },
                 { element: '#fileTabs', popover: { title: 'ファイル', description: 'タブでファイルを切り替えます。ダブルクリックで名前を変更、「×」で削除。エラーのあるファイルには件数が出ます。', side: 'bottom', align: 'start' } },
                 { element: '#btnAddFile', popover: { title: 'ファイルを追加', description: '「src/util.ts」のようにフォルダ付きの名前も使えます。ほかのファイルからは import { … } from "./util" で読み込めます。', side: 'bottom', align: 'start' } },
                 { element: '.entry-sel', popover: { title: 'エントリー', description: '「▶ 実行」で最初に動かすファイルです。ここから import をたどって実行します。', side: 'bottom', align: 'end' } },
                 { element: '#btnRun', popover: { title: '▶ 実行', description: 'コンパイル後の JS を、隔離環境（サンドボックス）で実行します。Ctrl / ⌘ + Enter でも実行できます。無限ループなどで 2 秒以上固まると自動で止めます。', side: 'bottom', align: 'start' } },
                 { element: '#modeGroup', popover: { title: '実行先', description: 'コードを動かす場所を選びます。選んでいるモードの説明は、すぐ下のバーに常に表示されます。', side: 'bottom', align: 'start' } },
                 { element: '#modeBar', popover: { title: '実行先の説明', description: '今のモードでできること・できないことです。「くわしく」でヘルプタブを開きます。', side: 'bottom', align: 'start' } },
-                { element: '#optGroup', popover: { title: 'コンパイル設定', description: '出力する JS のバージョン（target）と strict を選べます。「＋ tsconfig.json」で tsconfig.json を置くと、代わりにその設定でコンパイルします。「自動実行」をオンにすると、書き換えるたびに実行します。', side: 'bottom', align: 'start' } },
+                { element: '#optGroup', popover: { title: 'コンパイル設定', description: 'コンパイラの設定は固定の tsconfig.json に書きます（「⚙ tsconfig.json」で開けます。target や strict もここで）。「自動実行」をオンにすると、書き換えるたびに実行します。', side: 'bottom', align: 'start' } },
                 { element: '#tabRun', popover: { title: '実行結果', description: 'console.log などの出力が出ます。DOM モードのときは、上に document（DOM）のプレビューも出ます。どちらのモードも、このページや外部にはアクセスできません。', side: 'bottom', align: 'start' } },
                 { element: '#tabJs', popover: { title: 'JS', description: 'コンパイル後の JavaScript です。型エラーがあっても出力されます。', side: 'bottom', align: 'start' } },
                 { element: '#tabDiag', popover: { title: 'エラー', description: '型エラーの一覧です。クリックすると該当箇所へ移動します。', side: 'bottom', align: 'start' } },
                 { element: '#splitMain', popover: { title: '幅を変える', description: 'この仕切りをドラッグすると、エディターと右側の幅を変えられます。DOM モードでは、プレビューとコンソールの間の仕切りで高さも変えられます。ダブルクリックで元に戻ります。', side: 'left', align: 'center' } },
                 { element: '#tabHelp', popover: { title: 'ヘルプ', description: '実行先の違い、隔離環境（サンドボックス）でできること・できないこと、推奨ブラウザなどをまとめています。', side: 'bottom', align: 'end' } },
                 { element: '#btnShare', popover: { title: '共有', description: 'すべてのファイルを圧縮して URL（?files=…。main.ts 1 つだけなら ?code=…）に埋め込み、コピーします。実行先が DOM のときは &run=dom も付きます。公式 Playground の #code/… 形式の URL も開けます。', side: 'bottom', align: 'start' } },
-                { element: '#optSample', popover: { title: 'サンプル', description: 'TypeScript・複数ファイル・React（JSX）+ tsconfig.json のサンプルを読み込みます。読み込んだ直後に出る「元に戻す」で、前のファイルに戻せます。', side: 'bottom', align: 'start' } },
+                { element: '#optSample', popover: { title: 'サンプル', description: 'TypeScript・複数ファイル・React（JSX）・React の Todo アプリのサンプルを読み込みます。読み込んだ直後に出る「元に戻す」で、前のファイルに戻せます。', side: 'bottom', align: 'start' } },
                 { element: '#btnTheme', popover: { title: 'ライト / ダーク', description: '「自動」「ライト」「ダーク」を順に切り替えます。エディターの配色も追従します。', side: 'bottom', align: 'end' } },
                 { element: '#btnHelp', popover: { title: 'ツアーをもう一度', description: 'このボタンでいつでも再表示できます。URLに ?onBoarding=1 を付けて開いても始まります。', side: 'bottom', align: 'end' } }
             ]
