@@ -511,11 +511,6 @@
             color: var(--danger);
         }
 
-        .ftab .entry-mark {
-            color: var(--accent);
-            margin-right: 3px;
-            font-size: 10px;
-        }
 
         .ftab .ftab-err {
             display: inline-block;
@@ -546,23 +541,6 @@
             color: var(--muted);
         }
 
-        .entry-sel {
-            flex: none;
-            display: inline-flex;
-            align-items: center;
-            gap: 4px;
-            font-size: 11px;
-            color: var(--accent);
-            padding-left: 6px;
-            border-left: 1px solid var(--border);
-        }
-
-        .entry-sel select {
-            width: auto;
-            max-width: 11em;
-            padding: 2px 4px;
-            font-size: 12px;
-        }
 
         /* ファイルツリー */
         .editor-body {
@@ -721,10 +699,6 @@
             min-width: 16px;
         }
 
-        .trow .entry-mark {
-            color: var(--accent);
-            font-size: 9px;
-        }
 
         .trow .ftab-err {
             display: inline-block;
@@ -1138,7 +1112,6 @@
                 <button type="button" class="file-add" id="btnTree" title="ファイルツリーの表示 / 非表示" aria-label="ファイルツリーの表示 / 非表示" aria-pressed="true">☰</button>
                 <div class="file-tabs" id="fileTabs" role="tablist" aria-label="ファイル"></div>
                 <button type="button" class="file-add" id="btnAddFile" title="ファイルを追加（.ts / .tsx / .d.ts / tsconfig.json）" aria-label="ファイルを追加">＋</button>
-                <label class="entry-sel" title="実行するときの起点のファイル">▶ <select id="optEntry" aria-label="エントリー（実行の起点）"></select></label>
             </div>
             <div class="editor-body">
                 <nav class="file-tree" id="fileTree" aria-label="ファイルツリー">
@@ -1222,9 +1195,10 @@
                         <li><b>名前の変更・移動</b>：ダブルクリック、F2、「✎」。入力するのはパス全体なので、フォルダー部分を書き換えると移動になります。フォルダーの名前を変えると、中のファイルもまとめて変わります。</li>
                         <li><b>ドラッグ＆ドロップ</b>：ファイルやフォルダーをフォルダーの上に落とすと移動、何もないところに落とすとルートへ移動します。</li>
                         <li><b>削除</b>：Delete キー（Mac は ⌘ + ⌫）、「×」、右クリックメニュー。フォルダーは中のファイルごと削除します。</li>
-                        <li><b>右クリック（「⋯」）メニュー</b>：開く・エントリーにする・新しいファイル / フォルダー・名前を変更・複製・パスをコピー・折りたたみ・削除。</li>
+                        <li><b>右クリック（「⋯」）メニュー</b>：開く・新しいファイル / フォルダー・名前を変更・複製・パスをコピー・折りたたみ・削除。</li>
                         <li><b>キーボード</b>：↑↓ で移動、→ / ← でフォルダーの開閉、Enter で開く、Shift + F10 でメニュー。</li>
-                        <li>使える拡張子は <code>.ts</code> / <code>.tsx</code> / <code>.mts</code> / <code>.d.ts</code> です。ファイル同士は <code>import { add } from "./util"</code> のように読み込めます（<code>./util.ts</code> / <code>./util.js</code> と書いても可）。▶ の付いたファイル（エントリー）から実行します。</li>
+                        <li>使える拡張子は <code>.ts</code> / <code>.tsx</code> / <code>.mts</code> / <code>.d.ts</code> です。ファイル同士は <code>import { add } from "./util"</code> のように読み込めます（<code>./util.ts</code> / <code>./util.js</code> と書いても可）。</li>
+                        <li><b>どのファイルから実行するか</b>は名前で決まります：<code>index.ts</code> / <code>index.tsx</code>（<code>src/</code> などの下でも可）→ なければ <code>main.ts</code> / <code>main.tsx</code> → なければ最初のファイル。同じ名前が複数あるときは、ルートに近いほうです（本家 Playground v2 と同じく、選ぶ欄はありません）。「▶ 実行」ボタンにマウスを乗せると、どのファイルから実行するかが出ます。</li>
                     </ul>
 
                     <h3>tsconfig.json（固定）</h3>
@@ -1270,7 +1244,7 @@
                     <ul>
                         <li><kbd>Ctrl</kbd> / <kbd>⌘</kbd> + <kbd>Enter</kbd>：実行</li>
                         <li><code>?code=…</code>：lz-string で圧縮したコード（main.ts 1 つだけのとき。公式 Playground の <code>#code/…</code> も開けます）</li>
-                        <li><code>?files=…</code>：複数ファイル（ファイル名・中身・エントリー）を lz-string で圧縮したもの。「共有」で自動的に切り替わります</li>
+                        <li><code>?files=…</code>：複数ファイル（ファイル名・中身）を lz-string で圧縮したもの。「共有」で自動的に切り替わります</li>
                         <li><code>&amp;run=dom</code>：DOM モードで開く</li>
                         <li><code>?onBoarding=1</code>：使い方ツアーを表示</li>
                         <li>仕切り（エディターと右側の間、プレビューとコンソールの間）はドラッグで大きさを変えられます。ダブルクリックで元に戻ります。</li>
@@ -1488,11 +1462,11 @@ console.info("done!");
 `;
 
         const SAMPLES = {
-            ts: { entry: 'main.ts', files: [['main.ts', SAMPLE_TS]] },
+            ts: { files: [['main.ts', SAMPLE_TS]] },
             multi: {
-                entry: 'main.ts', files: [
+                files: [
                     ['main.ts', `// 複数ファイルのサンプル：ほかのファイルを import して使えます
-// 「＋」でファイルを追加、タブのダブルクリックで名前を変更、「▶」の欄で実行の起点（エントリー）を選べます
+// 「＋」でファイルを追加、タブのダブルクリックで名前を変更できます。実行は main.ts（index.ts があればそちら）から始まります
 import { sum, average } from "./lib/math";
 import { formatUser, type User } from "./lib/user";
 
@@ -1526,7 +1500,7 @@ export function formatUser(user: User): string {
                 ]
             },
             react: {
-                entry: 'src/main.tsx', mode: 'dom', files: [
+                mode: 'dom', files: [
                     ['src/main.tsx', `// React（JSX）のサンプル。実行先は「DOM（iframe）」で、プレビューに描画します
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
@@ -1588,7 +1562,7 @@ export function Counter({ initial }: Props) {
                 ]
             },
             todo: {
-                entry: 'src/main.tsx', mode: 'dom', active: 'src/App.tsx', files: [
+                mode: 'dom', active: 'src/App.tsx', files: [
                     ['src/main.tsx', `// React の Todo アプリ（JSX・複数ファイル）。実行先は「DOM（iframe）」でプレビューに描画します
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
@@ -1932,7 +1906,7 @@ export const styles = {
                 if (fq) {
                     const data = JSON.parse(LZString.decompressFromEncodedURIComponent(fq));
                     const files = sanitizeFiles(data.f);
-                    if (files.length) return { files, entry: data.e };
+                    if (files.length) return { files };
                 }
                 const cq = q.get('code');
                 if (cq) {
@@ -1956,7 +1930,7 @@ export const styles = {
                 // 編集中は URL も更新しているので、リロードでは保存したものと同じになる。そのときは保存した側（空のフォルダーなど）を使う
                 const key = (list) => JSON.stringify(list.filter(f => !(isConfig(f.name) && f.content === DEFAULT_TSCONFIG)).map(f => [f.name, f.content]).sort());
                 const saved = sanitizeFiles(settings.files);
-                if (saved.length && key(saved) === key(initial.files)) initial = { files: saved, entry: initial.entry || settings.entry, active: settings.active };
+                if (saved.length && key(saved) === key(initial.files)) initial = { files: saved, active: settings.active };
                 else initial.fromUrl = true;
             }
             const q = new URLSearchParams(location.search);
@@ -1966,29 +1940,42 @@ export const styles = {
         }
         if (!initial) {
             const saved = sanitizeFiles(settings.files);
-            if (saved.length) initial = { files: saved, entry: settings.entry, active: settings.active };
+            if (saved.length) initial = { files: saved, active: settings.active };
             else if (typeof settings.code === 'string') initial = { files: [{ name: 'main.ts', content: settings.code }] }; // 1 ファイル時代の保存形式
-            else initial = { files: sanitizeFiles(SAMPLES.ts.files), entry: 'main.ts' };
+            else initial = { files: sanitizeFiles(SAMPLES.ts.files) };
         }
         // tsconfig.json がなければ既定のものを足す（古い保存データ・?code= の共有 URL・サンプルなど）
         const withConfig = (list) => list.some(f => isConfig(f.name)) ? list : [...list, { name: 'tsconfig.json', content: DEFAULT_TSCONFIG }];
         let files = withConfig(initial.files);
-        let entry = initial.entry;
+        let entry = null; // 実行の起点。選ぶ UI はなく、ファイル名から決める（findEntry）
         let active = initial.active;
         const getFile = (n) => files.find(f => f.name === n);
-        function fixEntryAndActive() {
-            const sources = files.filter(f => isSource(f.name));
-            if (!entry || !getFile(entry) || !isSource(entry)) {
-                const pick = sources.find(f => /(^|\/)(main|index)\.tsx?$/.test(f.name)) || sources[0];
-                entry = pick ? pick.name : null;
+        // 実行の起点：index.ts / .tsx / .mts → なければ main.* → なければ最初のファイル（本家 Playground v2 と同じく名前で決める）
+        // 同じ名前が複数あるときは、ルートに近いもの（index.ts → src/index.ts）を優先する
+        function findEntry() {
+            const sources = files.filter(f => isSource(f.name)).map(f => f.name);
+            const depth = (n) => n.split('/').length;
+            const extRank = (n) => ['.ts', '.tsx', '.mts'].findIndex(e => n.endsWith(e));
+            const byPlace = (a, b) => depth(a) - depth(b) || extRank(a) - extRank(b) || cmpPath(a, b);
+            for (const base of ['index', 'main']) {
+                const hit = sources.filter(n => baseName(n).replace(/\.(tsx?|mts)$/, '') === base).sort(byPlace)[0];
+                if (hit) return hit;
             }
+            return sources.sort(byPlace)[0] || null;
+        }
+        const baseName = (n) => n.slice(n.lastIndexOf('/') + 1);
+        const cmpPath = (a, b) => a.localeCompare(b, 'en', { numeric: true, sensitivity: 'base' });
+        function fixEntryAndActive() {
+            entry = findEntry();
             if (!active || !getFile(active)) active = entry || (files[0] && files[0].name);
+            const rb = document.getElementById('btnRun');
+            if (rb) rb.title = 'コンパイルして実行（Ctrl / ⌘ + Enter）— ' + (entry ? `${entry} から実行します（index、なければ main の名前のファイル）` : '実行できるファイルがありません');
         }
         fixEntryAndActive();
 
         function persistFiles() {
             settings.files = files.map(f => [f.name, f.content]);
-            settings.entry = entry;
+            delete settings.entry;
             settings.active = active;
             settings.dirs = [...extraDirs].filter(d => !files.some(f => f.name.startsWith(d + '/')));
             settings.treeCollapsed = [...collapsed];
@@ -2005,7 +1992,7 @@ export const styles = {
             if (list.length === 1 && list[0].name === 'main.ts') {
                 u.searchParams.set('code', LZString.compressToEncodedURIComponent(list[0].content));
             } else {
-                u.searchParams.set('files', LZString.compressToEncodedURIComponent(JSON.stringify({ f: list.map(f => [f.name, f.content]), e: entry })));
+                u.searchParams.set('files', LZString.compressToEncodedURIComponent(JSON.stringify({ f: list.map(f => [f.name, f.content]) })));
             }
             if (runMode === 'dom') u.searchParams.set('run', 'dom'); else u.searchParams.delete('run');
             return u.toString();
@@ -2198,10 +2185,10 @@ export const styles = {
             }).catch(useFallbackEditor);
         }
 
-        /* ---------- ファイルのタブとツリー（作成・名前の変更・移動・削除・エントリー） ----------
+        /* ---------- ファイルのタブとツリー（作成・名前の変更・移動・削除） ----------
            どちらも files（tsrs の仮想ファイル・Monaco のモデルと同じ一覧）を直接操作する。
            フォルダーはファイルのパスから決まる。中身のない空のフォルダーだけ extraDirs に持つ */
-        const fileTabsEl = $('#fileTabs'), optEntry = $('#optEntry');
+        const fileTabsEl = $('#fileTabs');
         const treeBody = $('#treeBody'), editorPane = $('#editorPane');
         let errorsByFile = {};
         // 空のフォルダー・折りたたみは保存したプロジェクトのもの。共有 URL で開いたときは引き継がない
@@ -2241,11 +2228,7 @@ export const styles = {
                 const nameBtn = document.createElement('button');
                 nameBtn.type = 'button';
                 nameBtn.className = 'ftab-name';
-                nameBtn.title = f.name + (f.name === entry ? '（エントリー）' : '') + (isConfig(f.name) ? '' : ' — ダブルクリックで名前を変更');
-                if (f.name === entry) {
-                    const mk = document.createElement('span'); mk.className = 'entry-mark'; mk.textContent = '▶';
-                    nameBtn.append(mk);
-                }
+                nameBtn.title = f.name + (isConfig(f.name) ? '' : ' — ダブルクリックで名前を変更');
                 nameBtn.append(document.createTextNode(f.name));
                 const ec = errorsByFile[f.name];
                 if (ec) {
@@ -2266,18 +2249,6 @@ export const styles = {
             }
             const act = fileTabsEl.querySelector('.ftab[aria-selected="true"]');
             if (act && act.scrollIntoView) act.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-            // エントリーの選択肢
-            optEntry.innerHTML = '';
-            const sources = files.filter(f => isSource(f.name));
-            for (const f of sources) {
-                const o = document.createElement('option');
-                o.value = f.name; o.textContent = f.name;
-                optEntry.append(o);
-            }
-            if (!sources.length) {
-                const o = document.createElement('option'); o.value = ''; o.textContent = '（なし）'; optEntry.append(o);
-            }
-            optEntry.value = entry || '';
             renderTree();
         }
 
@@ -2330,9 +2301,8 @@ export const styles = {
                 row.setAttribute('aria-selected', String(path === active));
                 const [label, cls] = fileIcon(path);
                 ic.className = 'ficon ' + cls; ic.textContent = label;
-                main.title = path + (path === entry ? '（エントリー）' : '') + (fixed ? ' — コンパイラの設定（削除・名前の変更はできません）' : ' — ダブルクリックで名前を変更・ドラッグで移動');
+                main.title = path + (fixed ? ' — コンパイラの設定（削除・名前の変更はできません）' : ' — ダブルクリックで名前を変更・ドラッグで移動');
                 main.append(tw, ic, nm);
-                if (path === entry) { const mk = document.createElement('span'); mk.className = 'entry-mark'; mk.textContent = '▶'; mk.title = 'エントリー'; main.append(mk); }
                 const ec = errorsByFile[path];
                 if (ec) { const b = document.createElement('span'); b.className = 'ftab-err'; b.textContent = ec; main.append(b); }
             }
@@ -2461,7 +2431,6 @@ export const styles = {
             const fixed = item.type === 'file' && isConfig(item.path);
             if (item.type === 'file') {
                 add('開く', () => setActive(item.path), { kb: 'Enter' });
-                if (isSource(item.path) && item.path !== entry) add('▶ エントリーにする', () => setEntry(item.path));
                 sep();
             }
             add('新しいファイル' + (here ? `（${here}/）` : ''), () => startNewFile(here));
@@ -2611,7 +2580,6 @@ export const styles = {
             const f = { name: r.name, content: content ?? '' };
             files.push(f);
             if (monacoRef) createModel(f);
-            if (!entry && isSource(f.name)) entry = f.name;
             afterFilesChanged();
             revealInTree(f.name);
             setActive(f.name);
@@ -2728,11 +2696,6 @@ export const styles = {
             if (item.type === 'file') renameFile(item.path, to); else renameFolder(item.path, to);
             if (item.type === 'file' ? getFile(to) : allDirs().has(to)) toast(`${item.path}${item.type === 'dir' ? '/' : ''} → ${to}${item.type === 'dir' ? '/' : ''}`);
         }
-        function setEntry(name) {
-            entry = name;
-            persistFiles(); syncUrl(); renderFileTabs();
-            toast(`${name} をエントリーにしました`);
-        }
         function collapseAll() {
             collapsed = new Set(allDirs());
             persistFiles(); renderTree();
@@ -2752,18 +2715,13 @@ export const styles = {
         $('#btnTreeCollapse').addEventListener('click', collapseAll);
 
         $('#btnAddFile').addEventListener('click', () => startNameInput({}));
-        optEntry.addEventListener('change', () => {
-            if (!optEntry.value) return;
-            entry = optEntry.value;
-            persistFiles(); syncUrl(); renderFileTabs();
-        });
 
         // サンプル（または共有 URL）の中身にまるごと入れ替える。直前の状態は「元に戻す」で戻せる
         function loadProject(p, { undoable = true, label = 'サンプルを読み込みました' } = {}) {
-            const prev = { files: files.map(f => [f.name, f.content]), entry, active, mode: runMode, dirs: [...extraDirs], collapsed: [...collapsed] };
+            const prev = { files: files.map(f => [f.name, f.content]), active, mode: runMode, dirs: [...extraDirs], collapsed: [...collapsed] };
             if (monacoRef) for (const n of [...models.keys()]) disposeModel(n);
             files = withConfig(sanitizeFiles(p.files));
-            entry = p.entry; active = p.active || p.entry;
+            active = p.active || null;
             extraDirs = new Set(p.dirs || []);
             collapsed = new Set(p.collapsed || []);
             if (monacoRef) for (const f of files) createModel(f);
@@ -3443,7 +3401,6 @@ globalThis.__pgRequire = function require(name) {
                 { element: '#fileTree', popover: { title: 'ファイルツリー', description: 'ファイルとフォルダーの作成・名前の変更・ドラッグ＆ドロップでの移動・削除ができます。右クリックでメニュー、F2 で名前の変更、Delete で削除。「☰」で表示 / 非表示を切り替えます。', side: 'right', align: 'start' } },
                 { element: '#fileTabs', popover: { title: 'ファイル', description: 'タブでファイルを切り替えます。ダブルクリックで名前を変更、「×」で削除。エラーのあるファイルには件数が出ます。', side: 'bottom', align: 'start' } },
                 { element: '#btnAddFile', popover: { title: 'ファイルを追加', description: '「src/util.ts」のようにフォルダ付きの名前も使えます。ほかのファイルからは import { … } from "./util" で読み込めます。', side: 'bottom', align: 'start' } },
-                { element: '.entry-sel', popover: { title: 'エントリー', description: '「▶ 実行」で最初に動かすファイルです。ここから import をたどって実行します。', side: 'bottom', align: 'end' } },
                 { element: '#btnRun', popover: { title: '▶ 実行', description: 'コンパイル後の JS を、隔離環境（サンドボックス）で実行します。Ctrl / ⌘ + Enter でも実行できます。無限ループなどで 2 秒以上固まると自動で止めます。', side: 'bottom', align: 'start' } },
                 { element: '#modeGroup', popover: { title: '実行先', description: 'コードを動かす場所を選びます。選んでいるモードの説明は、すぐ下のバーに常に表示されます。', side: 'bottom', align: 'start' } },
                 { element: '#modeBar', popover: { title: '実行先の説明', description: '今のモードでできること・できないことです。「くわしく」でヘルプタブを開きます。', side: 'bottom', align: 'start' } },

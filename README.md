@@ -123,8 +123,8 @@ AI に貼り付ける前の文章から、個人情報・社内情報・認証�
 TypeScript の Playground です。型チェックとコンパイルは [tsrs](https://github.com/oxc-project/tsrs)（TypeScript 7 の Rust 移植）の WebAssembly 版を Web Worker で動かし、ブラウザ内だけで行います。エディターは Monaco Editor です。
 
 - 型エラーはエディターの波線と「エラー」タブに表示（tsrs の診断を Monaco のマーカーに変換。Monaco 内蔵の TS は補完・ホバー用）。ファイルのタブにもエラー件数を表示
-- ファイルツリー（「☰」で表示 / 非表示）: ファイル・フォルダーの作成、名前の変更・移動（ダブルクリック / F2。パスごと書き換えると移動。フォルダーは中身ごと）、ドラッグ＆ドロップで移動、削除（Delete / ⌘⌫。フォルダーは中身ごと）、複製、パスのコピー、エントリーの指定、折りたたみ。右クリック（「⋯」）メニューとキーボード（↑↓←→ / Enter / Shift+F10）にも対応。ツリーとタブは、tsrs の仮想ファイル・Monaco のモデルと同じファイル一覧を直接操作する。空のフォルダーと折りたたみ状態も保存
-- 複数ファイル: `.ts` / `.tsx` / `.mts` / `.d.ts`。▶ の付いたエントリーから `import` をたどって実行（`./util` / `./util.ts` / `./util.js` のどれでも可）。各ファイルを data: URL のモジュールにして指定子を書き換える方式で、循環 import は実行できない（型チェックは可）
+- ファイルツリー（「☰」で表示 / 非表示）: ファイル・フォルダーの作成、名前の変更・移動（ダブルクリック / F2。パスごと書き換えると移動。フォルダーは中身ごと）、ドラッグ＆ドロップで移動、削除（Delete / ⌘⌫。フォルダーは中身ごと）、複製、パスのコピー、折りたたみ。右クリック（「⋯」）メニューとキーボード（↑↓←→ / Enter / Shift+F10）にも対応。ツリーとタブは、tsrs の仮想ファイル・Monaco のモデルと同じファイル一覧を直接操作する。空のフォルダーと折りたたみ状態も保存
+- 複数ファイル: `.ts` / `.tsx` / `.mts` / `.d.ts`。実行の起点は名前で決まる（`index.ts(x)` → なければ `main.ts(x)` → なければ最初のファイル。同名が複数ならルートに近いほう。本家 Playground v2 と同じく選ぶ UI はない）。そこから `import` をたどって実行（`./util` / `./util.ts` / `./util.js` のどれでも可）。各ファイルを data: URL のモジュールにして指定子を書き換える方式で、循環 import は実行できない（型チェックは可）
 - tsconfig.json（固定）: ルートに常に置き、削除・名前の変更はできない。型チェック・コンパイルはすべて `tsc -p tsconfig.json`（target / strict などもここで指定。ツールバーには設定を置かない）。コメント・末尾カンマ可。`paths` は実行時の import にも効く。実行のために `outDir` / `rootDir` / `noEmit: false` を上書きし、`module` が CommonJS などなら `esnext`、`allowImportingTsExtensions` があれば `rewriteRelativeImportExtensions` を付ける。既定のままの tsconfig.json は共有 URL に入れない（開いたときに足す）
 - React（JSX）: tsrs の `jsx: react-jsx` でコンパイルし、`react` / `react/jsx-runtime` / `react-dom` / `react-dom/client` を import できる（React 19 の CommonJS development ビルドを `docs/vendor/` から読み、実行環境の中で評価。警告もコンソールに出る）。型定義（@types/react / @types/react-dom）は tsrs の仮想ファイルの `node_modules/@types` と Monaco に入れる。DOM モードのプレビューには `<div id="root">` がある
 - 「▶ 実行」（Ctrl / ⌘ + Enter）で、コンパイル後の JS を隔離環境で実行。実行先は 2 つ
@@ -134,7 +134,7 @@ TypeScript の Playground です。型チェックとコンパイルは [tsrs](h
 - 実行先の説明はツールバー下のバーに常時表示。ヘルプタブ: 実行先の違い・隔離環境でできること / できないこと・データの扱い・推奨ブラウザ（PC の Chrome）
 - 仕切りのドラッグ（タッチ・矢印キーも可）で、エディターと右側の幅、プレビューとコンソールの高さを変更。サイズは保存され、ダブルクリックで元に戻る
 - コンパイル後の JS の表示・コピー。コードが動くのは「▶ 実行」を押したときだけ（自動実行はない。共有リンクを開いただけでは動かない）
-- `?code=<lz-string で圧縮したコード>`（main.ts 1 つだけのとき）/ `?files=<ファイル名・中身・エントリーを lz-string で圧縮した JSON>` で共有（「共有」ボタンで URL をコピー。編集中も URL を更新。DOM モードなら `&run=dom` も付く）。公式 Playground の `#code/…` 形式も開けます
+- `?code=<lz-string で圧縮したコード>`（main.ts 1 つだけのとき）/ `?files=<ファイル名・中身を lz-string で圧縮した JSON>` で共有（「共有」ボタンで URL をコピー。編集中も URL を更新。DOM モードなら `&run=dom` も付く）。公式 Playground の `#code/…` 形式も開けます
 - サンプル: TypeScript（1 ファイル）・複数ファイル（import）・React（JSX）・React Todo アプリ（useReducer・コンポーネント分割・paths・ダブルクリックで編集・フィルター）。読み込み直後の「元に戻す」で前のファイルに戻せる
 - 実行するモジュールは data: URL で読み込むので、このツールだけ CSP の `script-src` に `data:` を足している（`<meta name="tool:csp">`）
 - `file://` ではワーカーが動かないので、公開 URL か `python3 -m http.server` で開きます
