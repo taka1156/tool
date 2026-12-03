@@ -1123,10 +1123,6 @@
                 <option value="dom">DOM（iframe）</option>
             </select>
         </div>
-        <div class="group" id="optGroup">
-            <button id="btnTsconfig" type="button" title="コンパイラの設定（tsconfig.json）を開く">⚙ tsconfig.json</button>
-            <label class="chk"><input type="checkbox" id="optAutoRun"> 自動実行</label>
-        </div>
         <span id="status" role="status">コンパイラを読み込み中…</span>
     </div>
     <div class="mode-bar" id="modeBar">
@@ -1233,7 +1229,7 @@
 
                     <h3>tsconfig.json（固定）</h3>
                     <ul>
-                        <li>ルートの <b>tsconfig.json</b> は常にあり、削除・名前の変更はできません。型チェック・コンパイルはすべてこの設定（<code>tsc -p tsconfig.json</code>）で行います。target や strict などはここで変えてください（ツールバーの「⚙ tsconfig.json」で開けます）。</li>
+                        <li>ルートの <b>tsconfig.json</b> は常にあり、削除・名前の変更はできません。型チェック・コンパイルはすべてこの設定（<code>tsc -p tsconfig.json</code>）で行います。target や strict などはここで変えてください（ツリーやタブの tsconfig.json から開けます）。</li>
                         <li>コメントや末尾のカンマも書けます。<code>paths</code>（例: <code>"@/*": ["./src/*"]</code>）は実行時の import にも効きます。</li>
                         <li>実行のため、一部だけ上書きします：出力先（<code>outDir</code> / <code>rootDir</code>）、<code>noEmit</code>（常に出力する）、<code>module</code> が CommonJS などのときは <code>esnext</code>。<code>allowImportingTsExtensions</code> があれば <code>rewriteRelativeImportExtensions</code> を付けます。</li>
                         <li>既定の設定は <code>lib</code> に DOM を含むので、Worker モードで <code>document</code> を書いても型エラーにはならず、実行時のエラーになります。Worker 用に型チェックしたいときは <code>"lib": ["ES2022", "WebWorker"]</code> にしてください。</li>
@@ -1252,7 +1248,7 @@
                         <li>型チェック・コンパイル・実行は、すべてこのブラウザの中で行います。コードを外部のサーバーに送ることはありません。</li>
                         <li>コードはこのブラウザに自動保存されます（共有 URL で開いたときは、その URL のコードが優先されます）。</li>
                         <li>「共有」はコードを圧縮して URL に入れるだけです。リンクを渡した相手には中身が見えます。</li>
-                        <li>共有リンクを開いただけでは実行されません（「▶ 実行」を押すまで）。ただし「自動実行」をオンにしていると、開いた時点で動きます。</li>
+                        <li>共有リンクを開いただけでは実行されません。コードが動くのは「▶ 実行」（Ctrl / ⌘ + Enter）を押したときだけです。</li>
                     </ul>
 
                     <h3>できないこと</h3>
@@ -1881,13 +1877,11 @@ export const styles = {
         };
 
         /* ---------- 設定 ---------- */
-        const defaults = { autoRun: false, mode: 'worker' };
+        const defaults = { mode: 'worker' };
         let settings = defaults;
         try { settings = Object.assign({}, defaults, JSON.parse(lsGet(KEY, '{}')) || {}); } catch (e) { }
         const saveSettings = debounce(() => lsSet(KEY, JSON.stringify(settings)), 300);
 
-        const optAutoRun = $('#optAutoRun');
-        optAutoRun.checked = !!settings.autoRun;
 
         // 実行先（worker / dom）。URL の run= があれば優先する
         const optMode = $('#optMode');
@@ -1998,7 +1992,7 @@ export const styles = {
             settings.active = active;
             settings.dirs = [...extraDirs].filter(d => !files.some(f => f.name.startsWith(d + '/')));
             settings.treeCollapsed = [...collapsed];
-            delete settings.code; delete settings.target; delete settings.strict;
+            delete settings.code; delete settings.target; delete settings.strict; delete settings.autoRun;
             saveSettings();
         }
 
@@ -2764,7 +2758,6 @@ export const styles = {
             entry = optEntry.value;
             persistFiles(); syncUrl(); renderFileTabs();
         });
-        $('#btnTsconfig').addEventListener('click', () => { revealInTree('tsconfig.json'); setActive('tsconfig.json'); });
 
         // サンプル（または共有 URL）の中身にまるごと入れ替える。直前の状態は「元に戻す」で戻せる
         function loadProject(p, { undoable = true, label = 'サンプルを読み込みました' } = {}) {
@@ -2914,8 +2907,8 @@ onmessage = async (e) => {
                 const crashed = m.exitCode === 5;
                 setStatus(crashed ? 'コンパイラがクラッシュしました: ' + (m.stderr || '').slice(0, 200)
                     : `TypeScript ${compilerVersion} · ${Math.round(m.ms)}ms · ` + (errs ? `エラー ${errs} 件` : 'エラーなし'), crashed);
+                // 実行は「▶ 実行」を押したときだけ（共有リンクを開いただけ・書き換えただけでは動かさない）
                 if (runWhenCompiled) { runWhenCompiled = false; execute(m); }
-                else if (optAutoRun.checked) execute(m);
             }
         }
 
@@ -2927,7 +2920,6 @@ onmessage = async (e) => {
             compileSoon();
         }
 
-        optAutoRun.addEventListener('change', () => { settings.autoRun = optAutoRun.checked; saveSettings(); });
 
         /* ---------- コンパイル後の JS（開いているファイルの分） ---------- */
         const outName = (n) => n.replace(/\.mts$/, '.mjs').replace(/\.tsx?$/, '.js');
@@ -3456,7 +3448,7 @@ globalThis.__pgRequire = function require(name) {
                 { element: '#btnRun', popover: { title: '▶ 実行', description: 'コンパイル後の JS を、隔離環境（サンドボックス）で実行します。Ctrl / ⌘ + Enter でも実行できます。無限ループなどで 2 秒以上固まると自動で止めます。', side: 'bottom', align: 'start' } },
                 { element: '#modeGroup', popover: { title: '実行先', description: 'コードを動かす場所を選びます。選んでいるモードの説明は、すぐ下のバーに常に表示されます。', side: 'bottom', align: 'start' } },
                 { element: '#modeBar', popover: { title: '実行先の説明', description: '今のモードでできること・できないことです。「くわしく」でヘルプタブを開きます。', side: 'bottom', align: 'start' } },
-                { element: '#optGroup', popover: { title: 'コンパイル設定', description: 'コンパイラの設定は固定の tsconfig.json に書きます（「⚙ tsconfig.json」で開けます。target や strict もここで）。「自動実行」をオンにすると、書き換えるたびに実行します。', side: 'bottom', align: 'start' } },
+                { element: '#treeBody .trow[data-path="tsconfig.json"]', popover: { title: 'tsconfig.json（固定）', description: 'コンパイラの設定（target・strict・paths など）はこのファイルに書きます。削除・名前の変更はできません。', side: 'right', align: 'start' } },
                 { element: '#tabRun', popover: { title: '実行結果', description: 'console.log などの出力が出ます。DOM モードのときは、上に document（DOM）のプレビューも出ます。どちらのモードも、このページや外部にはアクセスできません。', side: 'bottom', align: 'start' } },
                 { element: '#tabJs', popover: { title: 'JS', description: 'コンパイル後の JavaScript です。型エラーがあっても出力されます。', side: 'bottom', align: 'start' } },
                 { element: '#tabDiag', popover: { title: 'エラー', description: '型エラーの一覧です。クリックすると該当箇所へ移動します。', side: 'bottom', align: 'start' } },
