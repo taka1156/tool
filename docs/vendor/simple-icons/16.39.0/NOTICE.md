@@ -1,0 +1,25 @@
+# Simple Icons — NOTICE
+
+このフォルダの SVG は [Simple Icons](https://simpleicons.org)（npm: `simple-icons@16.39.0`）から**無加工でコピー**したものです。
+Simple Icons 自体は CC0 1.0（`LICENSE.md`）ですが、アイコンごとに別のライセンスがあるものがあります（`DISCLAIMER.md`）。
+
+## アイコンごとのライセンス
+
+| アイコン | ライセンス | 出典 |
+| --- | --- | --- |
+| Vue.js（`vuedotjs.svg`） | **CC BY-NC-SA 4.0**（表示・非営利・継承）<br>https://creativecommons.org/licenses/by-nc-sa/4.0/ | Vue.js のロゴ（[vuejs/art の logo.svg](https://github.com/vuejs/art/blob/a1c78b74569b70a25300925b4eacfefcc143b8f6/logo.svg)）。Simple Icons が単色の SVG にしたもの。ガイドライン: [vuejs/art の README](https://github.com/vuejs/art/blob/a1c78b74569b70a25300925b4eacfefcc143b8f6/README.md) |
+| Storybook（`storybook.svg`） | MIT | Simple Icons のデータより |
+| Next.js / Nuxt / React / Svelte / Solid / Lit / Vite / Vitest / Hono | CC0 1.0（Simple Icons） | Next.js のガイドライン: https://vercel.com/design/brands#next-js / Nuxt: https://nuxt.com/design-kit |
+
+### Vue.js のロゴを使うときの条件（CC BY-NC-SA 4.0）
+
+- 出典（Vue.js のロゴ・vuejs/art）とライセンス（CC BY-NC-SA 4.0）を表示する
+- 営利目的では使わない
+- Vue.js のロゴを含む図を配布するときは、その図にも同じライセンス（CC BY-NC-SA 4.0）がかかる
+
+構成図ツール（`feat/cf_diagram.html`）は、Vue.js のロゴを含む図を書き出すとき、上の出典とライセンスを図に書き込みます（設定で出典をオフにしていない場合）。
+
+## 商標について
+
+各名称・ロゴは、それぞれの所有者の商標または登録商標です。ライセンスは商標を使う権利を与えません。
+このサイトは、これらの企業・プロジェクトとは関係がなく、承認・後援を受けたものではありません。

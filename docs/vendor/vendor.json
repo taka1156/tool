@@ -212,7 +212,7 @@
       "approved": "2026-12-04"
     },
     {
-      "kind": "library",
+      "kind": "icon",
       "name": "Octicons",
       "npm": "@primer/octicons",
       "version": "19.43.0",
@@ -225,7 +225,7 @@
       "source": "https://github.com/primer/octicons"
     },
     {
-      "kind": "library",
+      "kind": "icon",
       "name": "Simple Icons",
       "npm": "simple-icons",
       "version": "16.39.0",
@@ -233,10 +233,12 @@
       "license": "CC0-1.0",
       "licenseFiles": [
         "DISCLAIMER.md",
-        "LICENSE.md"
+        "LICENSE.md",
+        "NOTICE.md"
       ],
-      "note": "フレームワーク・ツールのロゴ 10 個（Next.js / Nuxt / React / Svelte / Solid / Lit / Vite / Vitest / Storybook / Hono）を無加工で配置。Storybook のアイコンは MIT（Simple Icons のデータより）。ロゴは各ブランドの色のまま表示し色は変えない（Next.js の黒はダーク表示で白）。各ブランドの商標で、利用は DISCLAIMER.md と各ブランドのガイドラインに従う",
-      "source": "ssh://git@github.com/simple-icons/simple-icons"
+      "note": "フレームワーク・ツールのロゴ 11 個を無加工で配置。Simple Icons は CC0 だが、Vue.js のロゴは CC BY-NC-SA 4.0（vuejs/art。非営利・継承。Vue.js を含む図にも同じ条件がかかる。2026-12-04 了承）、Storybook のアイコンは MIT（NOTICE.md）。ロゴは各ブランドの色のまま表示し色は変えない。名称・ロゴは各所有者の商標",
+      "source": "https://github.com/simple-icons/simple-icons",
+      "approved": "2026-12-04"
     }
   ]
 }
