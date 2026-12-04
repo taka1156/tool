@@ -8,8 +8,8 @@ Simple Icons 自体は CC0 1.0（`LICENSE.md`）ですが、アイコンごと�
 | アイコン | ライセンス | 出典 |
 | --- | --- | --- |
 | Vue.js（`vuedotjs.svg`） | **CC BY-NC-SA 4.0**（表示・非営利・継承）<br>https://creativecommons.org/licenses/by-nc-sa/4.0/ | Vue.js のロゴ（[vuejs/art の logo.svg](https://github.com/vuejs/art/blob/a1c78b74569b70a25300925b4eacfefcc143b8f6/logo.svg)）。Simple Icons が単色の SVG にしたもの。ガイドライン: [vuejs/art の README](https://github.com/vuejs/art/blob/a1c78b74569b70a25300925b4eacfefcc143b8f6/README.md) |
-| Storybook（`storybook.svg`） | MIT | Simple Icons のデータより |
-| Next.js / Nuxt / React / Svelte / Solid / Lit / webcomponents.org / Vite / Vitest / Hono | CC0 1.0（Simple Icons） | Next.js のガイドライン: https://vercel.com/design/brands#next-js / Nuxt: https://nuxt.com/design-kit |
+| Storybook（`storybook.svg`）/ JavaScript（`javascript.svg`）/ Deno（`deno.svg`） | MIT | Simple Icons のデータより |
+| 上記以外（Next.js / Nuxt / React / Svelte / Solid / Lit / webcomponents.org / Vite / Vitest / Hono / Claude / Claude Code / Anthropic / Model Context Protocol / Gemini / TypeScript / Node.js / Bun / npm / pnpm / Renovate / Markdown / Mermaid / draw.io / HTML5 / CSS / PWA / WebAssembly） | CC0 1.0（Simple Icons。Markdown はロゴ自体も CC0） | Next.js のガイドライン: https://vercel.com/design/brands#next-js / Nuxt: https://nuxt.com/design-kit |
 
 ### Vue.js のロゴを使うときの条件（CC BY-NC-SA 4.0）
 
