@@ -146,7 +146,7 @@ TypeScript の Playground です。型チェックとコンパイルは [tsrs](h
 
 Cloudflare・GitHub・フレームワークのアイコンを並べて線で繋ぎ、構成図を描くエディターです（タイトルは「構成図エディター」。最初は Cloudflare 専用だったので、ファイル名・URL は `cf_diagram` のまま）。スマホでも操作できます。
 
-- アイコン: Cloudflare 60 種（コンピュート・ストレージ・AI・ネットワーク・セキュリティ・Zero Trust・観測）、GitHub 16 種（GitHub・Actions・Pages・Repository・Pull Request・Issues・Projects・Codespaces・Copilot など）、フロントエンド・ツールのロゴ 11 種（Next.js・Nuxt・React・Vue.js・Svelte・Solid・Lit・Vite・Vitest・Storybook・Hono）、Octicons すべて（408 種。パレット下の「Octicons（すべて）」を開くか、名前・キーワードで検索すると出る。スマホは検索のみ）、汎用 8 種（ユーザー・ブラウザ・サーバーなど。このツールで描いたもの）。名前で絞り込み
+- アイコン: Cloudflare 60 種（コンピュート・ストレージ・AI・ネットワーク・セキュリティ・Zero Trust・観測）、GitHub 16 種（GitHub・Actions・Pages・Repository・Pull Request・Issues・Projects・Codespaces・Copilot など）、フロントエンド・ツールのロゴ 12 種（Next.js・Nuxt・React・Vue.js・Svelte・Solid・Lit・Web Components・Vite・Vitest・Storybook・Hono）、Octicons すべて（408 種。パレット下の「Octicons（すべて）」を開くか、名前・キーワードで検索すると出る。スマホは検索のみ）、汎用 8 種（ユーザー・ブラウザ・サーバーなど。このツールで描いたもの）。名前で絞り込み
 - 置き方: パレットからキャンバスへドラッグ。タップ（クリック）や素早いフリックでも画面中央に追加
 - 繋ぎ方: 選んだアイコンの右の ＋ を別のアイコンまでドラッグ。または「🔗 接続」をオンにして 2 つを順にタップ
 - 線: ラベル・実線 / 破線・矢印（→ / ↔ / なし）・直線 / カギ線・向きの反転
@@ -168,7 +168,7 @@ Cloudflare・GitHub・フレームワークのアイコンを並べて線で繋�
 - npm 配布がない素材なので `tool.py vendor add` は使わず、台帳（`vendor.json`）に `kind: "icon"` で手で登録しています（ライセンスページの「アイコン」に表示）
 - GitHub のアイコンは [Octicons](https://github.com/primer/octicons)（`@primer/octicons@19.43.0`、MIT、Copyright (c) GitHub Inc.）の全アイコン（24px 版。ないものは 16px 版）を `tool.py vendor add` で無加工のまま `docs/vendor/octicons/19.43.0/` に置いています
 - `mark-github` / `logo-github` / `logo-gist` は GitHub のロゴです。GitHub のロゴは色の変更を含む改変が禁止されているため（[GitHub Logos and Usage](https://github.com/logos)）、このツールではロゴにだけ色を付けず、黒（ダーク表示では白）で表示・書き出しします。Actions / Pages のアイコンはロゴではないので色を変えられます
-- フレームワーク・ツールのロゴは [Simple Icons](https://simpleicons.org)（`simple-icons@16.39.0`、CC0 1.0。Storybook のアイコンだけ MIT）から 11 個を `tool.py vendor add` で無加工のまま `docs/vendor/simple-icons/16.39.0/` に置いています（`DISCLAIMER.md` と、アイコンごとのライセンスを書いた `NOTICE.md` を同梱）。**Vue.js のロゴだけは [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)**（[vuejs/art](https://github.com/vuejs/art)。表示・非営利・継承）で、Vue.js のロゴを含む図は営利目的で使えず、配布するときは同じライセンスになります（2026-12-04 了承）。ロゴは各ブランドの色のまま表示し、色は変えません（Next.js の黒だけダーク表示で白）。名称・ロゴは各社・各プロジェクトの商標で、使うときは各ブランドのガイドラインに従います
+- フレームワーク・ツールのロゴは [Simple Icons](https://simpleicons.org)（`simple-icons@16.39.0`、CC0 1.0。Storybook のアイコンだけ MIT）から 12 個を `tool.py vendor add` で無加工のまま `docs/vendor/simple-icons/16.39.0/` に置いています（`DISCLAIMER.md` と、アイコンごとのライセンスを書いた `NOTICE.md` を同梱）。**Vue.js のロゴだけは [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)**（[vuejs/art](https://github.com/vuejs/art)。表示・非営利・継承）で、Vue.js のロゴを含む図は営利目的で使えず、配布するときは同じライセンスになります（2026-12-04 了承）。ロゴは各ブランドの色のまま表示し、色は変えません（Next.js の黒だけダーク表示で白）。名称・ロゴは各社・各プロジェクトの商標で、使うときは各ブランドのガイドラインに従います
 - 書き出す図の出典は、使っている素材のぶんだけ入ります（例: `Icons: Cloudflare Developer Documentation (CC BY 4.0, recolored) / GitHub Octicons (MIT) / Simple Icons (CC0)`。Vue.js のロゴを使うと `Vue.js logo: vuejs/art (CC BY-NC-SA 4.0)` も入る。1 素材 1 行）
 
 ## Claude に頼むとき
