@@ -1336,7 +1336,7 @@
         }
 
         /* ---------- state ---------- */
-        const DEFAULT_SETTINGS = { iconColor: '#F38020', genericColor: '#57606a', ghColor: 'auto', snap: true, credit: true };
+        const DEFAULT_SETTINGS = { iconColor: '#F38020', genericColor: '#57606a', ghColor: 'auto', iconSize: 'm', snap: true, credit: true };
         const FRAME_COLORS = ['#8c959f', '#F38020', '#2563eb', '#1a7f37', '#8250df', '#d1242f'];
         let doc = { nodes: [], edges: [] };
         let settings = { ...DEFAULT_SETTINGS };
@@ -1384,6 +1384,10 @@
             return w;
         }
         const TEXT_SIZES = { s: 12, m: 15, l: 20 };
+        // アイコンの大きさ（倍率）。n.size が無いものは「中」
+        const ICON_SIZES = { s: 0.75, m: 1, l: 1.5, xl: 2 };
+        const ICON_SIZE_OPTS = [['s', '小'], ['m', '中'], ['l', '大'], ['xl', '特大']];
+        const iconScale = n => ICON_SIZES[n.size] || 1;
         // ノード中心からの範囲（線の端を決める）
         function nodeBox(n) {
             if (n.type === 'text') {
@@ -1391,8 +1395,8 @@
                 const w = Math.max(24, ...ls.map(l => textWidth(l, fs))), h = ls.length * fs * 1.35;
                 return { l: -w / 2 - 8, r: w / 2 + 8, t: -h / 2 - 6, b: h / 2 + 6, fs };
             }
-            const nl = n.label ? lines(n.label).length : 0;
-            return { l: -36, r: 36, t: -36, b: 34 + (nl ? nl * 15 + 4 : 0) };
+            const nl = n.label ? lines(n.label).length : 0, k = iconScale(n);
+            return { l: -32 * k - 4, r: 32 * k + 4, t: -32 * k - 4, b: 32 * k + 2 + (nl ? nl * 15 + 4 : 0) };
         }
         // 中心 (cx,cy) から (tx,ty) へ向かう直線が箱の縁と交わる点
         function rayBox(n, tx, ty) {
@@ -1462,9 +1466,10 @@
             }
             const ic = ICONS[n.icon] || ICONS['g-cloud'];
             const filt = filterOf(ic);
-            s += `<rect class="n-card" x="-32" y="-32" width="64" height="64" rx="12"${ex ? ` fill="${EXPORT_COLORS.card}" stroke="${EXPORT_COLORS.cardStroke}"` : ''}/>`;
-            s += `<image href="${esc(hrefOf(ic.id))}" x="-20" y="-20" width="40" height="40" filter="url(#${filt})" preserveAspectRatio="xMidYMid meet"/>`;
-            if (n.label) s += `<text class="n-label" text-anchor="middle" y="50"${ex ? ` fill="${EXPORT_COLORS.text}" font-size="12"` : ''}>${labelTspans(n.label, 15)}</text>`;
+            const k = iconScale(n), c = 32 * k, im = 20 * k;
+            s += `<rect class="n-card" x="${-c}" y="${-c}" width="${c * 2}" height="${c * 2}" rx="${12 * Math.min(k, 1.5)}"${ex ? ` fill="${EXPORT_COLORS.card}" stroke="${EXPORT_COLORS.cardStroke}"` : ''}/>`;
+            s += `<image href="${esc(hrefOf(ic.id))}" x="${-im}" y="${-im}" width="${im * 2}" height="${im * 2}" filter="url(#${filt})" preserveAspectRatio="xMidYMid meet"/>`;
+            if (n.label) s += `<text class="n-label" text-anchor="middle" y="${c + 18}"${ex ? ` fill="${EXPORT_COLORS.text}" font-size="12"` : ''}>${labelTspans(n.label, 15)}</text>`;
             return s + '</g>';
         }
         // part: 'line'（線）か 'label'（ラベル）。ラベルは全部の線の上に重ねる
@@ -1652,6 +1657,7 @@
             snapshot();
             const p = at ? { x: snapV(at.x), y: snapV(at.y) } : freeSpot(centerWorld());
             const n = { id: uid(), type: 'icon', icon, label: ICONS[icon].label, x: p.x, y: p.y };
+            if (settings.iconSize && settings.iconSize !== 'm') n.size = settings.iconSize;
             doc.nodes.push(n);
             select({ kind: 'node', id: n.id });
             save();
@@ -1931,7 +1937,8 @@
                 title.textContent = isText ? '② テキスト' : '② ' + (ICONS[n.icon] ? ICONS[n.icon].label : 'アイコン');
                 body.innerHTML =
                     `<div class="field"><label for="fLabel">${isText ? 'テキスト' : 'ラベル'}（改行できます）</label><textarea id="fLabel" rows="2">${esc(n.label || '')}</textarea></div>` +
-                    (isText ? `<div class="field"><span class="lbl">文字の大きさ</span>${seg('size', n.size || 'm', [['s', '小'], ['m', '中'], ['l', '大']])}</div>` : '') +
+                    (isText ? `<div class="field"><span class="lbl">文字の大きさ</span>${seg('size', n.size || 'm', [['s', '小'], ['m', '中'], ['l', '大']])}</div>`
+                        : `<div class="field"><span class="lbl">アイコンの大きさ</span>${seg('size', n.size || 'm', ICON_SIZE_OPTS)}</div>`) +
                     `<div class="row"><button type="button" id="bConnFrom">🔗 ここから繋ぐ</button><button type="button" id="bDup">複製</button><button type="button" id="bDel">削除</button></div>` +
                     `<p class="hint">右側の ＋ をドラッグして別のアイコンに重ねても繋げられます。</p>`;
             } else if (e) {
@@ -1959,6 +1966,7 @@
                     ['#57606a', '#2563eb', '#8250df'].map(c => `<button type="button" class="swatch${settings.ghColor.toLowerCase() === c.toLowerCase() ? ' on' : ''}" data-ghcolor="${c}" style="background:${c}" title="${c}"></button>`).join('') +
                     `<input type="color" id="fGhColor" value="${esc(settings.ghColor === 'auto' ? GH_AUTO_EXPORT : settings.ghColor)}" title="ほかの色"></div>` +
                     `<span class="hint">GitHub のロゴとフレームワーク・言語・AI などのロゴは色を変えません（黒のロゴはダーク表示では白）。</span></div>` +
+                    `<div class="field"><span class="lbl">新しく置くアイコンの大きさ</span><div class="row">${seg('gsize', settings.iconSize || 'm', ICON_SIZE_OPTS)}<button type="button" id="bSizeAll" title="今あるアイコンをすべてこの大きさにする">すべてに適用</button></div></div>` +
                     `<label class="check"><input type="checkbox" id="fSnap"${settings.snap ? ' checked' : ''}> グリッドに吸着</label>` +
                     `<label class="check"><input type="checkbox" id="fCredit"${settings.credit ? ' checked' : ''}> 書き出す図にアイコンの出典を入れる</label>` +
                     `<div class="field" style="margin-top:12px"><span class="lbl">操作</span><ul class="ops">` +
@@ -1996,6 +2004,7 @@
             if (segEl) {
                 snapshot();
                 const k = segEl.dataset.seg, v = b.dataset.v;
+                if (k === 'gsize') { settings.iconSize = v; save(); renderInspector(); return; }
                 if (k === 'size' && n) n.size = v; else if (e) e[k] = v;
                 renderScene(); renderInspector(); save();
                 return;
@@ -2004,6 +2013,15 @@
             if (b.dataset.icolor) { settings.iconColor = b.dataset.icolor; applySettings(); renderInspector(); return; }
             if (b.dataset.gcolor) { settings.genericColor = b.dataset.gcolor; applySettings(); renderInspector(); return; }
             if (b.dataset.ghcolor) { settings.ghColor = b.dataset.ghcolor; applySettings(); renderInspector(); return; }
+            if (b.id === 'bSizeAll') {
+                const icons = doc.nodes.filter(m => m.type === 'icon');
+                if (!icons.length) { toast('アイコンがありません'); return; }
+                snapshot();
+                const v = settings.iconSize || 'm';
+                for (const m of icons) { if (v === 'm') delete m.size; else m.size = v; }
+                renderScene(); save(); toast('すべてのアイコンを「' + ICON_SIZE_OPTS.find(o => o[0] === v)[1] + '」にしました');
+                return;
+            }
             if (b.id === 'bDel') deleteSelection();
             else if (b.id === 'bDup') duplicateSelection();
             else if (b.id === 'bFlip' && e) { snapshot(); [e.from, e.to] = [e.to, e.from]; renderScene(); renderInspector(); save(); }
@@ -2106,7 +2124,7 @@
                 const id = ICONS[n.icon] ? n.icon : 'g-cloud';
                 const img = 'data:image/svg+xml,' + b64(coloredIconSVG(id));
                 const st = `shape=image;html=1;aspect=fixed;imageAspect=0;verticalLabelPosition=bottom;verticalAlign=top;labelBackgroundColor=none;fontSize=12;fontColor=#1f2328;image=${img};`;
-                cells.push(`<mxCell id="${cid(n.id)}" value="${xmlAttr(htmlLabel(n.label))}" style="${xmlAttr(st)}" vertex="1" parent="1"><mxGeometry x="${n.x - 24}" y="${n.y - 24}" width="48" height="48" as="geometry"/></mxCell>`);
+                cells.push(`<mxCell id="${cid(n.id)}" value="${xmlAttr(htmlLabel(n.label))}" style="${xmlAttr(st)}" vertex="1" parent="1"><mxGeometry x="${n.x - 24 * iconScale(n)}" y="${n.y - 24 * iconScale(n)}" width="${48 * iconScale(n)}" height="${48 * iconScale(n)}" as="geometry"/></mxCell>`);
             }
             for (const e of doc.edges) {
                 const st = `${e.route === 'elbow' ? 'edgeStyle=orthogonalEdgeStyle;' : ''}rounded=0;html=1;strokeColor=#57606a;strokeWidth=1.5;fontSize=11;fontColor=#1f2328;labelBackgroundColor=#ffffff;endArrow=${e.arrow === 'none' ? 'none' : 'classic'};startArrow=${e.arrow === 'both' ? 'classic' : 'none'};dashed=${e.style === 'dashed' ? 1 : 0};`;
