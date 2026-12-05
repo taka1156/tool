@@ -236,9 +236,9 @@
         "LICENSE.md",
         "NOTICE.md"
       ],
-      "note": "フレームワーク・言語・AI・ツールなどのロゴ 32 個を無加工で配置。Simple Icons は CC0 だが、Vue.js のロゴは CC BY-NC-SA 4.0（vuejs/art。非営利・継承。Vue.js を含む図にも同じ条件がかかる。2026-12-04 了承）、Storybook・JavaScript・Deno のアイコンは MIT（NOTICE.md）。ロゴは各ブランドの色のまま表示し色は変えない。名称・ロゴは各所有者の商標",
+      "note": "フレームワーク・言語・AI・ツールなどのロゴ 33 個を無加工で配置。Simple Icons は CC0 だが、Vue.js のロゴは CC BY-NC-SA 4.0（vuejs/art。非営利・継承。Vue.js を含む図にも同じ条件がかかる。2026-12-04 了承）、Yarn のロゴは CC BY 4.0（yarnpkg/assets。出典の表示が必要。2026-12-05 了承）、Storybook・JavaScript・Deno のアイコンは MIT（NOTICE.md）。ロゴは各ブランドの色のまま表示し色は変えない。名称・ロゴは各所有者の商標",
       "source": "https://github.com/simple-icons/simple-icons",
-      "approved": "2026-12-04"
+      "approved": "2026-12-05"
     }
   ]
 }
