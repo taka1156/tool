@@ -962,7 +962,7 @@
                 <option value="alpine">Alpine 3.24（ash）</option>
                 <option value="base">BusyBox 最小</option>
             </select>
-            <button id="btnReboot" type="button" title="Linux を再起動して、まっさらな状態に戻す">↺ 再起動</button>
+            <button id="btnReboot" type="button" title="保存した状態を捨てて Linux を再起動し、まっさらな状態に戻す">↺ 再起動</button>
         </div>
         <span id="status" role="status">Linux を読み込み中…</span>
     </div>
@@ -1017,6 +1017,7 @@
                     <h3>しくみ</h3>
                     <p>サーバーは使いません。WebAssembly にした本物の Linux カーネル（unkernel）が、このタブの中で動いています。書いたスクリプトも外部には送られません。</p>
                     <p>カーネル（約 13 MB）の上に、選んだ環境のファイル一式（ディスクイメージ）を読み取り専用でつなぎます。Debian のイメージは約 78 MB ありますが、全部はダウンロードせず、Linux が読もうとした部分だけをこのサイトから取り寄せます（HTTP の Range リクエスト）。Alpine は 4 MB なので最初にまとめて読み込みます。書き込んだファイルはメモリ上に重ねて置かれます。</p>
+                    <p>タブを離れると、そのときの Linux の状態（メモリの中身。20 MB 前後）をこのブラウザ（IndexedDB）に保存して一時停止し、戻ると続きから動きます。次にページを開いたときは、保存した状態から 1 秒ほどで再開します（開いていたディレクトリ・変数・作ったファイルもそのまま）。保存は環境ごとに 1 つで、外部には送りません。「↺ 再起動」で消えます。</p>
                     <div class="fig">
                         <svg viewBox="0 0 720 330" role="img" aria-label="構成図：エディターとターミナルが、ブラウザ内の Linux（unkernel）につながる">
                             <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--accent)"/></marker></defs>
@@ -1042,7 +1043,7 @@
                             <rect x="424" y="218" width="258" height="76" rx="8" class="box"/>
                             <text x="438" y="242" font-size="13.5" font-weight="600">Debian 13 / Alpine 3.24 のファイル</text>
                             <text x="438" y="262" font-size="12" class="m">読み取り専用・使う部分だけ読み込み</text>
-                            <text x="438" y="281" font-size="12" class="m">/home/user はメモリ上・再起動で初期化</text>
+                            <text x="438" y="281" font-size="12" class="m">状態はタブを離れると保存・次回再開</text>
                             <path d="M252 86H418" class="arrow" marker-end="url(#ah)"/>
                             <text x="262" y="78" font-size="12" class="m">自動保存 → ▶ 実行</text>
                             <path d="M418 178H300Q276 178 276 154V140H256" class="arrow" marker-end="url(#ah)"/>
@@ -1060,7 +1061,7 @@
                         <li><kbd>Ctrl</kbd> + <kbd>Enter</kbd>（Mac は <kbd>⌘</kbd> + <kbd>Enter</kbd>）か「▶ 実行」。全ファイルを <code>/home/user</code> に保存して、開いているファイルを実行します。</li>
                         <li>ターミナルには直接打てます。エディターのファイルは自動で保存されているので、<code>sh ./pipe.sh</code>、<code>cat script.sh</code>、<code>shellcheck script.sh</code> のように、そのまま使えます。</li>
                         <li><b>保存は「エディター → Linux」の一方向です。</b>ターミナルの <code>vi</code> や <code>echo &gt;</code> でファイルを書き換えても、エディターには戻りません。また、エディターで同じファイルを書き換えると、Linux 側の変更は上書きされます。ターミナルで作ったファイル（<code>vi memo.txt</code> など）は、エディターにないかぎり上書きされません。</li>
-                        <li>壊れたら「↺ 再起動」。1 秒ほどでまっさらに戻ります。エディターのファイルはブラウザに自動保存されています。</li>
+                        <li>タブを離れたり閉じたりしても、次に開くと続きから再開します。壊れたら「↺ 再起動」。保存した状態を捨てて、1 秒ほどでまっさらに戻ります。エディターのファイルはブラウザに自動保存されています。</li>
                         <li>ファイル名はダブルクリックで変更、「×」で削除できます。</li>
                     </ol>
 
@@ -1102,7 +1103,7 @@
                         <li><b>Debian 13（既定）</b>：シェルは bash。ふつうのユーザー <code>user</code>（<code>sudo</code> 可）で動きます。ファイルは使うときに少しずつ読み込みます（全体で約 78 MB）。</li>
                         <li><b>Alpine 3.24</b>：シェルは ash（BusyBox）。ユーザー <code>user</code>（<code>sudo</code> 可）。プロンプトは <code>~ ⇒</code>。読み込みは約 4 MB。</li>
                         <li><b>BusyBox 最小</b>：unkernel の基本システムだけ。root で動きます。読み込みが約 4 MB 少なくなります。</li>
-                        <li>メモリは 512 MB。ファイルはメモリ上にあるので、再起動やタブを閉じると消えます（エディターのファイルは残ります）。</li>
+                        <li>メモリは 512 MB。Linux 側のファイルはメモリ上にあり、タブを離れたときの状態がこのブラウザに保存されます。「↺ 再起動」で消えます（エディターのファイルは残ります）。カーネルやイメージの版が変わったときは、保存した状態を使わずに新しく起動します。</li>
                     </ul>
 
                     <h3>ショートカット</h3>
@@ -1455,14 +1456,65 @@
             write() { throw new Error('read-only'); }
         });
 
+        /* ---------- 中断と再開（suspend / restore） ----------
+           タブが隠れたらマシンの状態（メモリ）を IndexedDB に保存して一時停止し、戻ったら続きから動かす。
+           次にページを開いたときは、保存した状態から再開する（起動も ShellCheck の読み込みもしない）。
+           環境ごとに 1 つ。カーネル・イメージの版が変わったら使わない。「↺ 再起動」で消す。 */
+        const SNAP_DB = 'webtools:shell_playground', SNAP_STORE = 'snapshots';
+        const snapTag = (d) => [KERNEL_WASM, d === 'debian' ? DEBIAN_IMG : d === 'alpine' ? ALPINE_IMG : 'base'].join(' ');
+        let snapDbP = null;
+        function snapDb() {
+            if (!snapDbP) snapDbP = new Promise((res, rej) => {
+                const q = indexedDB.open(SNAP_DB, 1);
+                q.onupgradeneeded = () => q.result.createObjectStore(SNAP_STORE);
+                q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error);
+            });
+            return snapDbP;
+        }
+        async function snapIdb(mode, fn) {
+            const db = await snapDb();
+            return new Promise((res, rej) => {
+                const tx = db.transaction(SNAP_STORE, mode), q = fn(tx.objectStore(SNAP_STORE));
+                tx.oncomplete = () => res(q && q.result); tx.onerror = tx.onabort = () => rej(tx.error);
+            });
+        }
+        const snapGet = (d) => snapIdb('readonly', (st) => st.get(d)).catch(() => null);
+        const snapPut = (d, rec) => snapIdb('readwrite', (st) => st.put(rec, d));
+        const snapDel = (d) => snapIdb('readwrite', (st) => st.delete(d)).catch(() => { });
+        const snapClear = () => snapIdb('readwrite', (st) => st.clear()).catch(() => { });
+
+        const gz = async (buf, kind) => new Uint8Array(await new Response(new Blob([buf]).stream().pipeThrough(new window[kind]('gzip'))).arrayBuffer());
+        let suspending = null;
+        // タブが隠れたら保存して止め、見えるようになったら続ける（保存に失敗したらそのまま動き続ける）
+        function suspend() {
+            if (!vm || suspending || !scReady) return;
+            const target = vm, d = distro, my = gen;
+            suspending = target.snapshot({
+                commit: async (snap) => {
+                    // メモリ上の ShellCheck（展開後数十 MB）なども入るので gzip で縮めて保存する
+                    const bytes = await gz(uk.encodeSnapshot(snap), 'CompressionStream');
+                    await snapPut(d, { tag: snapTag(d), at: Date.now(), gz: true, bytes });
+                    if (my === gen && vm === target) setStatus(DISTRO_LABEL[d] + ' · 状態を保存しました（' + mb(bytes.length) + ' MB）');
+                },
+                hold: () => new Promise((res) => {
+                    const go = () => { if (document.visibilityState === 'visible') { document.removeEventListener('visibilitychange', go); res('continue'); } };
+                    document.addEventListener('visibilitychange', go); go();
+                })
+            }).catch((e) => console.warn('状態を保存できませんでした', e))
+              .finally(() => { suspending = null; });
+        }
+        document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') suspend(); });
+
         if (term) {
             term.onData((d) => { if (sh) sh.write(d).catch(() => { }); });
             term.onResize(({ cols, rows }) => { try { if (sh) sh.resize(cols, rows); } catch (e) { } });
         }
 
-        async function openShell(my) {
-            sh = await vm.spawn(undefined, [], { cols: term.cols, rows: term.rows });
+        async function openShell(my, tty) {
+            // detachable: 保存した状態から再開したとき、同じシェルに attach し直せるようにする
+            sh = tty ? await vm.attach(tty) : await vm.spawn(undefined, [], { cols: term.cols, rows: term.rows, detachable: true });
             const s = sh;
+            if (tty) { try { s.resize(term.cols, term.rows); } catch (e) { } }
             s.output.pipeTo(new WritableStream({ write: (b) => { if (my === gen) term.write(b); } })).catch(() => { });
             s.ended.then(() => {
                 if (my !== gen || sh !== s) return;
@@ -1477,7 +1529,7 @@
             showBoot('<b>起動できませんでした</b>' + esc(e && e.message || e));
         }
 
-        async function boot() {
+        async function boot(fresh) {
             const my = ++gen;
             $('#btnReboot').disabled = true; $('#btnRun').disabled = true; scReady = false;
             setLint('ShellCheck を準備中…');
@@ -1503,15 +1555,37 @@
                     disk = memDisk(alpineBytes);
                 }
                 if (my !== gen) return;
-                showBoot('Linux を起動中…', 97);
                 const t0 = performance.now();
-                const k = await uk.createKernel({ kernel: kernelBytes, distro: disk, memoryMiB: 512 });
+                let k = null, restored = null;
+                const rec = fresh ? null : await snapGet(distro);
+                if (my !== gen) return;
+                if (rec && rec.tag === snapTag(distro) && rec.bytes) {
+                    showBoot('前回の状態から再開中…', 97);
+                    try {
+                        const raw = new Uint8Array(rec.bytes);
+                        restored = uk.decodeSnapshot(rec.gz ? await gz(raw, 'DecompressionStream') : raw);
+                        k = await uk.createKernel({ kernel: kernelBytes, distro: disk, memoryMiB: 512, restore: restored });
+                    } catch (e) {
+                        console.warn('前回の状態から再開できませんでした。新しく起動します', e);
+                        k = null; restored = null; snapDel(distro);
+                    }
+                } else if (rec) snapDel(distro);
+                if (!k) {
+                    showBoot('Linux を起動中…', 97);
+                    k = await uk.createKernel({ kernel: kernelBytes, distro: disk, memoryMiB: 512 });
+                }
                 if (my !== gen) { try { k.stop(); } catch (e) { } return; }
                 vm = k; fitTerm();
-                await openShell(my);
+                const tty = restored && restored.ttys && restored.ttys[0];
+                let attached = false;
+                if (tty) { try { await openShell(my, tty); attached = true; } catch (e) { console.warn('シェルに戻れませんでした', e); } }
+                if (!attached) await openShell(my);
                 $('#boot').hidden = true; term.focus();
                 $('#btnRun').disabled = false;
-                setStatus(DISTRO_LABEL[distro] + ' · ' + Math.round(performance.now() - t0) + ' ms で起動');
+                if (restored && attached) sh.write('\x0c').catch(() => { });  // 画面を描き直す（シェルならプロンプトが出る）
+                const ms = Math.round(performance.now() - t0) + ' ms';
+                setStatus(DISTRO_LABEL[distro] + ' · ' + (restored ? ms + ' で再開（' + new Date(rec.at).toLocaleString() + ' の状態）' : ms + ' で起動'));
+                $('#status').title = restored ? 'タブを離れたときの状態から再開しました。まっさらに戻すには「↺ 再起動」' : '';
                 vm.exited.then((x) => {
                     if (my !== gen) return;
                     sh = null; $('#btnRun').disabled = true;
@@ -1526,6 +1600,10 @@
 
         async function installShellCheck(my) {
             try {
+                // 再開したマシンには組み込み済み（12 MB の読み込みも省く）
+                const has = await vm.exec('test', ['-x', '/usr/local/bin/shellcheck'], { timeout: 15000 }).catch(() => null);
+                if (my !== gen || !vm) return;
+                if (has && has.exitCode === 0) { scReady = true; setLint('ShellCheck：有効'); lint(); return; }
                 if (!scBytes) {
                     let raw = await fetchBytes(SHELLCHECK_GZ, (g, t) => setLint('ShellCheck を読み込み中 ' + mb(g) + (t ? ' / ' + mb(t) : '') + ' MB'));
                     // サーバーが展開して返した場合はそのまま使う
@@ -1790,7 +1868,8 @@
         $('#btnCopy').addEventListener('click', () => { syncEditor(); copyText(cur().text); });
         $('#optDistro').value = distro;
         $('#optDistro').addEventListener('change', () => { distro = $('#optDistro').value; save(); boot(); });
-        $('#btnReboot').addEventListener('click', boot);
+        // 再起動は保存した状態を捨てて、まっさらに起動する
+        $('#btnReboot').addEventListener('click', () => { snapDel(distro); boot(true); });
         $('#btnClear').addEventListener('click', () => { if (term) { term.clear(); term.focus(); } });
         $('#chips').addEventListener('click', (e) => {
             const b = e.target.closest('button'); if (!b || !sh) return;
@@ -1812,7 +1891,7 @@
                 { element: '#outPane', popover: { title: 'ターミナル', description: 'Linux のシェルに直接打てます。vi・top・Ctrl+C も使えます。下のボタンでよく使うコマンドを入力できます。', side: 'left', align: 'start' } },
                 { element: '#tabDiag', popover: { title: '問題', description: 'ShellCheck の指摘の一覧です。クリックで該当行に移動します。', side: 'bottom', align: 'start' } },
                 { element: '#tabHelp', popover: { title: 'ヘルプ', description: 'しくみの図、使えるコマンドの例、使えないものと代わりの方法をまとめています。', side: 'bottom', align: 'start' } },
-                { element: '#btnReboot', popover: { title: '↺ 再起動', description: '1 秒ほどで Linux をまっさらに戻します。エディターのファイルは残ります。', side: 'bottom', align: 'start' } },
+                { element: '#btnReboot', popover: { title: '↺ 再起動', description: '保存した状態を捨てて、1 秒ほどで Linux をまっさらに戻します。エディターのファイルは残ります。', side: 'bottom', align: 'start' } },
                 { element: '#btnTheme', popover: { title: 'ライト / ダーク', description: '「自動」「ライト」「ダーク」を順に切り替えます。', side: 'bottom', align: 'end' } },
                 { element: '#btnHelp', popover: { title: 'ツアーをもう一度', description: 'このボタンでいつでも再表示できます。URLに ?onBoarding=1 を付けて開いても始まります。', side: 'bottom', align: 'end' } }
             ]

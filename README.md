@@ -152,7 +152,8 @@ TypeScript の Playground です。型チェックとコンパイルは [tsrs](h
 - エディターのファイルは、起動時と編集のたびに（0.4 秒待って）Linux の `/home/user` に自動で書き出す。ターミナルから `sh ./ファイル名` や `cat` でそのまま使える。同期は「エディター → Linux」の一方向で、ターミナルでの変更はエディターに戻らない（同じファイルをエディターで書き換えると上書き）
 - 「▶ 実行」（Ctrl / ⌘ + Enter）で、書き出しを済ませてから、開いているファイルを実行（Debian は `bash ./ファイル名`、Alpine・BusyBox は `sh ./ファイル名`）
 - ShellCheck 0.11.0（公式の aarch64 静的バイナリ）を Linux の中で動かし、`-f json1` の結果を Monaco のマーカー（波線）と「問題」タブに出す。指摘をクリックで該当行へ。SC 番号から ShellCheck の wiki に飛べる
-- 環境: Debian 13.7（既定。bash、ユーザー `user`、`sudo` 可）/ Alpine 3.24（ash、ユーザー `user`、`sudo` 可）/ BusyBox 最小（root）。以前の既定（Alpine）が保存されている人も一度だけ Debian に切り替わる（`distroV: 2`）。メモリ 512 MB。Linux 側のファイルはメモリ上だけで、「↺ 再起動」で 1 秒ほどで初期化
+- 環境: Debian 13.7（既定。bash、ユーザー `user`、`sudo` 可）/ Alpine 3.24（ash、ユーザー `user`、`sudo` 可）/ BusyBox 最小（root）。以前の既定（Alpine）が保存されている人も一度だけ Debian に切り替わる（`distroV: 2`）。メモリ 512 MB。Linux 側のファイルはメモリ上にあり、状態はタブを離れたときに保存する（下の「中断と再開」）
+- 中断と再開: タブが隠れたら SDK の `snapshot({ commit, hold })` でマシンの状態を IndexedDB（`webtools:shell_playground` の `snapshots`、環境ごとに 1 つ）に保存して一時停止し、見えたら続ける。次に開いたときは `createKernel({ restore })` で再開し、シェルは `detachable` で開いておいて `attach()` し直す（ディレクトリ・変数・ファイルが残り、ShellCheck の読み込みも省く）。カーネル・イメージのパスが変わったら使わない。「↺ 再起動」で消して新しく起動
 - ファイルの追加・名前の変更（ダブルクリック）・削除。ファイル・環境・幅・帯の状態は `webtools:shell_playground` に保存
 - ヘルプタブ: しくみの図、使えるコマンドの分類別の例、使えないもの（`!!`・bash・systemctl・ネットワークなど）と代わりの方法
 - サンプル: はじめての sh・パイプとリダイレクト・関数と引数・ログ集計（awk・sort）・ShellCheck の練習
