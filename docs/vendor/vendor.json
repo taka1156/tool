@@ -239,6 +239,232 @@
       "note": "フレームワーク・言語・AI・ツールなどのロゴ 33 個を無加工で配置。Simple Icons は CC0 だが、Vue.js のロゴは CC BY-NC-SA 4.0（vuejs/art。非営利・継承。Vue.js を含む図にも同じ条件がかかる。2026-12-04 了承）、Yarn のロゴは CC BY 4.0（yarnpkg/assets。出典の表示が必要。2026-12-05 了承）、Storybook・JavaScript・Deno のアイコンは MIT（NOTICE.md）。ロゴは各ブランドの色のまま表示し色は変えない。名称・ロゴは各所有者の商標",
       "source": "https://github.com/simple-icons/simple-icons",
       "approved": "2026-12-05"
+    },
+    {
+      "kind": "library",
+      "name": "xterm.js",
+      "npm": "@xterm/xterm",
+      "version": "5.5.0",
+      "dir": "xterm/5.5.0",
+      "license": "MIT",
+      "licenseFiles": [
+        "LICENSE"
+      ],
+      "note": "",
+      "source": "https://github.com/xtermjs/xterm.js"
+    },
+    {
+      "kind": "library",
+      "name": "xterm.js addon-fit",
+      "npm": "@xterm/addon-fit",
+      "version": "0.10.0",
+      "dir": "xterm-addon-fit/0.10.0",
+      "license": "MIT",
+      "licenseFiles": [
+        "LICENSE"
+      ],
+      "note": "",
+      "source": "https://github.com/xtermjs/xterm.js/tree/master/addons/addon-fit"
+    },
+    {
+      "kind": "library",
+      "name": "Shiki primitive",
+      "npm": "@shikijs/primitive",
+      "version": "4.6.0",
+      "dir": "shikijs-primitive/4.6.0",
+      "license": "MIT",
+      "licenseFiles": [
+        "LICENSE"
+      ],
+      "note": "",
+      "source": "https://github.com/shikijs/shiki"
+    },
+    {
+      "kind": "library",
+      "name": "Shiki types",
+      "npm": "@shikijs/types",
+      "version": "4.6.0",
+      "dir": "shikijs-types/4.6.0",
+      "license": "MIT",
+      "licenseFiles": [
+        "LICENSE"
+      ],
+      "note": "",
+      "source": "https://github.com/shikijs/shiki"
+    },
+    {
+      "kind": "library",
+      "name": "Shiki vscode-textmate",
+      "npm": "@shikijs/vscode-textmate",
+      "version": "10.1.0",
+      "dir": "shikijs-vscode-textmate/10.1.0",
+      "license": "MIT",
+      "licenseFiles": [
+        "LICENSE.md"
+      ],
+      "note": "",
+      "source": "https://github.com/shikijs/vscode-textmate"
+    },
+    {
+      "kind": "library",
+      "name": "Shiki engine-javascript",
+      "npm": "@shikijs/engine-javascript",
+      "version": "4.6.0",
+      "dir": "shikijs-engine-javascript/4.6.0",
+      "license": "MIT",
+      "licenseFiles": [
+        "LICENSE"
+      ],
+      "note": "",
+      "source": "https://github.com/shikijs/shiki"
+    },
+    {
+      "kind": "library",
+      "name": "Shiki monaco",
+      "npm": "@shikijs/monaco",
+      "version": "4.6.0",
+      "dir": "shikijs-monaco/4.6.0",
+      "license": "MIT",
+      "licenseFiles": [
+        "LICENSE"
+      ],
+      "note": "",
+      "source": "https://github.com/shikijs/shiki"
+    },
+    {
+      "kind": "library",
+      "name": "Shiki langs",
+      "npm": "@shikijs/langs",
+      "version": "4.6.0",
+      "dir": "shikijs-langs/4.6.0",
+      "license": "MIT",
+      "licenseFiles": [
+        "LICENSE"
+      ],
+      "note": "シェル（shellscript）の文法だけを配信",
+      "source": "https://github.com/shikijs/shiki"
+    },
+    {
+      "kind": "library",
+      "name": "Shiki themes",
+      "npm": "@shikijs/themes",
+      "version": "4.6.0",
+      "dir": "shikijs-themes/4.6.0",
+      "license": "MIT",
+      "licenseFiles": [
+        "LICENSE"
+      ],
+      "note": "github-dark-default / github-light-default だけを配信",
+      "source": "https://github.com/shikijs/shiki"
+    },
+    {
+      "kind": "library",
+      "name": "oniguruma-to-es",
+      "npm": "oniguruma-to-es",
+      "version": "4.3.6",
+      "dir": "oniguruma-to-es/4.3.6",
+      "license": "MIT",
+      "licenseFiles": [
+        "LICENSE"
+      ],
+      "note": "",
+      "source": "https://github.com/slevithan/oniguruma-to-es"
+    },
+    {
+      "kind": "library",
+      "name": "oniguruma-parser",
+      "npm": "oniguruma-parser",
+      "version": "0.12.2",
+      "dir": "oniguruma-parser/0.12.2",
+      "license": "MIT",
+      "licenseFiles": [
+        "LICENSE"
+      ],
+      "note": "",
+      "source": "https://github.com/slevithan/oniguruma-parser"
+    },
+    {
+      "kind": "library",
+      "name": "regex",
+      "npm": "regex",
+      "version": "6.1.0",
+      "dir": "regex/6.1.0",
+      "license": "MIT",
+      "licenseFiles": [
+        "LICENSE"
+      ],
+      "note": "",
+      "source": "https://github.com/slevithan/regex"
+    },
+    {
+      "kind": "library",
+      "name": "regex-recursion",
+      "npm": "regex-recursion",
+      "version": "6.0.2",
+      "dir": "regex-recursion/6.0.2",
+      "license": "MIT",
+      "licenseFiles": [
+        "LICENSE"
+      ],
+      "note": "",
+      "source": "https://github.com/slevithan/regex-recursion"
+    },
+    {
+      "kind": "library",
+      "name": "regex-utilities",
+      "npm": "regex-utilities",
+      "version": "2.3.0",
+      "dir": "regex-utilities/2.3.0",
+      "license": "MIT",
+      "licenseFiles": [
+        "LICENSE"
+      ],
+      "note": "",
+      "source": "https://github.com/slevithan/regex-utilities"
+    },
+    {
+      "kind": "library",
+      "name": "unkernel",
+      "npm": "unkernel",
+      "version": "0.3.0-261208-e33fa0c",
+      "dir": "unkernel/0.3.0-261208-e33fa0c",
+      "license": "GPL-2.0-only",
+      "licenseFiles": [
+        "LICENSE",
+        "LICENSE-MIT"
+      ],
+      "note": "MIT AND GPL-2.0-only。JavaScript の SDK（web.mjs ほか）は MIT、カーネル（unkernel.wasm）は GPL-2.0-only。ブラウザ用の配布ファイルだけを無加工で配信（GL / Vulkan の描画用ファイルは同梱しない）。ソースは配布元のリポジトリ",
+      "source": "https://github.com/pithings/unkernel",
+      "approved": "2026-12-10"
+    },
+    {
+      "kind": "binary",
+      "name": "ShellCheck",
+      "version": "0.11.0",
+      "dir": "shellcheck/0.11.0",
+      "license": "GPL-3.0-only",
+      "licenseFiles": [
+        "LICENSE.txt",
+        "README.txt",
+        "NOTICE.md"
+      ],
+      "note": "公式リリースの Linux aarch64 静的バイナリを gzip で圧縮しただけ（中身は無加工。npm 配布がないため手で登録）。ブラウザ内の Linux（unkernel）で実行する（NOTICE.md）",
+      "source": "https://github.com/koalaman/shellcheck/releases/tag/v0.11.0",
+      "approved": "2026-12-10"
+    },
+    {
+      "kind": "binary",
+      "name": "Alpine Linux イメージ（unkernel）",
+      "version": "3.24.4-aec4c39d8fbadfdc",
+      "dir": "unkernel-alpine/3.24.4-aec4c39d8fbadfdc",
+      "license": "GPL-2.0-only",
+      "licenseFiles": [
+        "LICENSE",
+        "NOTICE.md"
+      ],
+      "note": "unkernel のリリースにある alpine.erofs を無加工でコピー（npm 配布がないため手で登録）。BusyBox・apk-tools など GPL-2.0 と、musl（MIT）などを含む。パッケージごとのライセンスは NOTICE.md",
+      "source": "https://github.com/pithings/unkernel/releases/tag/v0.3.0-261208-e33fa0c",
+      "approved": "2026-12-10"
     }
   ]
 }

@@ -18,7 +18,8 @@
 | ドキュメント系 | mermaid | `docs/feat/mermaid.html` | Mermaid図の編集・プレビュー・SVG/PNG保存 |
 | ドキュメント系 | article memo | `docs/feat/article_memo.html` | 対話形式の質問に答えて記事メモを作成（Zenn風・Qiita風・完全自由の frontmatter）・プレビュー・Markdown入出力・質問設定のJSON書き出し |
 | ドキュメント系 | arch diagram | `docs/feat/cf_diagram.html` | Cloudflare・GitHub・フレームワークのアイコンをドラッグ・フリックで並べ、線で繋いで構成図を作成。SVG / PNG / draw.io / Mermaid で書き出し |
-| ドキュメント系 | ts playground | `docs/feat/ts_playground.html` | TypeScript / TSX を書いて型チェック・コンパイル・サンドボックス実行（tsrs / TypeScript 7）。ファイルツリー・tsconfig.json・React 対応、URL で共有 |
+| プレイグラウンド系 | ts playground | `docs/feat/ts_playground.html` | TypeScript / TSX を書いて型チェック・コンパイル・サンドボックス実行（tsrs / TypeScript 7）。ファイルツリー・tsconfig.json・React 対応、URL で共有 |
+| プレイグラウンド系 | shell playground | `docs/feat/shell_playground.html` | ブラウザ内の本物の Linux（unkernel / Alpine）でシェルスクリプトを書いて実行。ターミナル・vi・ShellCheck の警告表示つき |
 | その他 | wrangler config | `docs/feat/wrangler_config.html` | フォーム入力から wrangler.jsonc / wrangler.toml を生成 |
 | その他 | vite plus check | `docs/feat/vite_plus_check.html` | チェックリストに答えて、Vite+ への移行が完全移行・部分的・非推奨のどれに向くかを判定 |
 | その他 | prompt guard | `docs/feat/prompt_guard.html` | AIに送る前のプロンプトから個人情報・社内情報・認証情報を検出して警告・マスク |
@@ -139,6 +140,23 @@ TypeScript の Playground です。型チェックとコンパイルは [tsrs](h
 - サンプル: TypeScript（1 ファイル）・複数ファイル（import）・React（JSX）・React Todo アプリ（useReducer・コンポーネント分割・paths・ダブルクリックで編集・フィルター）・Lava Lamp（WebGL のメタボール。シェーダー・WebGL の下ごしらえ・配色をファイルに分割。クリックで配色を変更）。読み込み直後の「元に戻す」で前のファイルに戻せる
 - 実行するモジュールは data: URL で読み込むので、このツールだけ CSP の `script-src` に `data:` を足している（`<meta name="tool:csp">`）
 - `file://` ではワーカーが動かないので、公開 URL か `python3 -m http.server` で開きます
+
+### shell playground
+
+`docs/feat/shell_playground.html`
+
+シェルスクリプトの Playground です。[unkernel](https://github.com/pithings/unkernel)（Linux 7.3 を WebAssembly にしたもの）をページ内で起動し、Alpine Linux 3.24 のシェル（ash + BusyBox）をそのまま使います。サーバーは使わず、書いた内容は外部に送られません。
+
+- エディター（Monaco Editor）に Shiki のシェル用ハイライト（VS Code と同じ TextMate 文法。`@shikijs/monaco` で Monaco に接続）。Shiki は npm の配布物を `docs/vendor/` に置き、import map で読み込む
+- ターミナル（xterm.js）は Linux の pty につながっていて、vi・top・Ctrl+C・Tab 補完が使える。よく使うコマンドをボタンで入力できる
+- 「▶ 実行」（Ctrl / ⌘ + Enter）で、全ファイルを `/home/user` に保存して、開いているファイルを `sh ./ファイル名` で実行
+- ShellCheck 0.11.0（公式の aarch64 静的バイナリ）を Linux の中で動かし、`-f json1` の結果を Monaco のマーカー（波線）と「問題」タブに出す。指摘をクリックで該当行へ。SC 番号から ShellCheck の wiki に飛べる
+- 環境: Alpine 3.24（ユーザー `user`、`sudo` 可）/ BusyBox 最小（root）。メモリ 512 MB。Linux 側のファイルはメモリ上だけで、「↺ 再起動」で 1 秒ほどで初期化
+- ファイルの追加・名前の変更（ダブルクリック）・削除。ファイル・環境・幅・帯の状態は `webtools:shell_playground` に保存
+- ヘルプタブ: しくみの図、使えるコマンドの分類別の例、使えないもの（`!!`・bash・systemctl・ネットワークなど）と代わりの方法
+- サンプル: はじめての sh・パイプとリダイレクト・関数と引数・ログ集計（awk・sort）・ShellCheck の練習
+- 読み込むもの: unkernel.wasm（13 MB）・Alpine のイメージ（4 MB）・ShellCheck（gzip で 12 MB。シェルが使えるようになった後に読み込む）。WebAssembly の JSPI が要るので、PC の Chrome / Edge（137 以降）向け
+- unkernel（カーネルは GPL-2.0）・ShellCheck（GPL-3.0）・Alpine のイメージ（BusyBox など GPL-2.0 を含む）は許可リスト外のライセンスで、了承を得て入れている（出典と中身は各フォルダの NOTICE.md）
 
 ### arch diagram
 

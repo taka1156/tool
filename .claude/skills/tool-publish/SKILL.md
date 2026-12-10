@@ -74,6 +74,7 @@ python3 scripts/tool.py meta NAME \
 - **category**: 一覧の見出し。次のどれかにする（`tool.py list` で既存ツールの分け方も見る）。
   - `画像系`: 画像を読み込む・加工する・生成する（compress / crop / favicon / ogp）
   - `ドキュメント系`: 文章・図・コードを書いて整形・プレビュー・書き出しする（markdown / mermaid）
+  - `プレイグラウンド系`: コードを書いてブラウザ内でその場で実行・検査する（ts playground / shell playground）
   - `その他`: 設定ファイル生成、変換ユーティリティなど上に当てはまらないもの（wrangler config）
   - どれにも収まらないツールが増えてきたら、新しい分類を作る前にユーザーに確認する。作る場合は `scripts/tool.py` の `CATEGORIES` に足す（表示順もそこで決まる）。
 - **title**: `<title>` が適切ならそのまま（`--title` は省略）。og:title は「title | tool」になる。

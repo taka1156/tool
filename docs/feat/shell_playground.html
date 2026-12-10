@@ -1,0 +1,1788 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+<!-- tool:csp（外部への通信をブラウザに禁止させる。scripts/tool.py が自動で入れる。手で編集しない） -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' data:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'none'; worker-src 'self' blob: data:">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="ブラウザ内の本物の Linux（unkernel / Alpine）でシェルスクリプトを書いて実行。ターミナル・vi・ShellCheck の警告表示つき">
+    <title>Shell Playground</title>
+<!-- tool:head（scripts/tool.py が自動生成。手で編集しない） -->
+<link rel="canonical" href="https://tool.taka1156.site/feat/shell_playground.html">
+<link rel="icon" href="../assets/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="tool">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="tool">
+<meta property="og:title" content="Shell Playground | tool">
+<meta property="og:description" content="ブラウザ内の本物の Linux（unkernel / Alpine）でシェルスクリプトを書いて実行。ターミナル・vi・ShellCheck の警告表示つき">
+<meta property="og:url" content="https://tool.taka1156.site/feat/shell_playground.html">
+<meta property="og:image" content="https://tool.taka1156.site/assets/ogp.png?v=86c82b72">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Webツール集">
+<meta property="og:locale" content="ja_JP">
+<meta name="twitter:card" content="summary_large_image">
+<!-- /tool:head -->
+    <meta name="tool:name" content="shell playground">
+    <meta name="tool:category" content="プレイグラウンド系">
+    <meta name="tool:date" content="2026-12-10">
+    <meta name="tool:csp" content="script-src 'wasm-unsafe-eval' data:; worker-src blob: data:">
+    <meta name="color-scheme" content="light dark">
+    <link rel="stylesheet" href="../vendor/driver.js/1.3.5/driver.css">
+    <link rel="stylesheet" href="../vendor/monaco-editor/0.58.0/min/vs/editor/editor.main.css">
+    <link rel="stylesheet" href="../vendor/xterm/5.5.0/css/xterm.css">
+    <script type="importmap">
+    {
+        "imports": {
+            "@shikijs/primitive": "../vendor/shikijs-primitive/4.6.0/dist/index.mjs",
+            "@shikijs/types": "../vendor/shikijs-types/4.6.0/dist/index.mjs",
+            "@shikijs/vscode-textmate": "../vendor/shikijs-vscode-textmate/10.1.0/dist/index.js",
+            "@shikijs/engine-javascript": "../vendor/shikijs-engine-javascript/4.6.0/dist/index.mjs",
+            "@shikijs/monaco": "../vendor/shikijs-monaco/4.6.0/dist/index.mjs",
+            "oniguruma-to-es": "../vendor/oniguruma-to-es/4.3.6/dist/esm/index.js",
+            "oniguruma-parser/parser": "../vendor/oniguruma-parser/0.12.2/dist/parser/parse.js",
+            "oniguruma-parser/traverser": "../vendor/oniguruma-parser/0.12.2/dist/traverser/traverse.js",
+            "regex/internals": "../vendor/regex/6.1.0/src/internals.js",
+            "regex-recursion": "../vendor/regex-recursion/6.0.2/src/index.js",
+            "regex-utilities": "../vendor/regex-utilities/2.3.0/src/index.js"
+        }
+    }
+    </script>
+    <script>
+        // 初回描画前にテーマを適用（ちらつき防止）
+        try {
+            var t = localStorage.getItem('webtools:theme');
+            if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+        } catch (e) { }
+    </script>
+    <style>
+        [hidden] {
+            display: none !important;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        :root {
+            color-scheme: light;
+            --bg: #f5f6f8;
+            --panel: #ffffff;
+            --subtle: #f6f8fa;
+            --hover: #eef0f3;
+            --border: #dfe3e8;
+            --text: #1f2328;
+            --muted: #656d76;
+            --accent: #2563eb;
+            --accent-weak: #e8f0fe;
+            --code-bg: #f3f4f6;
+            --danger: #d1242f;
+            --term-bg: #ffffff;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root:not([data-theme="light"]) {
+                color-scheme: dark;
+                --bg: #0d1117;
+                --panel: #161b22;
+                --subtle: #1c2330;
+                --hover: #222b38;
+                --border: #30363d;
+                --text: #e6edf3;
+                --muted: #8b949e;
+                --accent: #6ea8fe;
+                --accent-weak: #1b2a45;
+                --code-bg: #212a36;
+                --danger: #ff7b72;
+                --term-bg: #0d1117;
+            }
+        }
+
+        :root[data-theme="dark"] {
+            color-scheme: dark;
+            --bg: #0d1117;
+            --panel: #161b22;
+            --subtle: #1c2330;
+            --hover: #222b38;
+            --border: #30363d;
+            --text: #e6edf3;
+            --muted: #8b949e;
+            --accent: #6ea8fe;
+            --accent-weak: #1b2a45;
+            --code-bg: #212a36;
+            --danger: #ff7b72;
+            --term-bg: #0d1117;
+        }
+
+        html {
+            height: 100%;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100%;
+            background: var(--bg);
+            color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Noto Sans JP", Meiryo, sans-serif;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .app-header {
+            position: sticky;
+            top: 0;
+            z-index: 20;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 16px;
+            background: var(--panel);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .app-header h1 {
+            font-size: 16px;
+            margin: 0;
+            font-weight: 700;
+        }
+
+        .spacer {
+            flex: 1;
+        }
+
+        button,
+        .btn {
+            font: inherit;
+            font-size: 13px;
+            color: var(--text);
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 6px 12px;
+            cursor: pointer;
+            line-height: 1.3;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        button:hover,
+        .btn:hover {
+            background: var(--hover);
+        }
+
+        button:disabled {
+            opacity: .5;
+            cursor: not-allowed;
+        }
+
+        button.primary {
+            background: #2563eb;
+            border-color: #2563eb;
+            color: #fff;
+        }
+
+        button.primary:hover {
+            background: #1d4ed8;
+        }
+
+        :focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 1px;
+        }
+
+        input[type="text"],
+        select,
+        textarea {
+            font: inherit;
+            font-size: 13px;
+            color: var(--text);
+            background: var(--subtle);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 6px 8px;
+            width: 100%;
+        }
+
+        .toast {
+            position: fixed;
+            left: 50%;
+            bottom: 24px;
+            transform: translate(-50%, 20px);
+            background: var(--text);
+            color: var(--bg);
+            padding: 8px 14px;
+            border-radius: 6px;
+            font-size: 13px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity .2s, transform .2s;
+            z-index: 100;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translate(-50%, 0);
+        }
+
+        /* driver.js をテーマに合わせる */
+        .driver-popover {
+            background: var(--panel);
+            color: var(--text);
+            border: 1px solid var(--border);
+        }
+
+        .driver-popover-title {
+            font-size: 15px;
+        }
+
+        .driver-popover-description {
+            color: var(--muted);
+        }
+
+        /* ===================== shell playground（ts playground と同じ骨格） ===================== */
+        body {
+            height: 100vh;
+            height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px 14px;
+            padding: 8px 16px;
+            background: var(--panel);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .toolbar .group {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .toolbar select {
+            width: auto;
+            padding: 4px 6px;
+        }
+
+        .toolbar .lbl {
+            font-size: 12px;
+            color: var(--muted);
+        }
+
+        kbd {
+            font: 11px ui-monospace, Menlo, Consolas, monospace;
+            padding: 0 4px;
+            border: 1px solid rgba(255, 255, 255, .5);
+            border-radius: 3px;
+            opacity: .85;
+        }
+
+        #status {
+            font-size: 12px;
+            color: var(--muted);
+        }
+
+        #status.err {
+            color: var(--danger);
+        }
+
+        .mode-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 4px 10px;
+            padding: 6px 16px;
+            font-size: 12px;
+            background: var(--accent-weak);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .mode-bar .rec {
+            color: var(--muted);
+        }
+
+        .mode-bar button {
+            font-size: 11px;
+            padding: 2px 8px;
+        }
+
+        .mode-bar .mode-close {
+            border: 0;
+            background: transparent;
+            color: var(--muted);
+            font-size: 15px;
+            line-height: 1;
+            padding: 2px 6px;
+        }
+
+        .mode-bar .mode-close:hover {
+            color: var(--text);
+            background: var(--hover);
+        }
+
+        .pg-main {
+            flex: 1;
+            min-height: 0;
+            display: grid;
+            grid-template-columns: minmax(0, var(--editor-w, 1fr)) 6px minmax(0, 1fr);
+        }
+
+        .splitter {
+            position: relative;
+            background: var(--border);
+            touch-action: none;
+            z-index: 5;
+            cursor: col-resize;
+        }
+
+        .splitter::after {
+            content: "";
+            position: absolute;
+            inset: 0 -5px;
+        }
+
+        .splitter:hover,
+        .splitter:focus-visible,
+        .splitter.active {
+            background: var(--accent);
+            outline: none;
+        }
+
+        body.resizing {
+            user-select: none;
+        }
+
+        .pane {
+            min-width: 0;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+            background: var(--panel);
+        }
+
+        .pane-title {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 12px;
+            color: var(--muted);
+            padding: 0 8px;
+            border-bottom: 1px solid var(--border);
+            background: var(--subtle);
+            min-height: 34px;
+        }
+
+        .tab {
+            font-size: 12px;
+            border: 0;
+            border-bottom: 2px solid transparent;
+            border-radius: 0;
+            background: transparent;
+            padding: 8px 10px 6px;
+            color: var(--muted);
+        }
+
+        .tab:hover {
+            background: var(--hover);
+        }
+
+        .tab[aria-selected="true"] {
+            color: var(--text);
+            border-bottom-color: var(--accent);
+        }
+
+        .badge {
+            display: inline-block;
+            min-width: 18px;
+            padding: 0 5px;
+            border-radius: 9px;
+            background: var(--hover);
+            font-size: 11px;
+            text-align: center;
+        }
+
+        .badge.err {
+            background: var(--danger);
+            color: #fff;
+        }
+
+        /* ファイルのタブ */
+        .file-bar {
+            padding: 0 4px 0 0;
+            gap: 2px;
+        }
+
+        .file-tabs {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            align-items: stretch;
+            overflow-x: auto;
+            scrollbar-width: thin;
+            align-self: stretch;
+        }
+
+        .ftab {
+            flex: none;
+            display: flex;
+            align-items: center;
+            border-bottom: 2px solid transparent;
+            border-right: 1px solid var(--border);
+        }
+
+        .ftab[aria-selected="true"] {
+            background: var(--panel);
+            border-bottom-color: var(--accent);
+        }
+
+        .ftab button {
+            border: 0;
+            border-radius: 0;
+            background: transparent;
+            font-size: 12px;
+            color: var(--muted);
+            padding: 6px 10px;
+            white-space: nowrap;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        }
+
+        .ftab[aria-selected="true"] button {
+            color: var(--text);
+        }
+
+        .ftab-err {
+            display: inline-block;
+            min-width: 15px;
+            margin-left: 5px;
+            padding: 0 4px;
+            border-radius: 8px;
+            background: var(--danger);
+            color: #fff;
+            font: 10px/15px -apple-system, sans-serif;
+            text-align: center;
+        }
+
+        .file-add {
+            flex: none;
+            font-size: 14px;
+            padding: 2px 9px;
+            border: 0;
+            background: transparent;
+            color: var(--muted);
+        }
+
+        /* ファイルツリー */
+        .editor-body {
+            flex: 1;
+            min-height: 0;
+            display: flex;
+        }
+
+        .file-tree {
+            flex: none;
+            width: 180px;
+            max-width: 45%;
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid var(--border);
+            background: var(--subtle);
+            font-size: 12px;
+        }
+
+        #editorPane.tree-hidden .file-tree {
+            display: none;
+        }
+
+        #btnTree[aria-pressed="true"] {
+            color: var(--accent);
+        }
+
+        .tree-head {
+            display: flex;
+            align-items: center;
+            gap: 2px;
+            padding: 4px 4px 4px 10px;
+            color: var(--muted);
+            font-size: 11px;
+            letter-spacing: .04em;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .tree-head button {
+            border: 0;
+            background: transparent;
+            color: var(--muted);
+            font-size: 12px;
+            padding: 2px 5px;
+        }
+
+        .tree-body {
+            flex: 1;
+            min-height: 0;
+            overflow: auto;
+            padding: 4px 0 24px;
+        }
+
+        .trow {
+            display: flex;
+            align-items: center;
+            position: relative;
+        }
+
+        .trow:hover {
+            background: var(--hover);
+        }
+
+        .trow.active {
+            background: var(--accent-weak);
+        }
+
+        .trow.active::before {
+            content: "";
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: var(--accent);
+        }
+
+        .trow-main {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            border: 0;
+            border-radius: 0;
+            background: transparent;
+            color: var(--text);
+            font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            padding: 3px 4px 3px 10px;
+            text-align: left;
+            white-space: nowrap;
+        }
+
+        .trow-main:hover {
+            background: transparent;
+        }
+
+        .trow-main .tname {
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .ficon {
+            flex: none;
+            min-width: 24px;
+            font: 700 9px/14px ui-monospace, Menlo, Consolas, monospace;
+            text-align: center;
+            border-radius: 3px;
+            color: #fff;
+            background: #4d8a3a;
+        }
+
+        .ficon.txt {
+            background: #8a8f98;
+        }
+
+        .trow-acts {
+            display: none;
+            flex: none;
+            padding-right: 2px;
+        }
+
+        .trow:hover .trow-acts,
+        .trow:focus-within .trow-acts {
+            display: flex;
+        }
+
+        .trow-acts button {
+            border: 0;
+            border-radius: 4px;
+            background: transparent;
+            color: var(--muted);
+            font-size: 11px;
+            padding: 1px 4px;
+        }
+
+        .trow-acts button:hover {
+            color: var(--text);
+            background: var(--panel);
+        }
+
+        .tree-input {
+            display: block;
+            width: calc(100% - 8px);
+            margin: 2px 4px;
+            padding: 2px 6px !important;
+            font: 12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important;
+        }
+
+        #editor {
+            flex: 1;
+            min-width: 0;
+            min-height: 0;
+            position: relative;
+        }
+
+        #editor textarea.fallback {
+            position: absolute;
+            inset: 0;
+            border: 0;
+            border-radius: 0;
+            resize: none;
+            font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            background: var(--panel);
+        }
+
+        .editor-loading {
+            padding: 16px;
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .tabpanel {
+            flex: 1;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sub-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 4px 8px 4px 14px;
+            font-size: 11px;
+            color: var(--muted);
+            letter-spacing: .04em;
+            border-bottom: 1px solid var(--border);
+            background: var(--subtle);
+        }
+
+        .sub-title button {
+            font-size: 11px;
+            padding: 2px 8px;
+        }
+
+        /* ターミナル */
+        #termWrap {
+            flex: 1;
+            min-height: 0;
+            position: relative;
+            background: var(--term-bg);
+        }
+
+        #term {
+            position: absolute;
+            inset: 8px 4px 4px 12px;
+        }
+
+        #termWrap .xterm .xterm-viewport {
+            background: var(--term-bg) !important;
+        }
+
+        .boot {
+            position: absolute;
+            inset: 0;
+            display: grid;
+            place-items: center;
+            padding: 24px;
+            text-align: center;
+            color: var(--muted);
+            font-size: 13px;
+            background: var(--term-bg);
+        }
+
+        .boot b {
+            display: block;
+            color: var(--danger);
+            margin-bottom: 4px;
+        }
+
+        .boot .bar {
+            width: min(300px, 80%);
+            height: 4px;
+            margin: 10px auto 0;
+            border-radius: 2px;
+            background: var(--border);
+            overflow: hidden;
+        }
+
+        .boot .bar i {
+            display: block;
+            height: 100%;
+            width: 0;
+            background: var(--accent);
+            transition: width .2s;
+        }
+
+        .chips {
+            display: flex;
+            gap: 6px;
+            padding: 6px 10px 8px;
+            overflow-x: auto;
+            background: var(--subtle);
+            border-top: 1px solid var(--border);
+        }
+
+        .chips button {
+            flex: none;
+            font: 12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            padding: 3px 8px;
+        }
+
+        /* 問題（ShellCheck） */
+        #diagList {
+            flex: 1;
+            min-height: 0;
+            overflow: auto;
+            font: 12px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        }
+
+        .empty {
+            padding: 14px;
+            color: var(--muted);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Noto Sans JP", Meiryo, sans-serif;
+            font-size: 13px;
+        }
+
+        .diag {
+            display: block;
+            width: 100%;
+            text-align: left;
+            border: 0;
+            border-bottom: 1px solid var(--border);
+            border-radius: 0;
+            background: transparent;
+            padding: 6px 14px;
+            font: inherit;
+            white-space: pre-wrap;
+        }
+
+        .diag .pos {
+            color: var(--muted);
+            margin-right: 6px;
+        }
+
+        .diag .code {
+            color: var(--danger);
+            margin-right: 6px;
+        }
+
+        .diag.warning .code {
+            color: #b08800;
+        }
+
+        .diag.info .code,
+        .diag.style .code {
+            color: var(--accent);
+        }
+
+        /* ヘルプ */
+        #panelHelp {
+            overflow: auto;
+        }
+
+        .help {
+            padding: 14px 18px 24px;
+            font-size: 13px;
+            max-width: 760px;
+        }
+
+        .help h3 {
+            font-size: 14px;
+            margin: 20px 0 6px;
+            padding-bottom: 4px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .help h3:first-child {
+            margin-top: 4px;
+        }
+
+        .help p {
+            margin: 6px 0;
+        }
+
+        .help ul,
+        .help ol {
+            margin: 6px 0;
+            padding-left: 1.4em;
+        }
+
+        .help li {
+            margin: 2px 0;
+        }
+
+        .help code,
+        .help kbd {
+            font: 12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            background: var(--code-bg);
+            border: 0;
+            border-radius: 4px;
+            padding: 1px 5px;
+            opacity: 1;
+            overflow-wrap: anywhere;
+        }
+
+        .help table {
+            border-collapse: collapse;
+            width: 100%;
+            margin: 8px 0;
+            font-size: 12px;
+        }
+
+        .help th,
+        .help td {
+            border: 1px solid var(--border);
+            padding: 5px 8px;
+            text-align: left;
+            vertical-align: top;
+        }
+
+        .help td code {
+            display: inline-block;
+            margin: 1px 0;
+        }
+
+        .help thead th,
+        .help tbody th {
+            background: var(--subtle);
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .help .fig {
+            margin: 8px 0 4px;
+            padding: 8px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: var(--subtle);
+        }
+
+        .help .fig svg {
+            display: block;
+            width: 100%;
+            height: auto;
+        }
+
+        .fig text {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Noto Sans JP", Meiryo, sans-serif;
+            fill: var(--text);
+        }
+
+        .fig .m {
+            fill: var(--muted);
+        }
+
+        .fig .box {
+            fill: var(--panel);
+            stroke: var(--border);
+        }
+
+        .fig .linux {
+            fill: var(--accent-weak);
+            stroke: var(--accent);
+        }
+
+        .fig .arrow {
+            stroke: var(--accent);
+            stroke-width: 2;
+            fill: none;
+        }
+
+        .help-foot {
+            margin-top: 18px !important;
+            color: var(--muted);
+            font-size: 12px;
+        }
+
+        @media (max-width: 860px) {
+            body {
+                height: auto;
+                overflow: auto;
+            }
+
+            .pg-main {
+                grid-template-columns: 1fr;
+            }
+
+            #splitMain {
+                display: none;
+            }
+
+            #editorPane {
+                height: 60vh;
+            }
+
+            #outPane {
+                height: 75vh;
+                border-top: 1px solid var(--border);
+            }
+
+            .file-tree {
+                width: 130px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <header class="app-header">
+        <h1>🐚 Shell Playground</h1>
+        <div class="spacer"></div>
+        <button id="btnTheme" type="button" title="テーマ切替（自動 / ライト / ダーク）">🌓 自動</button>
+        <button id="btnHelp" type="button" title="使い方ツアー">？</button>
+    </header>
+
+    <div class="toolbar" id="toolbar">
+        <div class="group">
+            <button id="btnRun" type="button" class="primary" title="保存して実行（Ctrl / ⌘ + Enter）" disabled>▶ 実行 <kbd>Ctrl+Enter</kbd></button>
+            <button id="btnCopy" type="button" title="開いているファイルの中身をコピー">📋 コピー</button>
+            <select id="optSample" aria-label="サンプル" title="サンプルを読み込む">
+                <option value="">サンプル…</option>
+            </select>
+        </div>
+        <div class="group">
+            <span class="lbl">環境</span>
+            <select id="optDistro" aria-label="環境">
+                <option value="alpine">Alpine 3.24（おすすめ）</option>
+                <option value="base">BusyBox 最小</option>
+            </select>
+            <button id="btnReboot" type="button" title="Linux を再起動して、まっさらな状態に戻す">↺ 再起動</button>
+        </div>
+        <span id="status" role="status">Linux を読み込み中…</span>
+    </div>
+    <div class="mode-bar" id="modeBar">
+        <span>本物の Linux カーネル（unkernel）がこのタブの中で動きます。初回は約 30 MB を読み込みます。</span>
+        <span class="spacer"></span>
+        <span class="rec">推奨ブラウザ：PC の Chrome / Edge</span>
+        <button type="button" id="btnModeHelp">くわしく</button>
+        <button type="button" class="mode-close" id="btnModeClose" title="この説明を閉じる（ヘルプタブから再表示できます）" aria-label="説明を閉じる">×</button>
+    </div>
+
+    <main class="pg-main">
+        <section class="pane" id="editorPane">
+            <div class="pane-title file-bar">
+                <button type="button" class="file-add" id="btnTree" title="ファイル一覧の表示 / 非表示" aria-label="ファイル一覧の表示 / 非表示" aria-pressed="true">☰</button>
+                <div class="file-tabs" id="fileTabs" role="tablist" aria-label="ファイル"></div>
+                <button type="button" class="file-add" id="btnAddFile" title="ファイルを追加" aria-label="ファイルを追加">＋</button>
+            </div>
+            <div class="editor-body">
+                <nav class="file-tree" id="fileTree" aria-label="ファイル一覧">
+                    <div class="tree-head">
+                        <span>ファイル</span>
+                        <span class="spacer"></span>
+                        <button type="button" id="btnTreeNewFile" title="新しいファイル" aria-label="新しいファイル">＋</button>
+                    </div>
+                    <div class="tree-body" id="treeBody"></div>
+                </nav>
+                <div id="editor"><div class="editor-loading">エディターを読み込み中…</div></div>
+            </div>
+        </section>
+        <div class="splitter" id="splitMain" role="separator" aria-orientation="vertical" aria-label="エディターとターミナルの幅" tabindex="0" title="ドラッグで幅を変更（ダブルクリックで元に戻す）"></div>
+        <section class="pane" id="outPane">
+            <div class="pane-title" role="tablist">
+                <button class="tab" type="button" role="tab" id="tabTerm" data-panel="panelTerm" aria-selected="true">ターミナル</button>
+                <button class="tab" type="button" role="tab" id="tabDiag" data-panel="panelDiag" aria-selected="false">問題 <span class="badge" id="diagCount">0</span></button>
+                <button class="tab" type="button" role="tab" id="tabHelp" data-panel="panelHelp" aria-selected="false">ヘルプ</button>
+            </div>
+            <div class="tabpanel" id="panelTerm" role="tabpanel">
+                <div class="sub-title"><span id="termTitle">ターミナル</span><span class="spacer"></span><button id="btnClear" type="button">画面クリア</button></div>
+                <div id="termWrap">
+                    <div id="term"></div>
+                    <div class="boot" id="boot"><div><span id="bootText">Linux を読み込み中…</span><div class="bar"><i id="bootBar"></i></div></div></div>
+                </div>
+                <div class="chips" id="chips" aria-label="よく使うコマンド（クリックで入力）"></div>
+            </div>
+            <div class="tabpanel" id="panelDiag" role="tabpanel" hidden>
+                <div class="sub-title"><span id="lintState">ShellCheck を準備中…</span></div>
+                <div id="diagList"><div class="empty">ShellCheck の指摘はありません。</div></div>
+            </div>
+            <div class="tabpanel" id="panelHelp" role="tabpanel" hidden>
+                <div class="help">
+                    <h3>しくみ</h3>
+                    <p>サーバーは使いません。WebAssembly にした本物の Linux カーネル（unkernel）が、このタブの中で動いています。書いたスクリプトも外部には送られません。</p>
+                    <div class="fig">
+                        <svg viewBox="0 0 720 330" role="img" aria-label="構成図：エディターとターミナルが、ブラウザ内の Linux（unkernel）につながる">
+                            <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--accent)"/></marker></defs>
+                            <rect x="6" y="6" width="708" height="318" rx="12" fill="none" stroke="var(--border)" stroke-width="2" stroke-dasharray="6 5"/>
+                            <text x="22" y="30" font-size="13" class="m">ブラウザのタブ（外部との通信なし）</text>
+                            <rect x="22" y="48" width="230" height="104" rx="10" class="box" stroke-width="1.5"/>
+                            <text x="38" y="76" font-size="15" font-weight="700">エディター</text>
+                            <text x="38" y="100" font-size="12.5" class="m">Monaco Editor</text>
+                            <text x="38" y="120" font-size="12.5" class="m">Shiki（シェルの色分け）</text>
+                            <text x="38" y="140" font-size="12.5" class="m">ShellCheck の波線</text>
+                            <rect x="22" y="196" width="230" height="104" rx="10" class="box" stroke-width="1.5"/>
+                            <text x="38" y="224" font-size="15" font-weight="700">ターミナル</text>
+                            <text x="38" y="248" font-size="12.5" class="m">xterm.js</text>
+                            <text x="38" y="268" font-size="12.5" class="m">キー入力・vi・top</text>
+                            <rect x="408" y="40" width="290" height="270" rx="12" class="linux" stroke-width="1.5"/>
+                            <text x="424" y="66" font-size="15" font-weight="700">Linux 7.3（unkernel / Wasm）</text>
+                            <rect x="424" y="82" width="258" height="56" rx="8" class="box"/>
+                            <text x="438" y="106" font-size="13.5" font-weight="600">ash + BusyBox</text>
+                            <text x="438" y="126" font-size="12" class="m">シェルとコマンド一式</text>
+                            <rect x="424" y="150" width="258" height="56" rx="8" class="box"/>
+                            <text x="438" y="174" font-size="13.5" font-weight="600">ShellCheck 0.11</text>
+                            <text x="438" y="194" font-size="12" class="m">スクリプトの静的解析</text>
+                            <rect x="424" y="218" width="258" height="76" rx="8" class="box"/>
+                            <text x="438" y="242" font-size="13.5" font-weight="600">Alpine 3.24 のファイル</text>
+                            <text x="438" y="262" font-size="12" class="m">/home/user に保存（メモリ上）</text>
+                            <text x="438" y="281" font-size="12" class="m">再起動で初期化</text>
+                            <path d="M252 86H418" class="arrow" marker-end="url(#ah)"/>
+                            <text x="262" y="78" font-size="12" class="m">▶ 実行：保存して sh</text>
+                            <path d="M418 178H300Q276 178 276 154V140H256" class="arrow" marker-end="url(#ah)"/>
+                            <text x="290" y="194" font-size="12" class="m">警告（JSON）</text>
+                            <path d="M256 248H418" class="arrow" marker-start="url(#ah)" marker-end="url(#ah)"/>
+                            <text x="300" y="240" font-size="12" class="m">pty（入出力）</text>
+                        </svg>
+                    </div>
+                    <p>エディターの内容は「▶ 実行」で Linux の中のファイルになり、ターミナルで <code>sh ./ファイル名</code> が走ります。</p>
+                    <p id="modeBarRestore" hidden>上の説明の帯は閉じています。 <button type="button" id="btnModeShow">帯を再表示</button></p>
+
+                    <h3>使い方</h3>
+                    <ol>
+                        <li>左の一覧でファイルを選ぶか「＋」で作り、エディターで書きます。書くたびに ShellCheck が確認し、波線と「問題」タブに出ます。</li>
+                        <li><kbd>Ctrl</kbd> + <kbd>Enter</kbd>（Mac は <kbd>⌘</kbd> + <kbd>Enter</kbd>）か「▶ 実行」。全ファイルを <code>/home/user</code> に保存して、開いているファイルを実行します。</li>
+                        <li>ターミナルには直接打てます。<code>ls</code>、<code>cat script.sh</code>、<code>vi memo.txt</code>、<code>shellcheck script.sh</code> も使えます。</li>
+                        <li>壊れたら「↺ 再起動」。1 秒ほどでまっさらに戻ります。エディターのファイルはブラウザに自動保存されています。</li>
+                        <li>ファイル名はダブルクリックで変更、「×」で削除できます。</li>
+                    </ol>
+
+                    <h3>使えるコマンド</h3>
+                    <p>Alpine 3.24 で動作を確かめたものです。中身はほぼ BusyBox です。</p>
+                    <table>
+                        <thead><tr><th>分類</th><th>例</th></tr></thead>
+                        <tbody>
+                            <tr><th>移動・確認</th><td><code>pwd</code> <code>cd /var/log</code> <code>cd ..</code> <code>cd -</code> <code>ls -la</code> <code>ls -lh</code> <code>ls -ltr</code> <code>ls -lS</code> <code>ls -d */</code> <code>tree</code> <code>clear</code> <code>history</code></td></tr>
+                            <tr><th>ファイル操作</th><td><code>cp a b</code> <code>mv a b</code> <code>rm -i a</code> <code>mkdir -p x/y</code> <code>touch f</code> <code>ln -s</code> <code>tar czf a.tgz dir</code> <code>tar tzf a.tgz</code></td></tr>
+                            <tr><th>中身を見る</th><td><code>cat</code> <code>less</code> <code>head -n 5</code> <code>tail -f</code> <code>wc -l</code> <code>vi</code></td></tr>
+                            <tr><th>パイプ・リダイレクト</th><td><code>cat access.log | grep 404 | wc -l</code> <code>&gt;</code> <code>&gt;&gt;</code> <code>2&gt; err.txt</code> <code>&gt; all.log 2&gt;&amp;1</code> <code>| tee out.txt</code> <code>&amp;&amp;</code> <code>||</code></td></tr>
+                            <tr><th>テキスト処理</th><td><code>grep -n</code> <code>sed 's/a/b/g'</code> <code>awk '{print $1}'</code> <code>sort | uniq -c</code> <code>cut -d, -f2</code> <code>tr a-z A-Z</code> <code>xargs</code></td></tr>
+                            <tr><th>検索</th><td><code>find /etc -name '*.conf'</code> <code>which ls</code> <code>command -v vi</code></td></tr>
+                            <tr><th>権限・ユーザー</th><td><code>chmod 755 f</code> <code>chmod u+x f</code> <code>chown</code> <code>sudo</code>（パスワードなし） <code>whoami</code> <code>id</code></td></tr>
+                            <tr><th>プロセス・システム</th><td><code>ps</code> <code>top</code> <code>kill</code> <code>kill -9</code> <code>sleep 10 &amp;</code> <code>jobs</code> <code>free -m</code> <code>df -h</code> <code>uname -a</code> <code>uptime</code> <code>date</code> <code>lsof</code></td></tr>
+                            <tr><th>スクリプト</th><td><code>if</code> <code>for</code> <code>while</code> <code>case</code> 関数 <code>$1 $# $@ $?</code> <code>$(( 1 + 2 ))</code> <code>$(date)</code> <code>[ -f f ]</code> <code>[[ ]]</code></td></tr>
+                            <tr><th>cron</th><td><code>crontab -e</code> <code>crontab -l</code> で書式の練習（時刻は UTC）</td></tr>
+                            <tr><th>静的解析</th><td><code>shellcheck script.sh</code></td></tr>
+                        </tbody>
+                    </table>
+
+                    <h3>使えない・違うもの</h3>
+                    <table>
+                        <thead><tr><th>コマンド</th><th>理由と代わり</th></tr></thead>
+                        <tbody>
+                            <tr><th><code>!!</code> <code>sudo !!</code></th><td>シェルが bash ではなく ash のため。<kbd>↑</kbd> で前のコマンドを呼び出せます。</td></tr>
+                            <tr><th>bash・配列</th><td>bash は入っていません。<code>arr=(1 2)</code> は使えないので、<code>set -- 1 2</code> などで代用します。</td></tr>
+                            <tr><th><code>tree -L 2</code></th><td>BusyBox 版の tree に <code>-L</code> がありません。<code>find . -maxdepth 2</code> で代用します。</td></tr>
+                            <tr><th><code>systemctl</code> <code>timedatectl</code></th><td>systemd がありません。</td></tr>
+                            <tr><th><code>curl</code> <code>wget</code> <code>apk add</code></th><td>ネットワークにつながっていません。</td></tr>
+                            <tr><th><code>vim</code> <code>nano</code></th><td>BusyBox 版の <code>vi</code> を使います（<kbd>i</kbd> で入力、<kbd>Esc</kbd> → <code>:wq</code> で保存）。</td></tr>
+                            <tr><th><code>CRON_TZ=Asia/Tokyo</code></th><td>タイムゾーン情報がなく、時刻は UTC です。</td></tr>
+                        </tbody>
+                    </table>
+
+                    <h3>環境</h3>
+                    <ul>
+                        <li><b>Alpine 3.24（おすすめ）</b>：ふつうのユーザー <code>user</code>（<code>sudo</code> 可）で動きます。プロンプトは <code>~ ⇒</code>。</li>
+                        <li><b>BusyBox 最小</b>：unkernel の基本システムだけ。root で動きます。読み込みが約 4 MB 少なくなります。</li>
+                        <li>メモリは 512 MB。ファイルはメモリ上にあるので、再起動やタブを閉じると消えます（エディターのファイルは残ります）。</li>
+                    </ul>
+
+                    <h3>ショートカット</h3>
+                    <ul>
+                        <li><kbd>Ctrl</kbd> + <kbd>Enter</kbd>：実行</li>
+                        <li><kbd>Ctrl</kbd> + <kbd>C</kbd>（ターミナル）：実行中のコマンドを止める</li>
+                        <li><kbd>Ctrl</kbd> + <kbd>L</kbd>：画面クリア　<kbd>Tab</kbd>：補完　<kbd>↑</kbd> <kbd>↓</kbd>：履歴</li>
+                    </ul>
+                    <p class="help-foot">使っているもの：unkernel 0.3.0（GPL-2.0 / SDK は MIT）、Alpine Linux 3.24、ShellCheck 0.11.0（GPL-3.0）、Monaco Editor 0.58.0、Shiki 4.6.0、xterm.js 5.5.0。動かすには WebAssembly の JSPI に対応したブラウザ（Chrome / Edge 137 以降など）が必要です。ライセンスは <a href="../licenses.html">ライセンス一覧</a> を参照してください。</p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script src="../vendor/xterm/5.5.0/lib/xterm.js"></script>
+    <script src="../vendor/xterm-addon-fit/0.10.0/lib/addon-fit.js"></script>
+    <script>
+        /* ===================== common utilities ===================== */
+        const $ = (s, r = document) => r.querySelector(s);
+        const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+        const lsGet = (k, d = null) => { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } };
+        const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { } };
+        const debounce = (fn, ms = 150) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
+
+        /* ---------- theme (auto / light / dark) ---------- */
+        const THEME_KEY = 'webtools:theme';
+        const THEMES = ['auto', 'light', 'dark'];
+        const THEME_LABEL = { auto: '🌓 自動', light: '☀️ ライト', dark: '🌙 ダーク' };
+        let theme = lsGet(THEME_KEY, 'auto');
+        if (!THEMES.includes(theme)) theme = 'auto';
+        function applyTheme(t) {
+            theme = t;
+            if (t === 'auto') document.documentElement.removeAttribute('data-theme');
+            else document.documentElement.setAttribute('data-theme', t);
+            const b = $('#btnTheme');
+            if (b) b.textContent = THEME_LABEL[t];
+            lsSet(THEME_KEY, t);
+            document.dispatchEvent(new Event('themechange'));
+        }
+
+        /* ---------- toast / clipboard ---------- */
+        let toastTimer;
+        function toast(msg) {
+            let el = $('#toast');
+            if (!el) {
+                el = document.createElement('div');
+                el.id = 'toast'; el.className = 'toast'; el.setAttribute('role', 'status');
+                document.body.appendChild(el);
+            }
+            el.textContent = msg;
+            el.classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+        }
+        async function copyText(text) {
+            try {
+                await navigator.clipboard.writeText(text);
+            } catch (e) {
+                const ta = document.createElement('textarea');
+                ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+                document.body.appendChild(ta); ta.select();
+                try { document.execCommand('copy'); } catch (e2) { }
+                ta.remove();
+            }
+            toast('コピーしました');
+        }
+
+        /* ---------- lazy script loader ---------- */
+        const _scripts = {};
+        function loadScript(src) {
+            if (!_scripts[src]) {
+                _scripts[src] = new Promise((res, rej) => {
+                    const s = document.createElement('script');
+                    s.src = src;
+                    s.onload = res;
+                    s.onerror = () => { delete _scripts[src]; rej(new Error('読み込みに失敗しました: ' + src)); };
+                    document.head.appendChild(s);
+                });
+            }
+            return _scripts[src];
+        }
+
+        /* ---------- init: theme button + driver.js onboarding ---------- */
+        const DRIVER_JS = '../vendor/driver.js/1.3.5/driver.js.iife.js';
+        function initCommon({ steps } = {}) {
+            applyTheme(theme);
+            const bt = $('#btnTheme');
+            if (bt) bt.addEventListener('click', () => applyTheme(THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length]));
+
+            const runTour = async () => {
+                try { await loadScript(DRIVER_JS); } catch (e) { toast('ツアーの読み込みに失敗しました'); return; }
+                const { driver } = window.driver.js;
+                driver({
+                    showProgress: true, allowClose: true,
+                    nextBtnText: '次へ', prevBtnText: '戻る', doneBtnText: '完了',
+                    progressText: '{{current}} / {{total}}',
+                    steps: steps ? steps() : []
+                }).drive();
+            };
+            const bh = $('#btnHelp');
+            if (bh) bh.addEventListener('click', runTour);
+
+            const params = new URLSearchParams(location.search);
+            if (params.get('onBoarding') === '1') {
+                params.delete('onBoarding');
+                const qs = params.toString();
+                try { history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + location.hash); } catch (e) { }
+                if (document.readyState === 'complete') runTour();
+                else window.addEventListener('load', runTour);
+            }
+        }
+
+        /* ===================== このツール固有の処理 ===================== */
+        const KEY = 'webtools:shell_playground';
+        const UNKERNEL = '../vendor/unkernel/0.3.0-261208-e33fa0c/dist/web.mjs';
+        const KERNEL_WASM = '../vendor/unkernel/0.3.0-261208-e33fa0c/dist/unkernel.wasm';
+        const ALPINE_IMG = '../vendor/unkernel-alpine/3.24.4-aec4c39d8fbadfdc/alpine.erofs';
+        const SHELLCHECK_GZ = '../vendor/shellcheck/0.11.0/shellcheck.gz';
+        const MONACO_LOADER = '../vendor/monaco-editor/0.58.0/min/vs/loader.js';
+        const MONACO_VS = MONACO_LOADER.replace(/\/loader\.js$/, '');
+        const SHIKI = {
+            primitive: '@shikijs/primitive',
+            engine: '@shikijs/engine-javascript',
+            monaco: '@shikijs/monaco',
+            lang: '../vendor/shikijs-langs/4.6.0/dist/shellscript.mjs',
+            dark: '../vendor/shikijs-themes/4.6.0/dist/github-dark-default.mjs',
+            light: '../vendor/shikijs-themes/4.6.0/dist/github-light-default.mjs'
+        };
+        const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+        const mb = (n) => (n / 1048576).toFixed(1);
+        const isDark = () => theme === 'dark' || (theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+
+        /* ---------- サンプル ---------- */
+        const SAMPLES = [
+            {
+                name: 'はじめての sh', files: [{
+                    name: 'script.sh', text: [
+                        '#!/bin/sh',
+                        '# 変数・if・for の基本',
+                        'name="world"',
+                        'echo "hello, $name"',
+                        '',
+                        'for i in 1 2 3; do',
+                        '  echo "loop $i"',
+                        'done',
+                        '',
+                        'if [ -d /etc ]; then',
+                        '  echo "/etc はディレクトリです"',
+                        'fi',
+                        '',
+                        'echo "今日は $(date +%Y-%m-%d) です"',
+                        ''].join('\n')
+                }]
+            },
+            {
+                name: 'パイプとリダイレクト', files: [{
+                    name: 'pipe.sh', text: [
+                        '#!/bin/sh',
+                        '# テスト用のログを作る',
+                        "cat > access.log <<'EOF'",
+                        'GET /index.html 200',
+                        'GET /missing 404',
+                        'POST /login 200',
+                        'GET /old 404',
+                        'EOF',
+                        '',
+                        'echo "404 の件数:"',
+                        'cat access.log | grep 404 | wc -l',
+                        '',
+                        'grep 200 access.log > ok.txt          # 上書き',
+                        'echo "--- 追記" >> ok.txt               # 追記',
+                        'ls not-found 2> err.txt                # エラーだけ保存',
+                        'ls not-found > all.log 2>&1            # 両方まとめて',
+                        'echo "ok.txt:"; cat ok.txt',
+                        'echo "err.txt:"; cat err.txt',
+                        ''].join('\n')
+                }]
+            },
+            {
+                name: '関数と引数・case', files: [{
+                    name: 'greet.sh', text: [
+                        '#!/bin/sh',
+                        '# 使い方: sh greet.sh 太郎 morning',
+                        'greet() {',
+                        '  case "$2" in',
+                        '    morning) echo "おはよう、$1" ;;',
+                        '    night)   echo "おやすみ、$1" ;;',
+                        '    *)       echo "こんにちは、$1" ;;',
+                        '  esac',
+                        '}',
+                        '',
+                        'if [ $# -lt 1 ]; then',
+                        '  echo "引数がないので既定値で動きます"',
+                        '  set -- "ゲスト" morning',
+                        'fi',
+                        '',
+                        'greet "$1" "$2"',
+                        'echo "引数の数: $#"',
+                        ''].join('\n')
+                }]
+            },
+            {
+                name: 'ログ集計（awk・sort）', files: [{
+                    name: 'count.sh', text: [
+                        '#!/bin/sh',
+                        "printf '%s\\n' \\",
+                        '  "10.0.0.1 /a 200" "10.0.0.2 /b 404" "10.0.0.1 /c 200" \\',
+                        '  "10.0.0.3 /a 500" "10.0.0.1 /b 404" > req.log',
+                        '',
+                        'echo "IP ごとの件数:"',
+                        "awk '{print $1}' req.log | sort | uniq -c | sort -rn",
+                        '',
+                        'echo "ステータスごと:"',
+                        "awk '{n[$3]++} END {for (s in n) print s, n[s]}' req.log | sort",
+                        ''].join('\n')
+                }]
+            },
+            {
+                name: 'ShellCheck の練習', files: [{
+                    name: 'lint.sh', text: [
+                        '#!/bin/sh',
+                        '# わざと問題を入れています。波線にマウスを乗せてみてください',
+                        'file=$1',
+                        'if [ $file == "x" ]; then',
+                        '  rm $file',
+                        'fi',
+                        'cd /tmp',
+                        'for f in $(ls *.txt); do',
+                        '  echo $f',
+                        'done',
+                        'echo `date`',
+                        ''].join('\n')
+                }]
+            }
+        ];
+        $('#optSample').insertAdjacentHTML('beforeend', SAMPLES.map((s, i) => '<option value="' + i + '"></option>').join(''));
+        $$('#optSample option').slice(1).forEach((o, i) => { o.textContent = SAMPLES[i].name; });
+
+        /* ---------- 保存（webtools:shell_playground） ---------- */
+        let state = {};
+        try { state = JSON.parse(lsGet(KEY, '{}')) || {}; } catch (e) { state = {}; }
+        let files = Array.isArray(state.files) && state.files.length && state.files.every(f => f && typeof f.name === 'string' && typeof f.text === 'string')
+            ? state.files : SAMPLES[0].files.map(f => ({ ...f }));
+        let active = files.some(f => f.name === state.active) ? state.active : files[0].name;
+        let distro = state.distro === 'base' ? 'base' : 'alpine';
+        const save = debounce(() => {
+            state.files = files; state.active = active; state.distro = distro;
+            lsSet(KEY, JSON.stringify(state));
+        }, 300);
+        const cur = () => files.find(f => f.name === active);
+        const okName = (n) => /^[A-Za-z0-9._-]{1,60}$/.test(n) && n !== '.' && n !== '..';
+
+        /* ---------- 説明の帯 ---------- */
+        function setModeBar(show) {
+            $('#modeBar').hidden = !show;
+            $('#modeBarRestore').hidden = show;
+            state.bar = show; save();
+        }
+        setModeBar(state.bar !== false);
+        $('#btnModeClose').addEventListener('click', () => setModeBar(false));
+        $('#btnModeShow').addEventListener('click', () => setModeBar(true));
+        $('#btnModeHelp').addEventListener('click', () => showTab('tabHelp'));
+
+        /* ---------- タブ ---------- */
+        function showTab(id) {
+            $$('#outPane .tab').forEach(b => b.setAttribute('aria-selected', String(b.id === id)));
+            $$('#outPane .tabpanel').forEach(p => { p.hidden = p.id !== $('#' + id).dataset.panel; });
+            if (id === 'tabTerm') requestAnimationFrame(fitTerm);
+        }
+        $$('#outPane .tab').forEach(b => b.addEventListener('click', () => showTab(b.id)));
+
+        /* ---------- 幅の調整 ---------- */
+        (function splitter() {
+            const sp = $('#splitMain'), main = $('.pg-main');
+            const setW = (px) => {
+                const max = main.clientWidth - 260;
+                const w = Math.max(260, Math.min(max, px));
+                main.style.setProperty('--editor-w', w + 'px');
+                state.editorW = w; save();
+            };
+            if (typeof state.editorW === 'number') main.style.setProperty('--editor-w', state.editorW + 'px');
+            sp.addEventListener('pointerdown', (e) => {
+                sp.setPointerCapture(e.pointerId); sp.classList.add('active'); document.body.classList.add('resizing');
+                const left = main.getBoundingClientRect().left;
+                const move = (ev) => setW(ev.clientX - left);
+                const up = () => { sp.classList.remove('active'); document.body.classList.remove('resizing'); sp.removeEventListener('pointermove', move); sp.removeEventListener('pointerup', up); };
+                sp.addEventListener('pointermove', move); sp.addEventListener('pointerup', up);
+            });
+            sp.addEventListener('dblclick', () => { main.style.removeProperty('--editor-w'); delete state.editorW; save(); });
+            sp.addEventListener('keydown', (e) => {
+                if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+                e.preventDefault();
+                setW($('#editorPane').getBoundingClientRect().width + (e.key === 'ArrowLeft' ? -20 : 20));
+            });
+        })();
+
+        /* ---------- ターミナル（xterm.js） ---------- */
+        const TERM_THEME = {
+            dark: { background: '#0d1117', foreground: '#e6edf3', cursor: '#6ea8fe', selectionBackground: 'rgba(110,168,254,.35)' },
+            light: { background: '#ffffff', foreground: '#1f2328', cursor: '#2563eb', selectionBackground: 'rgba(37,99,235,.25)', cyan: '#0a7f8c', magenta: '#a3278f', yellow: '#8a6100', brightBlack: '#6e7781' }
+        };
+        let term = null, fit = null;
+        function fitTerm() { if (fit && !$('#panelTerm').hidden) { try { fit.fit(); } catch (e) { } } }
+        if (window.Terminal && window.FitAddon) {
+            term = new Terminal({
+                fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
+                fontSize: 13, cursorBlink: true, scrollback: 5000,
+                theme: isDark() ? TERM_THEME.dark : TERM_THEME.light
+            });
+            fit = new FitAddon.FitAddon();
+            term.loadAddon(fit);
+            term.open($('#term'));
+            fitTerm();
+            new ResizeObserver(fitTerm).observe($('#term'));
+        }
+        const showBoot = (html, pct) => {
+            $('#boot').hidden = false;
+            $('#bootText').innerHTML = html;
+            $('#bootBar').parentElement.hidden = pct == null;
+            if (pct != null) $('#bootBar').style.width = pct + '%';
+        };
+        const setStatus = (t, err) => { $('#status').textContent = t; $('#status').classList.toggle('err', !!err); };
+
+        const CHIPS = ['ls -la', 'cat /etc/os-release', 'pwd', 'ps', 'free -m', 'df -h', 'uname -a', 'history',
+            "seq 1 10 | awk '{s+=$1} END {print s}'", 'echo hello > a.txt && cat a.txt | tr a-z A-Z',
+            "find /etc -name '*.conf' | head", 'busybox --list | wc -l', 'shellcheck *.sh'];
+        $('#chips').innerHTML = CHIPS.map((c, i) => '<button type="button" data-i="' + i + '"></button>').join('');
+        $$('#chips button').forEach((b, i) => { b.textContent = CHIPS[i]; b.title = 'ターミナルに入力（Enter は自分で）'; });
+
+        /* ---------- Linux（unkernel） ---------- */
+        let uk = null, kernelBytes = null, alpineBytes = null, scBytes = null;
+        let vm = null, sh = null, gen = 0, scReady = false;
+
+        async function fetchBytes(url, onp) {
+            const r = await fetch(url);
+            if (!r.ok) throw new Error('読み込みに失敗しました: ' + url + '（' + r.status + '）');
+            const total = +r.headers.get('content-length') || 0;
+            const reader = r.body.getReader(); const parts = []; let got = 0;
+            for (; ;) { const { done, value } = await reader.read(); if (done) break; parts.push(value); got += value.length; if (onp) onp(got, total); }
+            const out = new Uint8Array(got); let o = 0;
+            for (const p of parts) { out.set(p, o); o += p.length; }
+            return out;
+        }
+        const memDisk = (buf) => ({
+            size: buf.length, readOnly: true, flags: 1,
+            read(off, views) { for (const v of views) { v.set(buf.subarray(off, off + v.length)); off += v.length; } },
+            write() { throw new Error('read-only'); }
+        });
+
+        if (term) {
+            term.onData((d) => { if (sh) sh.write(d).catch(() => { }); });
+            term.onResize(({ cols, rows }) => { try { if (sh) sh.resize(cols, rows); } catch (e) { } });
+        }
+
+        async function openShell(my) {
+            sh = await vm.spawn(undefined, [], { cols: term.cols, rows: term.rows });
+            const s = sh;
+            s.output.pipeTo(new WritableStream({ write: (b) => { if (my === gen) term.write(b); } })).catch(() => { });
+            s.ended.then(() => {
+                if (my !== gen || sh !== s) return;
+                sh = null;
+                term.write('\r\n\x1b[90m[シェルが終了しました。新しいシェルを開きます]\x1b[0m\r\n');
+                openShell(my).catch(fail);
+            });
+        }
+        function fail(e) {
+            console.error(e);
+            setStatus('起動できませんでした', true);
+            showBoot('<b>起動できませんでした</b>' + esc(e && e.message || e));
+        }
+
+        async function boot() {
+            const my = ++gen;
+            $('#btnReboot').disabled = true; $('#btnRun').disabled = true; scReady = false;
+            setLint('ShellCheck を準備中…');
+            if (sh) { try { sh.close(); } catch (e) { } sh = null; }
+            if (vm) { const old = vm; vm = null; try { old.stop(); } catch (e) { } }
+            if (!term) { fail(new Error('ターミナル（xterm.js）を読み込めませんでした')); $('#btnReboot').disabled = false; return; }
+            term.reset(); setStatus('Linux を起動中…');
+            try {
+                if (!uk) {
+                    showBoot('SDK を読み込み中…', 2);
+                    uk = await import(UNKERNEL);
+                    const sup = await uk.checkSupport();
+                    if (!sup.ok) throw new Error('このブラウザでは動きません（' + sup.problems.join(' / ') + '）。PC の Chrome / Edge の最新版で開いてください。');
+                }
+                if (!kernelBytes) kernelBytes = await fetchBytes(KERNEL_WASM, (g, t) => showBoot('カーネル ' + mb(g) + (t ? ' / ' + mb(t) : '') + ' MB', t ? 5 + 70 * g / t : null));
+                let disk;
+                if (distro === 'alpine') {
+                    if (!alpineBytes) alpineBytes = await fetchBytes(ALPINE_IMG, (g, t) => showBoot('Alpine ' + mb(g) + (t ? ' / ' + mb(t) : '') + ' MB', t ? 75 + 20 * g / t : null));
+                    disk = memDisk(alpineBytes);
+                }
+                if (my !== gen) return;
+                showBoot('Linux を起動中…', 97);
+                const t0 = performance.now();
+                const k = await uk.createKernel({ kernel: kernelBytes, distro: disk, memoryMiB: 512 });
+                if (my !== gen) { try { k.stop(); } catch (e) { } return; }
+                vm = k; fitTerm();
+                await openShell(my);
+                $('#boot').hidden = true; term.focus();
+                $('#btnRun').disabled = false;
+                setStatus((distro === 'alpine' ? 'Alpine 3.24' : 'BusyBox') + ' · ' + Math.round(performance.now() - t0) + ' ms で起動');
+                vm.exited.then((x) => {
+                    if (my !== gen) return;
+                    sh = null; $('#btnRun').disabled = true;
+                    setStatus('Linux が停止しました', true);
+                    showBoot('Linux が停止しました（' + esc(x && x.kind || '') + '）。「↺ 再起動」で立ち上げ直せます。');
+                });
+                installShellCheck(my);
+            } catch (e) { if (my === gen) fail(e); }
+            finally { if (my === gen) $('#btnReboot').disabled = false; }
+        }
+
+        async function installShellCheck(my) {
+            try {
+                if (!scBytes) {
+                    let raw = await fetchBytes(SHELLCHECK_GZ, (g, t) => setLint('ShellCheck を読み込み中 ' + mb(g) + (t ? ' / ' + mb(t) : '') + ' MB'));
+                    // サーバーが展開して返した場合はそのまま使う
+                    if (raw[0] === 0x1f && raw[1] === 0x8b) raw = new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+                    scBytes = raw;
+                }
+                if (my !== gen || !vm) return;
+                setLint('ShellCheck を組み込み中…');
+                const r = await vm.exec('sh', ['-c', 'cat > /usr/local/bin/shellcheck && chmod 755 /usr/local/bin/shellcheck'], { input: scBytes, user: 'root', timeout: 60000 });
+                if (r.exitCode !== 0) throw new Error(r.stderr || 'install failed');
+                if (my !== gen) return;
+                scReady = true; setLint('ShellCheck：有効');
+                lint();
+            } catch (e) { console.error(e); if (my === gen) setLint('ShellCheck を使えません（' + (e && e.message || e) + '）'); }
+        }
+
+        /* ---------- 実行 ---------- */
+        async function run() {
+            if (!vm || !sh) return;
+            syncEditor();
+            showTab('tabTerm');
+            try {
+                for (const f of files) {
+                    const r = await vm.exec('sh', ['-c', 'cat > "$1" && chmod +x "$1"', 'sh', f.name], { input: f.text, timeout: 15000 });
+                    if (r.exitCode !== 0) throw new Error(r.stderr);
+                }
+                await sh.write('\x15sh ./' + active + '\r');
+                term.focus();
+            } catch (e) { term.write('\r\n\x1b[31m保存に失敗しました: ' + String(e && e.message || e) + '\x1b[0m\r\n'); }
+        }
+        $('#btnRun').addEventListener('click', run);
+        document.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); run(); } });
+
+        /* ---------- ShellCheck ---------- */
+        function setLint(t) { $('#lintState').textContent = t; }
+        let linting = false, lintAgain = false, lastDiag = [];
+        const scheduleLint = debounce(() => lint(), 700);
+        async function lint() {
+            if (!scReady || !vm || !monacoRef || !editor) return;
+            if (linting) { lintAgain = true; return; }
+            linting = true;
+            const model = editor.getModel(), text = model.getValue(), name = active;
+            try {
+                const args = ['-f', 'json1', '-'];
+                if (!/^#!/.test(text)) args.unshift('--shell=sh');
+                setLint('ShellCheck：確認中…');
+                const r = await vm.exec('shellcheck', args, { input: text, timeout: 30000 });
+                if (name !== active || model !== editor.getModel()) { lintAgain = true; return; }
+                const out = r.stdout.trim() ? JSON.parse(r.stdout) : { comments: [] };
+                const cs = Array.isArray(out.comments) ? out.comments : [];
+                const S = monacoRef.MarkerSeverity;
+                const sev = { error: S.Error, warning: S.Warning, info: S.Info, style: S.Info };
+                monacoRef.editor.setModelMarkers(model, 'shellcheck', cs.map(c => ({
+                    startLineNumber: c.line, startColumn: c.column, endLineNumber: c.endLine, endColumn: Math.max(c.endColumn, c.column + 1),
+                    severity: sev[c.level] || S.Info, message: String(c.message), source: 'ShellCheck',
+                    code: { value: 'SC' + c.code, target: monacoRef.Uri.parse('https://www.shellcheck.net/wiki/SC' + c.code) }
+                })));
+                renderDiag(cs);
+                setLint(cs.length ? 'ShellCheck：' + cs.length + ' 件' : 'ShellCheck：問題なし');
+            } catch (e) { console.error(e); setLint('ShellCheck：エラー'); }
+            finally { linting = false; if (lintAgain) { lintAgain = false; lint(); } }
+        }
+        function renderDiag(cs) {
+            lastDiag = cs;
+            const serious = cs.filter(c => c.level === 'error' || c.level === 'warning').length;
+            $('#diagCount').textContent = cs.length;
+            $('#diagCount').classList.toggle('err', serious > 0);
+            $('#diagList').innerHTML = cs.length
+                ? cs.map((c, i) => '<button type="button" class="diag ' + esc(c.level) + '" data-i="' + i + '"><span class="pos">' + (+c.line) + ':' + (+c.column) + '</span><span class="code">SC' + (+c.code) + '</span><span class="msg"></span></button>').join('')
+                : '<div class="empty">ShellCheck の指摘はありません。</div>';
+            $$('#diagList .msg').forEach((s, i) => { s.textContent = cs[i].level + ' ' + cs[i].message; });
+            renderFiles();
+        }
+        $('#diagList').addEventListener('click', (e) => {
+            const b = e.target.closest('.diag'); if (!b || !editor) return;
+            const c = lastDiag[+b.dataset.i]; if (!c) return;
+            editor.revealLineInCenter(c.line); editor.setPosition({ lineNumber: c.line, column: c.column }); editor.focus();
+        });
+
+        /* ---------- エディター（Monaco + Shiki） ---------- */
+        let monacoRef = null, editor = null, fallbackTa = null, shellLang = 'shell';
+        const models = new Map();
+        function modelFor(f) {
+            let m = models.get(f.name);
+            if (!m) { m = monacoRef.editor.createModel(f.text, shellLang); models.set(f.name, m); }
+            return m;
+        }
+        function syncEditor() {
+            const f = cur(); if (!f) return;
+            if (editor) f.text = editor.getModel().getValue();
+            else if (fallbackTa) f.text = fallbackTa.value;
+            save();
+        }
+        function showActive() {
+            if (editor) { editor.setModel(modelFor(cur())); renderDiag([]); lint(); }
+            else if (fallbackTa) fallbackTa.value = cur().text;
+            renderFiles();
+        }
+        function openFile(name) { syncEditor(); active = name; save(); showActive(); }
+
+        const applyEditorTheme = () => {
+            if (!monacoRef) return;
+            if (shellLang === 'shellscript') monacoRef.editor.setTheme(isDark() ? 'github-dark-default' : 'github-light-default');
+            else monacoRef.editor.setTheme(isDark() ? 'vs-dark' : 'vs');
+        };
+        document.addEventListener('themechange', () => {
+            applyEditorTheme();
+            if (term) term.options.theme = isDark() ? TERM_THEME.dark : TERM_THEME.light;
+        });
+        try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => document.dispatchEvent(new Event('themechange'))); } catch (e) { }
+
+        async function setupShiki(monaco) {
+            const [{ createShikiPrimitiveAsync }, { createJavaScriptRegexEngine }, { shikiToMonaco }, lang, dark, light] = await Promise.all([
+                import(SHIKI.primitive), import(SHIKI.engine), import(SHIKI.monaco), import(SHIKI.lang), import(SHIKI.dark), import(SHIKI.light)
+            ]);
+            const hl = await createShikiPrimitiveAsync({ themes: [dark.default, light.default], langs: [lang.default], engine: createJavaScriptRegexEngine() });
+            monaco.languages.register({ id: 'shellscript', aliases: ['Shell', 'sh'], extensions: ['.sh'] });
+            shikiToMonaco(hl, monaco);
+            shellLang = 'shellscript';
+        }
+
+        function useFallbackEditor(err) {
+            console.error(err);
+            if (editor) return;
+            $('#editor').innerHTML = '';
+            fallbackTa = document.createElement('textarea');
+            fallbackTa.className = 'fallback'; fallbackTa.spellcheck = false;
+            fallbackTa.setAttribute('aria-label', 'エディター');
+            fallbackTa.value = cur().text;
+            fallbackTa.addEventListener('input', () => { cur().text = fallbackTa.value; save(); });
+            $('#editor').append(fallbackTa);
+            toast('エディターを読み込めなかったため、簡易エディターで表示しています');
+        }
+
+        function initMonaco() {
+            loadScript(MONACO_LOADER).then(() => {
+                const req = window.require;
+                req.config({ paths: { vs: new URL(MONACO_VS, location.href).href.replace(/\/$/, '') } });
+                req(['vs/editor/editor.main'], async (mod) => {
+                    try {
+                        const monaco = window.monaco || mod;
+                        monacoRef = monaco;
+                        try { await setupShiki(monaco); } catch (e) { console.error('Shiki を読み込めませんでした', e); }
+                        $('#editor').innerHTML = '';
+                        editor = monaco.editor.create($('#editor'), {
+                            model: modelFor(cur()), automaticLayout: true, minimap: { enabled: false }, fontSize: 13, tabSize: 2,
+                            scrollBeyondLastLine: false, fixedOverflowWidgets: true, renderWhitespace: 'selection'
+                        });
+                        applyEditorTheme();
+                        editor.onDidChangeModelContent(() => { const f = cur(); if (f) { f.text = editor.getModel().getValue(); save(); } scheduleLint(); });
+                        editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => run());
+                        lint();
+                    } catch (e) { useFallbackEditor(e); }
+                }, (err) => useFallbackEditor(err));
+            }).catch(useFallbackEditor);
+        }
+
+        /* ---------- ファイル（タブと一覧） ---------- */
+        function renderFiles() {
+            const errs = lastDiag.filter(c => c.level === 'error' || c.level === 'warning').length;
+            $('#fileTabs').innerHTML = files.map((f, i) => '<div class="ftab" role="tab" aria-selected="' + (f.name === active) + '"><button type="button" data-i="' + i + '"></button></div>').join('');
+            $$('#fileTabs button').forEach((b, i) => {
+                b.textContent = files[i].name;
+                if (files[i].name === active && errs) { const s = document.createElement('span'); s.className = 'ftab-err'; s.textContent = errs; b.append(s); }
+            });
+            $('#treeBody').innerHTML = files.map((f, i) => '<div class="trow' + (f.name === active ? ' active' : '') + '"><button type="button" class="trow-main" data-i="' + i + '" title="ダブルクリックで名前を変更"><span class="ficon' + (/\.sh$/.test(f.name) ? '' : ' txt') + '">' + (/\.sh$/.test(f.name) ? 'SH' : 'TXT') + '</span><span class="tname"></span></button><span class="trow-acts"><button type="button" data-ren="' + i + '" title="名前を変更" aria-label="名前を変更">✎</button><button type="button" data-del="' + i + '" title="削除" aria-label="削除">×</button></span></div>').join('');
+            $$('#treeBody .tname').forEach((s, i) => { s.textContent = files[i].name; });
+        }
+        $('#fileTabs').addEventListener('click', (e) => { const b = e.target.closest('button[data-i]'); if (b) openFile(files[+b.dataset.i].name); });
+        $('#treeBody').addEventListener('click', (e) => {
+            const d = e.target.closest('[data-del]');
+            if (d) {
+                const i = +d.dataset.del, f = files[i];
+                if (files.length === 1) { toast('最後のファイルは削除できません'); return; }
+                files.splice(i, 1);
+                const m = models.get(f.name); if (m) { m.dispose(); models.delete(f.name); }
+                if (active === f.name) active = files[0].name;
+                save(); showActive(); toast(f.name + ' を削除しました'); return;
+            }
+            const r = e.target.closest('[data-ren]');
+            if (r) { renameFile(+r.dataset.ren); return; }
+            const b = e.target.closest('.trow-main'); if (b) openFile(files[+b.dataset.i].name);
+        });
+        $('#treeBody').addEventListener('dblclick', (e) => { const b = e.target.closest('.trow-main'); if (b) renameFile(+b.dataset.i); });
+
+        function askName(row, initial, done, isNew) {
+            const inp = document.createElement('input');
+            inp.type = 'text'; inp.className = 'tree-input'; inp.value = initial; inp.setAttribute('aria-label', 'ファイル名');
+            row.replaceWith(inp); inp.focus(); inp.select();
+            let finished = false;
+            const finish = (ok) => {
+                if (finished) return; finished = true;
+                const v = inp.value.trim();
+                if (ok && (isNew || v !== initial)) {
+                    if (!okName(v)) { toast('ファイル名は英数字と . _ - だけ（60 文字まで）'); renderFiles(); return; }
+                    if (files.some(f => f.name === v)) { toast('同じ名前のファイルがあります'); renderFiles(); return; }
+                    done(v);
+                } else renderFiles();
+            };
+            inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') finish(true); if (e.key === 'Escape') finish(false); });
+            inp.addEventListener('blur', () => finish(true));
+        }
+        function renameFile(i) {
+            const f = files[i]; const row = $$('#treeBody .trow')[i]; if (!f || !row) return;
+            askName(row, f.name, (v) => {
+                syncEditor();
+                const m = models.get(f.name); if (m) { models.delete(f.name); models.set(v, m); }
+                if (active === f.name) active = v;
+                f.name = v; save(); renderFiles();
+            });
+        }
+        function newFile() {
+            $('#editorPane').classList.remove('tree-hidden'); $('#btnTree').setAttribute('aria-pressed', 'true');
+            let n = 1, name;
+            do { name = n === 1 ? 'new.sh' : 'new' + n + '.sh'; n++; } while (files.some(f => f.name === name));
+            const row = document.createElement('div'); row.className = 'trow';
+            $('#treeBody').append(row);
+            askName(row, name, (v) => { syncEditor(); files.push({ name: v, text: '#!/bin/sh\n\n' }); active = v; save(); showActive(); }, true);
+        }
+        $('#btnAddFile').addEventListener('click', newFile);
+        $('#btnTreeNewFile').addEventListener('click', newFile);
+        $('#btnTree').addEventListener('click', () => {
+            const hidden = $('#editorPane').classList.toggle('tree-hidden');
+            $('#btnTree').setAttribute('aria-pressed', String(!hidden));
+        });
+
+        $('#optSample').addEventListener('change', () => {
+            const s = SAMPLES[+$('#optSample').value]; $('#optSample').value = ''; if (!s) return;
+            syncEditor();
+            for (const f of s.files) {
+                const ex = files.find(x => x.name === f.name);
+                if (ex) { ex.text = f.text; const m = models.get(f.name); if (m) m.setValue(f.text); }
+                else files.push({ ...f });
+            }
+            active = s.files[0].name; save(); showActive();
+            toast('サンプル「' + s.name + '」を読み込みました');
+        });
+        $('#btnCopy').addEventListener('click', () => { syncEditor(); copyText(cur().text); });
+        $('#optDistro').value = distro;
+        $('#optDistro').addEventListener('change', () => { distro = $('#optDistro').value; save(); boot(); });
+        $('#btnReboot').addEventListener('click', boot);
+        $('#btnClear').addEventListener('click', () => { if (term) { term.clear(); term.focus(); } });
+        $('#chips').addEventListener('click', (e) => {
+            const b = e.target.closest('button'); if (!b || !sh) return;
+            showTab('tabTerm');
+            sh.write(CHIPS[+b.dataset.i]).catch(() => { }); term.focus();
+        });
+
+        renderFiles();
+        initMonaco();
+        boot();
+
+        initCommon({
+            steps: () => [
+                { popover: { title: 'Shell Playground', description: 'ブラウザの中で本物の Linux（unkernel / Alpine）を動かして、シェルスクリプトを書いて実行します。サーバーは使わず、書いた内容は外部に送信されません。' } },
+                { element: '#editorPane', popover: { title: 'エディター', description: 'ここにシェルスクリプトを書きます。ShellCheck の指摘は波線で出ます。波線にマウスを乗せると理由が見られます。', side: 'right', align: 'start' } },
+                { element: '#fileTree', popover: { title: 'ファイル', description: '「＋」で追加、ダブルクリックで名前を変更、「×」で削除。全ファイルが実行時に /home/user に保存されます。', side: 'right', align: 'start' } },
+                { element: '#btnRun', popover: { title: '▶ 実行', description: '保存して、開いているファイルを sh で実行します。Ctrl / ⌘ + Enter でも実行できます。', side: 'bottom', align: 'start' } },
+                { element: '#optSample', popover: { title: 'サンプル', description: 'パイプ・リダイレクト・関数・awk の集計・ShellCheck の練習などを読み込めます。', side: 'bottom', align: 'start' } },
+                { element: '#outPane', popover: { title: 'ターミナル', description: 'Linux のシェルに直接打てます。vi・top・Ctrl+C も使えます。下のボタンでよく使うコマンドを入力できます。', side: 'left', align: 'start' } },
+                { element: '#tabDiag', popover: { title: '問題', description: 'ShellCheck の指摘の一覧です。クリックで該当行に移動します。', side: 'bottom', align: 'start' } },
+                { element: '#tabHelp', popover: { title: 'ヘルプ', description: 'しくみの図、使えるコマンドの例、使えないものと代わりの方法をまとめています。', side: 'bottom', align: 'start' } },
+                { element: '#btnReboot', popover: { title: '↺ 再起動', description: '1 秒ほどで Linux をまっさらに戻します。エディターのファイルは残ります。', side: 'bottom', align: 'start' } },
+                { element: '#btnTheme', popover: { title: 'ライト / ダーク', description: '「自動」「ライト」「ダーク」を順に切り替えます。', side: 'bottom', align: 'end' } },
+                { element: '#btnHelp', popover: { title: 'ツアーをもう一度', description: 'このボタンでいつでも再表示できます。URLに ?onBoarding=1 を付けて開いても始まります。', side: 'bottom', align: 'end' } }
+            ]
+        });
+    </script>
+<style>@media print{#tool-backlink{display:none!important}}</style><footer id="tool-backlink" style="flex:none;max-width:1200px;margin:0 auto;padding:14px 16px calc(14px + env(safe-area-inset-bottom,0px));text-align:center"><a href="../index.html" style="display:inline-block;padding:6px 14px;border-radius:999px;background:rgba(127,127,127,.15);color:inherit;font:600 12px/1.4 ui-monospace,Menlo,monospace;letter-spacing:.08em;text-decoration:none;opacity:.85">&larr; 一覧に戻る</a></footer>
+</body>
+
+</html>

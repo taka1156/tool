@@ -21,7 +21,7 @@ TOOL / NAME は「crop」「crop.html」「docs/feat/crop.html」のどれでも
   <title>                         ページタイトル（og:title にも使う）
   <meta name="description">       一覧に出る説明
   <meta name="tool:name">         一覧に出る短い名前（例: crop）。なければファイル名
-  <meta name="tool:category">     一覧の分類（画像系 / ドキュメント系 / その他）。なければ「その他」
+  <meta name="tool:category">     一覧の分類（画像系 / ドキュメント系 / プレイグラウンド系 / その他）。なければ「その他」
   <meta name="tool:date">         追加日 YYYY-MM-DD（分類の中で新しい順）
 
 外部ライブラリ・フォントは外部 CDN から読み込まず docs/vendor/ に置く。台帳は docs/vendor/vendor.json。
@@ -76,7 +76,7 @@ HEAD_RE = re.compile(r"[ \t]*<!-- tool:head.*?<!-- /tool:head -->\n?", re.S)
 TEMPLATE = ROOT / ".claude" / "skills" / "tool-style" / "template.html"
 NAME_RE = re.compile(r"^[a-z0-9]+(?:[-_][a-z0-9]+)*$")
 # 一覧の分類と表示順。ここにない分類は末尾に追加される（新しい分類を作るときはここにも足す）
-CATEGORIES = ["画像系", "ドキュメント系", "その他"]
+CATEGORIES = ["画像系", "ドキュメント系", "プレイグラウンド系", "その他"]
 DEFAULT_CATEGORY = "その他"
 BEGIN = "// TOOLS:BEGIN"
 END = "// TOOLS:END"
@@ -529,7 +529,7 @@ LICENSES = DOCS / "licenses.html"
 LIC_BEGIN = "<!-- LICENSES:BEGIN（scripts/tool.py build が docs/vendor/vendor.json から自動生成。手で編集しない） -->"
 LIC_END = "<!-- LICENSES:END -->"
 LIC_RE = re.compile(re.escape(LIC_BEGIN) + r".*?" + re.escape(LIC_END), re.S)
-KINDS = {"library": "ライブラリ", "font": "フォント", "icon": "アイコン"}  # icon は npm 配布のない素材（手で台帳に登録）
+KINDS = {"library": "ライブラリ", "font": "フォント", "icon": "アイコン", "binary": "実行ファイル・OS イメージ"}  # icon / binary は npm 配布のない素材（手で台帳に登録）
 # 確認なしで使ってよいライセンス（SPDX）。それ以外はユーザーの了承を得てから --allow-license で入れる
 ALLOWED_LICENSES = {"MIT", "ISC", "BSD-2-Clause", "BSD-3-Clause", "0BSD", "Apache-2.0",
                     "Unlicense", "CC0-1.0", "OFL-1.1", "Zlib"}
