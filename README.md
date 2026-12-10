@@ -149,7 +149,8 @@ TypeScript の Playground です。型チェックとコンパイルは [tsrs](h
 
 - エディター（Monaco Editor）に Shiki のシェル用ハイライト（VS Code と同じ TextMate 文法。`@shikijs/monaco` で Monaco に接続）。Shiki は npm の配布物を `docs/vendor/` に置き、import map で読み込む
 - ターミナル（xterm.js）は Linux の pty につながっていて、vi・top・Ctrl+C・Tab 補完が使える。よく使うコマンドをボタンで入力できる
-- 「▶ 実行」（Ctrl / ⌘ + Enter）で、全ファイルを `/home/user` に保存して、開いているファイルを `sh ./ファイル名` で実行
+- エディターのファイルは、起動時と編集のたびに（0.4 秒待って）Linux の `/home/user` に自動で書き出す。ターミナルから `sh ./ファイル名` や `cat` でそのまま使える。同期は「エディター → Linux」の一方向で、ターミナルでの変更はエディターに戻らない（同じファイルをエディターで書き換えると上書き）
+- 「▶ 実行」（Ctrl / ⌘ + Enter）で、書き出しを済ませてから、開いているファイルを `sh ./ファイル名` で実行
 - ShellCheck 0.11.0（公式の aarch64 静的バイナリ）を Linux の中で動かし、`-f json1` の結果を Monaco のマーカー（波線）と「問題」タブに出す。指摘をクリックで該当行へ。SC 番号から ShellCheck の wiki に飛べる
 - 環境: Alpine 3.24（ユーザー `user`、`sudo` 可）/ BusyBox 最小（root）。メモリ 512 MB。Linux 側のファイルはメモリ上だけで、「↺ 再起動」で 1 秒ほどで初期化
 - ファイルの追加・名前の変更（ダブルクリック）・削除。ファイル・環境・幅・帯の状態は `webtools:shell_playground` に保存

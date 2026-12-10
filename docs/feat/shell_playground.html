@@ -1042,21 +1042,22 @@
                             <text x="438" y="262" font-size="12" class="m">/home/user に保存（メモリ上）</text>
                             <text x="438" y="281" font-size="12" class="m">再起動で初期化</text>
                             <path d="M252 86H418" class="arrow" marker-end="url(#ah)"/>
-                            <text x="262" y="78" font-size="12" class="m">▶ 実行：保存して sh</text>
+                            <text x="262" y="78" font-size="12" class="m">自動保存 → ▶ 実行で sh</text>
                             <path d="M418 178H300Q276 178 276 154V140H256" class="arrow" marker-end="url(#ah)"/>
                             <text x="290" y="194" font-size="12" class="m">警告（JSON）</text>
                             <path d="M256 248H418" class="arrow" marker-start="url(#ah)" marker-end="url(#ah)"/>
                             <text x="300" y="240" font-size="12" class="m">pty（入出力）</text>
                         </svg>
                     </div>
-                    <p>エディターの内容は「▶ 実行」で Linux の中のファイルになり、ターミナルで <code>sh ./ファイル名</code> が走ります。</p>
+                    <p>エディターのファイルは、起動したときと書き換えるたびに Linux の <code>/home/user</code> に自動で保存されます。「▶ 実行」はそのファイルを <code>sh ./ファイル名</code> で動かします。</p>
                     <p id="modeBarRestore" hidden>上の説明の帯は閉じています。 <button type="button" id="btnModeShow">帯を再表示</button></p>
 
                     <h3>使い方</h3>
                     <ol>
                         <li>左の一覧でファイルを選ぶか「＋」で作り、エディターで書きます。書くたびに ShellCheck が確認し、波線と「問題」タブに出ます。</li>
                         <li><kbd>Ctrl</kbd> + <kbd>Enter</kbd>（Mac は <kbd>⌘</kbd> + <kbd>Enter</kbd>）か「▶ 実行」。全ファイルを <code>/home/user</code> に保存して、開いているファイルを実行します。</li>
-                        <li>ターミナルには直接打てます。<code>ls</code>、<code>cat script.sh</code>、<code>vi memo.txt</code>、<code>shellcheck script.sh</code> も使えます。</li>
+                        <li>ターミナルには直接打てます。エディターのファイルは自動で保存されているので、<code>sh ./pipe.sh</code>、<code>cat script.sh</code>、<code>shellcheck script.sh</code> のように、そのまま使えます。</li>
+                        <li><b>保存は「エディター → Linux」の一方向です。</b>ターミナルの <code>vi</code> や <code>echo &gt;</code> でファイルを書き換えても、エディターには戻りません。また、エディターで同じファイルを書き換えると、Linux 側の変更は上書きされます。ターミナルで作ったファイル（<code>vi memo.txt</code> など）は、エディターにないかぎり上書きされません。</li>
                         <li>壊れたら「↺ 再起動」。1 秒ほどでまっさらに戻ります。エディターのファイルはブラウザに自動保存されています。</li>
                         <li>ファイル名はダブルクリックで変更、「×」で削除できます。</li>
                     </ol>
@@ -1507,6 +1508,7 @@
                     setStatus('Linux が停止しました', true);
                     showBoot('Linux が停止しました（' + esc(x && x.kind || '') + '）。「↺ 再起動」で立ち上げ直せます。');
                 });
+                writeAll().catch((e) => console.error('保存に失敗しました', e));
                 installShellCheck(my);
             } catch (e) { if (my === gen) fail(e); }
             finally { if (my === gen) $('#btnReboot').disabled = false; }
@@ -1531,15 +1533,37 @@
         }
 
         /* ---------- 実行 ---------- */
+        /* エディターのファイルを Linux の /home/user に書き出す（一方向。ターミナルでの変更はエディターに戻さない） */
+        let writing = null, writeAgain = false;
+        async function writeAll() {
+            if (!vm) return;
+            if (writing) { writeAgain = true; return writing; }
+            const target = vm;
+            writing = (async () => {
+                try {
+                    do {
+                        writeAgain = false;
+                        for (const f of files.slice()) {
+                            const r = await target.exec('sh', ['-c', 'cat > "$1" && chmod +x "$1"', 'sh', f.name], { input: f.text, timeout: 15000 });
+                            if (r.exitCode !== 0) throw new Error(r.stderr);
+                        }
+                    } while (writeAgain && target === vm);
+                } finally { writing = null; }
+            })();
+            return writing;
+        }
+        const syncToLinux = debounce(() => { writeAll().catch((e) => console.error('保存に失敗しました', e)); }, 400);
+        function removeFromLinux(name) {
+            if (vm) vm.exec('rm', ['-f', '--', name], { timeout: 15000 }).catch(() => { });
+        }
+
         async function run() {
             if (!vm || !sh) return;
             syncEditor();
             showTab('tabTerm');
             try {
-                for (const f of files) {
-                    const r = await vm.exec('sh', ['-c', 'cat > "$1" && chmod +x "$1"', 'sh', f.name], { input: f.text, timeout: 15000 });
-                    if (r.exitCode !== 0) throw new Error(r.stderr);
-                }
+                await writeAll();
+                if (writing) await writing;
                 await sh.write('\x15sh ./' + active + '\r');
                 term.focus();
             } catch (e) { term.write('\r\n\x1b[31m保存に失敗しました: ' + String(e && e.message || e) + '\x1b[0m\r\n'); }
@@ -1643,7 +1667,7 @@
             fallbackTa.className = 'fallback'; fallbackTa.spellcheck = false;
             fallbackTa.setAttribute('aria-label', 'エディター');
             fallbackTa.value = cur().text;
-            fallbackTa.addEventListener('input', () => { cur().text = fallbackTa.value; save(); });
+            fallbackTa.addEventListener('input', () => { cur().text = fallbackTa.value; save(); syncToLinux(); });
             $('#editor').append(fallbackTa);
             toast('エディターを読み込めなかったため、簡易エディターで表示しています');
         }
@@ -1663,7 +1687,7 @@
                             scrollBeyondLastLine: false, fixedOverflowWidgets: true, renderWhitespace: 'selection'
                         });
                         applyEditorTheme();
-                        editor.onDidChangeModelContent(() => { const f = cur(); if (f) { f.text = editor.getModel().getValue(); save(); } scheduleLint(); });
+                        editor.onDidChangeModelContent(() => { const f = cur(); if (f) { f.text = editor.getModel().getValue(); save(); } scheduleLint(); syncToLinux(); });
                         editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => run());
                         lint();
                     } catch (e) { useFallbackEditor(e); }
@@ -1689,6 +1713,7 @@
                 const i = +d.dataset.del, f = files[i];
                 if (files.length === 1) { toast('最後のファイルは削除できません'); return; }
                 files.splice(i, 1);
+                removeFromLinux(f.name);
                 const m = models.get(f.name); if (m) { m.dispose(); models.delete(f.name); }
                 if (active === f.name) active = files[0].name;
                 save(); showActive(); toast(f.name + ' を削除しました'); return;
@@ -1722,7 +1747,8 @@
                 syncEditor();
                 const m = models.get(f.name); if (m) { models.delete(f.name); models.set(v, m); }
                 if (active === f.name) active = v;
-                f.name = v; save(); renderFiles();
+                removeFromLinux(f.name);
+                f.name = v; save(); renderFiles(); syncToLinux();
             });
         }
         function newFile() {
@@ -1731,7 +1757,7 @@
             do { name = n === 1 ? 'new.sh' : 'new' + n + '.sh'; n++; } while (files.some(f => f.name === name));
             const row = document.createElement('div'); row.className = 'trow';
             $('#treeBody').append(row);
-            askName(row, name, (v) => { syncEditor(); files.push({ name: v, text: '#!/bin/sh\n\n' }); active = v; save(); showActive(); }, true);
+            askName(row, name, (v) => { syncEditor(); files.push({ name: v, text: '#!/bin/sh\n\n' }); active = v; save(); showActive(); syncToLinux(); }, true);
         }
         $('#btnAddFile').addEventListener('click', newFile);
         $('#btnTreeNewFile').addEventListener('click', newFile);
@@ -1748,7 +1774,7 @@
                 if (ex) { ex.text = f.text; const m = models.get(f.name); if (m) m.setValue(f.text); }
                 else files.push({ ...f });
             }
-            active = s.files[0].name; save(); showActive();
+            active = s.files[0].name; save(); showActive(); syncToLinux();
             toast('サンプル「' + s.name + '」を読み込みました');
         });
         $('#btnCopy').addEventListener('click', () => { syncEditor(); copyText(cur().text); });
@@ -1770,7 +1796,7 @@
             steps: () => [
                 { popover: { title: 'Shell Playground', description: 'ブラウザの中で本物の Linux（unkernel / Alpine）を動かして、シェルスクリプトを書いて実行します。サーバーは使わず、書いた内容は外部に送信されません。' } },
                 { element: '#editorPane', popover: { title: 'エディター', description: 'ここにシェルスクリプトを書きます。ShellCheck の指摘は波線で出ます。波線にマウスを乗せると理由が見られます。', side: 'right', align: 'start' } },
-                { element: '#fileTree', popover: { title: 'ファイル', description: '「＋」で追加、ダブルクリックで名前を変更、「×」で削除。全ファイルが実行時に /home/user に保存されます。', side: 'right', align: 'start' } },
+                { element: '#fileTree', popover: { title: 'ファイル', description: '「＋」で追加、ダブルクリックで名前を変更、「×」で削除。ファイルは書き換えるたびに Linux の /home/user に自動で保存されるので、ターミナルからも使えます。', side: 'right', align: 'start' } },
                 { element: '#btnRun', popover: { title: '▶ 実行', description: '保存して、開いているファイルを sh で実行します。Ctrl / ⌘ + Enter でも実行できます。', side: 'bottom', align: 'start' } },
                 { element: '#optSample', popover: { title: 'サンプル', description: 'パイプ・リダイレクト・関数・awk の集計・ShellCheck の練習などを読み込めます。', side: 'bottom', align: 'start' } },
                 { element: '#outPane', popover: { title: 'ターミナル', description: 'Linux のシェルに直接打てます。vi・top・Ctrl+C も使えます。下のボタンでよく使うコマンドを入力できます。', side: 'left', align: 'start' } },
