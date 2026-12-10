@@ -465,6 +465,26 @@
       "note": "unkernel のリリースにある alpine.erofs を無加工でコピー（npm 配布がないため手で登録）。BusyBox・apk-tools など GPL-2.0 と、musl（MIT）などを含む。パッケージごとのライセンスは NOTICE.md",
       "source": "https://github.com/pithings/unkernel/releases/tag/v0.3.0-261208-e33fa0c",
       "approved": "2026-12-10"
+    },
+    {
+      "kind": "binary",
+      "name": "Debian イメージ（unkernel）",
+      "version": "13.7-f690ed220a14dcec",
+      "dir": "unkernel-debian/13.7-f690ed220a14dcec",
+      "license": "GPL-3.0-or-later",
+      "licenseFiles": [
+        "LICENSE",
+        "GPL-3",
+        "LGPL-2.1",
+        "LGPL-3",
+        "Apache-2.0",
+        "MPL-2.0",
+        "Artistic",
+        "NOTICE.md"
+      ],
+      "note": "unkernel のリリースにある debian.erofs を無加工でコピー（npm 配布がないため手で登録）。Debian 13.7 trixie-slim（arm64）＋ curl・vim-tiny・sudo など。bash・coreutils など GPL-3.0-or-later を中心に GPL-2.0・LGPL・MIT・BSD・Apache-2.0 など。パッケージごとのライセンスは NOTICE.md",
+      "source": "https://github.com/pithings/unkernel/releases/tag/v0.3.0-261208-e33fa0c",
+      "approved": "2026-12-11"
     }
   ]
 }

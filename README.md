@@ -19,7 +19,7 @@
 | ドキュメント系 | article memo | `docs/feat/article_memo.html` | 対話形式の質問に答えて記事メモを作成（Zenn風・Qiita風・完全自由の frontmatter）・プレビュー・Markdown入出力・質問設定のJSON書き出し |
 | ドキュメント系 | arch diagram | `docs/feat/cf_diagram.html` | Cloudflare・GitHub・フレームワークのアイコンをドラッグ・フリックで並べ、線で繋いで構成図を作成。SVG / PNG / draw.io / Mermaid で書き出し |
 | プレイグラウンド系 | ts playground | `docs/feat/ts_playground.html` | TypeScript / TSX を書いて型チェック・コンパイル・サンドボックス実行（tsrs / TypeScript 7）。ファイルツリー・tsconfig.json・React 対応、URL で共有 |
-| プレイグラウンド系 | shell playground | `docs/feat/shell_playground.html` | ブラウザ内の本物の Linux（unkernel / Alpine）でシェルスクリプトを書いて実行。ターミナル・vi・ShellCheck の警告表示つき |
+| プレイグラウンド系 | shell playground | `docs/feat/shell_playground.html` | ブラウザ内の本物の Linux（unkernel / Debian・Alpine）でシェルスクリプトを書いて実行。ターミナル・vi・ShellCheck の警告表示つき |
 | その他 | wrangler config | `docs/feat/wrangler_config.html` | フォーム入力から wrangler.jsonc / wrangler.toml を生成 |
 | その他 | vite plus check | `docs/feat/vite_plus_check.html` | チェックリストに答えて、Vite+ への移行が完全移行・部分的・非推奨のどれに向くかを判定 |
 | その他 | prompt guard | `docs/feat/prompt_guard.html` | AIに送る前のプロンプトから個人情報・社内情報・認証情報を検出して警告・マスク |
@@ -145,19 +145,19 @@ TypeScript の Playground です。型チェックとコンパイルは [tsrs](h
 
 `docs/feat/shell_playground.html`
 
-シェルスクリプトの Playground です。[unkernel](https://github.com/pithings/unkernel)（Linux 7.3 を WebAssembly にしたもの）をページ内で起動し、Alpine Linux 3.24 のシェル（ash + BusyBox）をそのまま使います。サーバーは使わず、書いた内容は外部に送られません。
+シェルスクリプトの Playground です。[unkernel](https://github.com/pithings/unkernel)（Linux 7.3 を WebAssembly にしたもの）をページ内で起動し、Debian 13 の bash（既定）か Alpine Linux 3.24 のシェル（ash + BusyBox）をそのまま使います。サーバーは使わず、書いた内容は外部に送られません。
 
 - エディター（Monaco Editor）に Shiki のシェル用ハイライト（VS Code と同じ TextMate 文法。`@shikijs/monaco` で Monaco に接続）。Shiki は npm の配布物を `docs/vendor/` に置き、import map で読み込む
 - ターミナル（xterm.js）は Linux の pty につながっていて、vi・top・Ctrl+C・Tab 補完が使える。よく使うコマンドをボタンで入力できる
 - エディターのファイルは、起動時と編集のたびに（0.4 秒待って）Linux の `/home/user` に自動で書き出す。ターミナルから `sh ./ファイル名` や `cat` でそのまま使える。同期は「エディター → Linux」の一方向で、ターミナルでの変更はエディターに戻らない（同じファイルをエディターで書き換えると上書き）
-- 「▶ 実行」（Ctrl / ⌘ + Enter）で、書き出しを済ませてから、開いているファイルを `sh ./ファイル名` で実行
+- 「▶ 実行」（Ctrl / ⌘ + Enter）で、書き出しを済ませてから、開いているファイルを実行（Debian は `bash ./ファイル名`、Alpine・BusyBox は `sh ./ファイル名`）
 - ShellCheck 0.11.0（公式の aarch64 静的バイナリ）を Linux の中で動かし、`-f json1` の結果を Monaco のマーカー（波線）と「問題」タブに出す。指摘をクリックで該当行へ。SC 番号から ShellCheck の wiki に飛べる
-- 環境: Alpine 3.24（ユーザー `user`、`sudo` 可）/ BusyBox 最小（root）。メモリ 512 MB。Linux 側のファイルはメモリ上だけで、「↺ 再起動」で 1 秒ほどで初期化
+- 環境: Debian 13.7（既定。bash、ユーザー `user`、`sudo` 可）/ Alpine 3.24（ash、ユーザー `user`、`sudo` 可）/ BusyBox 最小（root）。以前の既定（Alpine）が保存されている人も一度だけ Debian に切り替わる（`distroV: 2`）。メモリ 512 MB。Linux 側のファイルはメモリ上だけで、「↺ 再起動」で 1 秒ほどで初期化
 - ファイルの追加・名前の変更（ダブルクリック）・削除。ファイル・環境・幅・帯の状態は `webtools:shell_playground` に保存
 - ヘルプタブ: しくみの図、使えるコマンドの分類別の例、使えないもの（`!!`・bash・systemctl・ネットワークなど）と代わりの方法
 - サンプル: はじめての sh・パイプとリダイレクト・関数と引数・ログ集計（awk・sort）・ShellCheck の練習
-- 読み込むもの: unkernel.wasm（13 MB）・Alpine のイメージ（4 MB）・ShellCheck（gzip で 12 MB。シェルが使えるようになった後に読み込む）。WebAssembly の JSPI が要るので、PC の Chrome / Edge（137 以降）向け
-- unkernel（カーネルは GPL-2.0）・ShellCheck（GPL-3.0）・Alpine のイメージ（BusyBox など GPL-2.0 を含む）は許可リスト外のライセンスで、了承を得て入れている（出典と中身は各フォルダの NOTICE.md）
+- 読み込むもの: unkernel.wasm（13 MB）・ShellCheck（gzip で 12 MB。シェルが使えるようになった後に読み込む）と、Debian のイメージ（78 MB。URL を渡して必要な部分だけ Range リクエストで読む。サーバーの Range 対応が必要）か Alpine のイメージ（4 MB。まとめて読む）。WebAssembly の JSPI が要るので、PC の Chrome / Edge（137 以降）向け
+- unkernel（カーネルは GPL-2.0）・ShellCheck（GPL-3.0）・Alpine のイメージ（BusyBox など GPL-2.0 を含む）・Debian のイメージ（bash・coreutils など GPL-3.0 を中心に GPL-2.0・LGPL など。151 パッケージの一覧は NOTICE.md）は許可リスト外のライセンスで、了承を得て入れている（出典と中身は各フォルダの NOTICE.md）
 
 ### arch diagram
 

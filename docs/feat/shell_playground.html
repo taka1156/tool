@@ -6,7 +6,7 @@
 <!-- tool:csp（外部への通信をブラウザに禁止させる。scripts/tool.py が自動で入れる。手で編集しない） -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' data:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'none'; worker-src 'self' blob: data:">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="ブラウザ内の本物の Linux（unkernel / Alpine）でシェルスクリプトを書いて実行。ターミナル・vi・ShellCheck の警告表示つき">
+    <meta name="description" content="ブラウザ内の本物の Linux（unkernel / Debian・Alpine）でシェルスクリプトを書いて実行。ターミナル・vi・ShellCheck の警告表示つき">
     <title>Shell Playground</title>
 <!-- tool:head（scripts/tool.py が自動生成。手で編集しない） -->
 <link rel="canonical" href="https://tool.taka1156.site/feat/shell_playground.html">
@@ -16,7 +16,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="tool">
 <meta property="og:title" content="Shell Playground | tool">
-<meta property="og:description" content="ブラウザ内の本物の Linux（unkernel / Alpine）でシェルスクリプトを書いて実行。ターミナル・vi・ShellCheck の警告表示つき">
+<meta property="og:description" content="ブラウザ内の本物の Linux（unkernel / Debian・Alpine）でシェルスクリプトを書いて実行。ターミナル・vi・ShellCheck の警告表示つき">
 <meta property="og:url" content="https://tool.taka1156.site/feat/shell_playground.html">
 <meta property="og:image" content="https://tool.taka1156.site/assets/ogp.png?v=86c82b72">
 <meta property="og:image:width" content="1200">
@@ -958,7 +958,8 @@
         <div class="group">
             <span class="lbl">環境</span>
             <select id="optDistro" aria-label="環境">
-                <option value="alpine">Alpine 3.24（おすすめ）</option>
+                <option value="debian">Debian 13（bash）</option>
+                <option value="alpine">Alpine 3.24（ash）</option>
                 <option value="base">BusyBox 最小</option>
             </select>
             <button id="btnReboot" type="button" title="Linux を再起動して、まっさらな状態に戻す">↺ 再起動</button>
@@ -966,7 +967,7 @@
         <span id="status" role="status">Linux を読み込み中…</span>
     </div>
     <div class="mode-bar" id="modeBar">
-        <span>本物の Linux カーネル（unkernel）がこのタブの中で動きます。初回は約 30 MB を読み込みます。</span>
+        <span>本物の Linux カーネル（unkernel）がこのタブの中で動きます。初回はカーネルなど約 30 MB を読み込み、Debian のファイルは使う分だけ読み込みます。</span>
         <span class="spacer"></span>
         <span class="rec">推奨ブラウザ：PC の Chrome / Edge</span>
         <button type="button" id="btnModeHelp">くわしく</button>
@@ -1015,6 +1016,7 @@
                 <div class="help">
                     <h3>しくみ</h3>
                     <p>サーバーは使いません。WebAssembly にした本物の Linux カーネル（unkernel）が、このタブの中で動いています。書いたスクリプトも外部には送られません。</p>
+                    <p>カーネル（約 13 MB）の上に、選んだ環境のファイル一式（ディスクイメージ）を読み取り専用でつなぎます。Debian のイメージは約 78 MB ありますが、全部はダウンロードせず、Linux が読もうとした部分だけをこのサイトから取り寄せます（HTTP の Range リクエスト）。Alpine は 4 MB なので最初にまとめて読み込みます。書き込んだファイルはメモリ上に重ねて置かれます。</p>
                     <div class="fig">
                         <svg viewBox="0 0 720 330" role="img" aria-label="構成図：エディターとターミナルが、ブラウザ内の Linux（unkernel）につながる">
                             <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--accent)"/></marker></defs>
@@ -1032,24 +1034,24 @@
                             <rect x="408" y="40" width="290" height="270" rx="12" class="linux" stroke-width="1.5"/>
                             <text x="424" y="66" font-size="15" font-weight="700">Linux 7.3（unkernel / Wasm）</text>
                             <rect x="424" y="82" width="258" height="56" rx="8" class="box"/>
-                            <text x="438" y="106" font-size="13.5" font-weight="600">ash + BusyBox</text>
+                            <text x="438" y="106" font-size="13.5" font-weight="600">bash（Debian）/ ash（Alpine）</text>
                             <text x="438" y="126" font-size="12" class="m">シェルとコマンド一式</text>
                             <rect x="424" y="150" width="258" height="56" rx="8" class="box"/>
                             <text x="438" y="174" font-size="13.5" font-weight="600">ShellCheck 0.11</text>
                             <text x="438" y="194" font-size="12" class="m">スクリプトの静的解析</text>
                             <rect x="424" y="218" width="258" height="76" rx="8" class="box"/>
-                            <text x="438" y="242" font-size="13.5" font-weight="600">Alpine 3.24 のファイル</text>
-                            <text x="438" y="262" font-size="12" class="m">/home/user に保存（メモリ上）</text>
-                            <text x="438" y="281" font-size="12" class="m">再起動で初期化</text>
+                            <text x="438" y="242" font-size="13.5" font-weight="600">Debian 13 / Alpine 3.24 のファイル</text>
+                            <text x="438" y="262" font-size="12" class="m">読み取り専用・使う部分だけ読み込み</text>
+                            <text x="438" y="281" font-size="12" class="m">/home/user はメモリ上・再起動で初期化</text>
                             <path d="M252 86H418" class="arrow" marker-end="url(#ah)"/>
-                            <text x="262" y="78" font-size="12" class="m">自動保存 → ▶ 実行で sh</text>
+                            <text x="262" y="78" font-size="12" class="m">自動保存 → ▶ 実行</text>
                             <path d="M418 178H300Q276 178 276 154V140H256" class="arrow" marker-end="url(#ah)"/>
                             <text x="290" y="194" font-size="12" class="m">警告（JSON）</text>
                             <path d="M256 248H418" class="arrow" marker-start="url(#ah)" marker-end="url(#ah)"/>
                             <text x="300" y="240" font-size="12" class="m">pty（入出力）</text>
                         </svg>
                     </div>
-                    <p>エディターのファイルは、起動したときと書き換えるたびに Linux の <code>/home/user</code> に自動で保存されます。「▶ 実行」はそのファイルを <code>sh ./ファイル名</code> で動かします。</p>
+                    <p>エディターのファイルは、起動したときと書き換えるたびに Linux の <code>/home/user</code> に自動で保存されます。「▶ 実行」はそのファイルを、Debian では <code>bash ./ファイル名</code>、Alpine と BusyBox では <code>sh ./ファイル名</code> で動かします。</p>
                     <p id="modeBarRestore" hidden>上の説明の帯は閉じています。 <button type="button" id="btnModeShow">帯を再表示</button></p>
 
                     <h3>使い方</h3>
@@ -1063,20 +1065,20 @@
                     </ol>
 
                     <h3>使えるコマンド</h3>
-                    <p>Alpine 3.24 で動作を確かめたものです。中身はほぼ BusyBox です。</p>
+                    <p>Debian 13 と Alpine 3.24 で動作を確かめたものです。Debian は GNU 版のコマンド（coreutils・grep・sed。awk は mawk）、Alpine はほぼ BusyBox です。印のないものはどちらでも使えます。</p>
                     <table>
                         <thead><tr><th>分類</th><th>例</th></tr></thead>
                         <tbody>
-                            <tr><th>移動・確認</th><td><code>pwd</code> <code>cd /var/log</code> <code>cd ..</code> <code>cd -</code> <code>ls -la</code> <code>ls -lh</code> <code>ls -ltr</code> <code>ls -lS</code> <code>ls -d */</code> <code>tree</code> <code>clear</code> <code>history</code></td></tr>
+                            <tr><th>移動・確認</th><td><code>pwd</code> <code>cd /var/log</code> <code>cd ..</code> <code>cd -</code> <code>ls -la</code> <code>ls -lh</code> <code>ls -ltr</code> <code>ls -lS</code> <code>ls -d */</code> <code>tree</code>（Alpine） <code>clear</code> <code>history</code></td></tr>
                             <tr><th>ファイル操作</th><td><code>cp a b</code> <code>mv a b</code> <code>rm -i a</code> <code>mkdir -p x/y</code> <code>touch f</code> <code>ln -s</code> <code>tar czf a.tgz dir</code> <code>tar tzf a.tgz</code></td></tr>
                             <tr><th>中身を見る</th><td><code>cat</code> <code>less</code> <code>head -n 5</code> <code>tail -f</code> <code>wc -l</code> <code>vi</code></td></tr>
                             <tr><th>パイプ・リダイレクト</th><td><code>cat access.log | grep 404 | wc -l</code> <code>&gt;</code> <code>&gt;&gt;</code> <code>2&gt; err.txt</code> <code>&gt; all.log 2&gt;&amp;1</code> <code>| tee out.txt</code> <code>&amp;&amp;</code> <code>||</code></td></tr>
                             <tr><th>テキスト処理</th><td><code>grep -n</code> <code>sed 's/a/b/g'</code> <code>awk '{print $1}'</code> <code>sort | uniq -c</code> <code>cut -d, -f2</code> <code>tr a-z A-Z</code> <code>xargs</code></td></tr>
                             <tr><th>検索</th><td><code>find /etc -name '*.conf'</code> <code>which ls</code> <code>command -v vi</code></td></tr>
                             <tr><th>権限・ユーザー</th><td><code>chmod 755 f</code> <code>chmod u+x f</code> <code>chown</code> <code>sudo</code>（パスワードなし） <code>whoami</code> <code>id</code></td></tr>
-                            <tr><th>プロセス・システム</th><td><code>ps</code> <code>top</code> <code>kill</code> <code>kill -9</code> <code>sleep 10 &amp;</code> <code>jobs</code> <code>free -m</code> <code>df -h</code> <code>uname -a</code> <code>uptime</code> <code>date</code> <code>lsof</code></td></tr>
+                            <tr><th>プロセス・システム</th><td><code>ps</code> <code>top</code> <code>kill</code> <code>kill -9</code> <code>sleep 10 &amp;</code> <code>jobs</code> <code>free -m</code> <code>df -h</code> <code>uname -a</code> <code>uptime</code> <code>date</code> <code>lsof</code>（Alpine） <code>htop</code> <code>tmux</code>（Debian）</td></tr>
                             <tr><th>スクリプト</th><td><code>if</code> <code>for</code> <code>while</code> <code>case</code> 関数 <code>$1 $# $@ $?</code> <code>$(( 1 + 2 ))</code> <code>$(date)</code> <code>[ -f f ]</code> <code>[[ ]]</code></td></tr>
-                            <tr><th>cron</th><td><code>crontab -e</code> <code>crontab -l</code> で書式の練習（時刻は UTC）</td></tr>
+                            <tr><th>cron</th><td><code>crontab -e</code> <code>crontab -l</code> で書式の練習（Alpine。時刻は UTC）</td></tr>
                             <tr><th>静的解析</th><td><code>shellcheck script.sh</code></td></tr>
                         </tbody>
                     </table>
@@ -1085,19 +1087,20 @@
                     <table>
                         <thead><tr><th>コマンド</th><th>理由と代わり</th></tr></thead>
                         <tbody>
-                            <tr><th><code>!!</code> <code>sudo !!</code></th><td>シェルが bash ではなく ash のため。<kbd>↑</kbd> で前のコマンドを呼び出せます。</td></tr>
-                            <tr><th>bash・配列</th><td>bash は入っていません。<code>arr=(1 2)</code> は使えないので、<code>set -- 1 2</code> などで代用します。</td></tr>
-                            <tr><th><code>tree -L 2</code></th><td>BusyBox 版の tree に <code>-L</code> がありません。<code>find . -maxdepth 2</code> で代用します。</td></tr>
+                            <tr><th><code>!!</code> <code>sudo !!</code> 配列</th><td>Debian（bash）では使えます。Alpine・BusyBox はシェルが ash なので使えず、<kbd>↑</kbd> や <code>set -- 1 2</code> で代用します。</td></tr>
+                            <tr><th><code>tree</code></th><td>Debian には入っていません（<code>find . -maxdepth 2</code>）。Alpine の BusyBox 版には <code>-L</code> がありません。</td></tr>
                             <tr><th><code>systemctl</code> <code>timedatectl</code></th><td>systemd がありません。</td></tr>
-                            <tr><th><code>curl</code> <code>wget</code> <code>apk add</code></th><td>ネットワークにつながっていません。</td></tr>
-                            <tr><th><code>vim</code> <code>nano</code></th><td>BusyBox 版の <code>vi</code> を使います（<kbd>i</kbd> で入力、<kbd>Esc</kbd> → <code>:wq</code> で保存）。</td></tr>
-                            <tr><th><code>CRON_TZ=Asia/Tokyo</code></th><td>タイムゾーン情報がなく、時刻は UTC です。</td></tr>
+                            <tr><th><code>curl</code> <code>wget</code> <code>apt install</code> <code>apk add</code></th><td>ネットワークにつながっていません（Debian には curl・wget 自体は入っています）。</td></tr>
+                            <tr><th><code>vim</code> <code>nano</code></th><td>Debian は <code>vi</code>（vim-tiny）、Alpine は BusyBox 版の <code>vi</code> を使います（<kbd>i</kbd> で入力、<kbd>Esc</kbd> → <code>:wq</code> で保存）。</td></tr>
+                            <tr><th><code>crontab</code> <code>lsof</code></th><td>Debian には入っていません。Alpine に切り替えると使えます。</td></tr>
+                            <tr><th><code>CRON_TZ=Asia/Tokyo</code></th><td>Alpine はタイムゾーン情報がなく、時刻は UTC です。Debian は <code>TZ=Asia/Tokyo date</code> で日本時間を表示できます。</td></tr>
                         </tbody>
                     </table>
 
                     <h3>環境</h3>
                     <ul>
-                        <li><b>Alpine 3.24（おすすめ）</b>：ふつうのユーザー <code>user</code>（<code>sudo</code> 可）で動きます。プロンプトは <code>~ ⇒</code>。</li>
+                        <li><b>Debian 13（既定）</b>：シェルは bash。ふつうのユーザー <code>user</code>（<code>sudo</code> 可）で動きます。ファイルは使うときに少しずつ読み込みます（全体で約 78 MB）。</li>
+                        <li><b>Alpine 3.24</b>：シェルは ash（BusyBox）。ユーザー <code>user</code>（<code>sudo</code> 可）。プロンプトは <code>~ ⇒</code>。読み込みは約 4 MB。</li>
                         <li><b>BusyBox 最小</b>：unkernel の基本システムだけ。root で動きます。読み込みが約 4 MB 少なくなります。</li>
                         <li>メモリは 512 MB。ファイルはメモリ上にあるので、再起動やタブを閉じると消えます（エディターのファイルは残ります）。</li>
                     </ul>
@@ -1108,7 +1111,7 @@
                         <li><kbd>Ctrl</kbd> + <kbd>C</kbd>（ターミナル）：実行中のコマンドを止める</li>
                         <li><kbd>Ctrl</kbd> + <kbd>L</kbd>：画面クリア　<kbd>Tab</kbd>：補完　<kbd>↑</kbd> <kbd>↓</kbd>：履歴</li>
                     </ul>
-                    <p class="help-foot">使っているもの：unkernel 0.3.0（GPL-2.0 / SDK は MIT）、Alpine Linux 3.24、ShellCheck 0.11.0（GPL-3.0）、Monaco Editor 0.58.0、Shiki 4.6.0、xterm.js 5.5.0。動かすには WebAssembly の JSPI に対応したブラウザ（Chrome / Edge 137 以降など）が必要です。ライセンスは <a href="../licenses.html">ライセンス一覧</a> を参照してください。</p>
+                    <p class="help-foot">使っているもの：unkernel 0.3.0（GPL-2.0 / SDK は MIT）、Debian 13.7、Alpine Linux 3.24、ShellCheck 0.11.0（GPL-3.0）、Monaco Editor 0.58.0、Shiki 4.6.0、xterm.js 5.5.0。動かすには WebAssembly の JSPI に対応したブラウザ（Chrome / Edge 137 以降など）が必要です。ライセンスは <a href="../licenses.html">ライセンス一覧</a> を参照してください。</p>
                 </div>
             </div>
         </section>
@@ -1217,6 +1220,8 @@
         const UNKERNEL = '../vendor/unkernel/0.3.0-261208-e33fa0c/dist/web.mjs';
         const KERNEL_WASM = '../vendor/unkernel/0.3.0-261208-e33fa0c/dist/unkernel.wasm';
         const ALPINE_IMG = '../vendor/unkernel-alpine/3.24.4-aec4c39d8fbadfdc/alpine.erofs';
+        const DEBIAN_IMG = '../vendor/unkernel-debian/13.7-f690ed220a14dcec/debian.erofs';
+        const DISTRO_LABEL = { debian: 'Debian 13', alpine: 'Alpine 3.24', base: 'BusyBox' };
         const SHELLCHECK_GZ = '../vendor/shellcheck/0.11.0/shellcheck.gz';
         const MONACO_LOADER = '../vendor/monaco-editor/0.58.0/min/vs/loader.js';
         const MONACO_VS = MONACO_LOADER.replace(/\/loader\.js$/, '');
@@ -1344,9 +1349,10 @@
         let files = Array.isArray(state.files) && state.files.length && state.files.every(f => f && typeof f.name === 'string' && typeof f.text === 'string')
             ? state.files : SAMPLES[0].files.map(f => ({ ...f }));
         let active = files.some(f => f.name === state.active) ? state.active : files[0].name;
-        let distro = state.distro === 'base' ? 'base' : 'alpine';
+        // 既定は Debian（bash）。以前の既定（Alpine）のまま保存された設定は一度だけ Debian に切り替える（distroV: 2）
+        let distro = state.distroV === 2 && DISTRO_LABEL[state.distro] ? state.distro : 'debian';
         const save = debounce(() => {
-            state.files = files; state.active = active; state.distro = distro;
+            state.files = files; state.active = active; state.distro = distro; state.distroV = 2;
             lsSet(KEY, JSON.stringify(state));
         }, 300);
         const cur = () => files.find(f => f.name === active);
@@ -1425,7 +1431,7 @@
 
         const CHIPS = ['ls -la', 'cat /etc/os-release', 'pwd', 'ps', 'free -m', 'df -h', 'uname -a', 'history',
             "seq 1 10 | awk '{s+=$1} END {print s}'", 'echo hello > a.txt && cat a.txt | tr a-z A-Z',
-            "find /etc -name '*.conf' | head", 'busybox --list | wc -l', 'shellcheck *.sh'];
+            "find /etc -name '*.conf' | head", 'ls /usr/bin | wc -l', 'shellcheck *.sh'];
         $('#chips').innerHTML = CHIPS.map((c, i) => '<button type="button" data-i="' + i + '"></button>').join('');
         $$('#chips button').forEach((b, i) => { b.textContent = CHIPS[i]; b.title = 'ターミナルに入力（Enter は自分で）'; });
 
@@ -1488,7 +1494,11 @@
                 }
                 if (!kernelBytes) kernelBytes = await fetchBytes(KERNEL_WASM, (g, t) => showBoot('カーネル ' + mb(g) + (t ? ' / ' + mb(t) : '') + ' MB', t ? 5 + 70 * g / t : null));
                 let disk;
-                if (distro === 'alpine') {
+                if (distro === 'debian') {
+                    // 約 78 MB あるので丸ごとは読まず、URL を渡して必要な部分だけ Range で読み込ませる
+                    showBoot('Debian のファイルを準備中…', 80);
+                    disk = new URL(DEBIAN_IMG, location.href).href;
+                } else if (distro === 'alpine') {
                     if (!alpineBytes) alpineBytes = await fetchBytes(ALPINE_IMG, (g, t) => showBoot('Alpine ' + mb(g) + (t ? ' / ' + mb(t) : '') + ' MB', t ? 75 + 20 * g / t : null));
                     disk = memDisk(alpineBytes);
                 }
@@ -1501,7 +1511,7 @@
                 await openShell(my);
                 $('#boot').hidden = true; term.focus();
                 $('#btnRun').disabled = false;
-                setStatus((distro === 'alpine' ? 'Alpine 3.24' : 'BusyBox') + ' · ' + Math.round(performance.now() - t0) + ' ms で起動');
+                setStatus(DISTRO_LABEL[distro] + ' · ' + Math.round(performance.now() - t0) + ' ms で起動');
                 vm.exited.then((x) => {
                     if (my !== gen) return;
                     sh = null; $('#btnRun').disabled = true;
@@ -1564,7 +1574,7 @@
             try {
                 await writeAll();
                 if (writing) await writing;
-                await sh.write('\x15sh ./' + active + '\r');
+                await sh.write('\x15' + (distro === 'debian' ? 'bash' : 'sh') + ' ./' + active + '\r');
                 term.focus();
             } catch (e) { term.write('\r\n\x1b[31m保存に失敗しました: ' + String(e && e.message || e) + '\x1b[0m\r\n'); }
         }
@@ -1794,7 +1804,7 @@
 
         initCommon({
             steps: () => [
-                { popover: { title: 'Shell Playground', description: 'ブラウザの中で本物の Linux（unkernel / Alpine）を動かして、シェルスクリプトを書いて実行します。サーバーは使わず、書いた内容は外部に送信されません。' } },
+                { popover: { title: 'Shell Playground', description: 'ブラウザの中で本物の Linux（unkernel / Debian・Alpine）を動かして、シェルスクリプトを書いて実行します。サーバーは使わず、書いた内容は外部に送信されません。' } },
                 { element: '#editorPane', popover: { title: 'エディター', description: 'ここにシェルスクリプトを書きます。ShellCheck の指摘は波線で出ます。波線にマウスを乗せると理由が見られます。', side: 'right', align: 'start' } },
                 { element: '#fileTree', popover: { title: 'ファイル', description: '「＋」で追加、ダブルクリックで名前を変更、「×」で削除。ファイルは書き換えるたびに Linux の /home/user に自動で保存されるので、ターミナルからも使えます。', side: 'right', align: 'start' } },
                 { element: '#btnRun', popover: { title: '▶ 実行', description: '保存して、開いているファイルを sh で実行します。Ctrl / ⌘ + Enter でも実行できます。', side: 'bottom', align: 'start' } },
