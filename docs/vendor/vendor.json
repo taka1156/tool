@@ -485,32 +485,6 @@
       "note": "unkernel のリリースにある debian.erofs を無加工でコピー（npm 配布がないため手で登録）。Debian 13.7 trixie-slim（arm64）＋ curl・vim-tiny・sudo など。bash・coreutils など GPL-3.0-or-later を中心に GPL-2.0・LGPL・MIT・BSD・Apache-2.0 など。パッケージごとのライセンスは NOTICE.md",
       "source": "https://github.com/pithings/unkernel/releases/tag/v0.3.0-261208-e33fa0c",
       "approved": "2026-12-11"
-    },
-    {
-      "kind": "font",
-      "name": "IBM Plex Mono",
-      "npm": "@fontsource/ibm-plex-mono",
-      "version": "5.3.2",
-      "dir": "fonts/ibm-plex-mono/5.3.2",
-      "license": "OFL-1.1",
-      "licenseFiles": [
-        "LICENSE"
-      ],
-      "note": "@fontsource の分割 woff2（400 / 500 / 600）と CSS を無加工で配信",
-      "source": "https://github.com/fontsource/font-files"
-    },
-    {
-      "kind": "font",
-      "name": "Space Grotesk",
-      "npm": "@fontsource/space-grotesk",
-      "version": "5.3.1",
-      "dir": "fonts/space-grotesk/5.3.1",
-      "license": "OFL-1.1",
-      "licenseFiles": [
-        "LICENSE"
-      ],
-      "note": "@fontsource の分割 woff2（400〜700）と CSS を無加工で配信",
-      "source": "https://github.com/fontsource/font-files"
     }
   ]
 }
