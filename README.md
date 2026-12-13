@@ -18,6 +18,7 @@
 | ドキュメント系 | mermaid | `docs/feat/mermaid.html` | Mermaid図の編集・プレビュー・SVG/PNG保存 |
 | ドキュメント系 | article memo | `docs/feat/article_memo.html` | 対話形式の質問に答えて記事メモを作成（Zenn風・Qiita風・完全自由の frontmatter）・プレビュー・Markdown入出力・質問設定のJSON書き出し |
 | ドキュメント系 | arch diagram | `docs/feat/cf_diagram.html` | Cloudflare・GitHub・フレームワークのアイコンをドラッグ・フリックで並べ、線で繋いで構成図を作成。SVG / PNG / draw.io / Mermaid で書き出し |
+| ドキュメント系 | desk layout | `docs/feat/desk_layout.html` | デスクの形とサイズを決めて、モニター・PC・小物の配置をドラッグで検討。URL共有・JSON・PNG（2倍）で保存 |
 | プレイグラウンド系 | ts playground | `docs/feat/ts_playground.html` | TypeScript / TSX を書いて型チェック・コンパイル・サンドボックス実行（tsrs / TypeScript 7）。ファイルツリー・tsconfig.json・React 対応、URL で共有 |
 | プレイグラウンド系 | shell playground | `docs/feat/shell_playground.html` | ブラウザ内の本物の Linux（unkernel / Debian・Alpine）でシェルスクリプトを書いて実行。ターミナル・vi・ShellCheck の警告表示つき |
 | その他 | wrangler config | `docs/feat/wrangler_config.html` | フォーム入力から wrangler.jsonc / wrangler.toml を生成 |
@@ -159,6 +160,20 @@ TypeScript の Playground です。型チェックとコンパイルは [tsrs](h
 - サンプル: はじめての sh・パイプとリダイレクト・関数と引数・ログ集計（awk・sort）・ShellCheck の練習
 - 読み込むもの: unkernel.wasm（13 MB）・ShellCheck（gzip で 12 MB。シェルが使えるようになった後に読み込む）と、Debian のイメージ（78 MB。URL を渡して必要な部分だけ Range リクエストで読む。サーバーの Range 対応が必要）か Alpine のイメージ（4 MB。まとめて読む）。WebAssembly の JSPI が要るので、PC の Chrome / Edge（137 以降）向け
 - unkernel（カーネルは GPL-2.0）・ShellCheck（GPL-3.0）・Alpine のイメージ（BusyBox など GPL-2.0 を含む）・Debian のイメージ（bash・coreutils など GPL-3.0 を中心に GPL-2.0・LGPL など。151 パッケージの一覧は NOTICE.md）は許可リスト外のライセンスで、了承を得て入れている（出典と中身は各フォルダの NOTICE.md）
+
+### desk layout
+
+`docs/feat/desk_layout.html`
+
+デスクの上の配置を考えるためのツールです（タイトルは「デスク配置プランナー」。もとは [taka1156/desktop-layout-planner](https://github.com/taka1156/desktop-layout-planner) の `dlp.html`）。
+
+- デスクの形: I字 / L字（コーナーの向き）と、幅・奥行き（cm）
+- アイテム: モニター・ノートPC・デスクトップ本体と、名前とサイズを決めるカスタムアイテム
+- 配置: ドラッグで移動、グリッドへの吸着（間隔を選択）、回転（90° ボタン・任意の角度）、サイズ・名前の変更、複製・削除
+- レイヤー: アーム / デスク上 / 棚 / 床。個別表示（1 レイヤーだけ）と統合表示、重なり順、一覧のドラッグで並べ替え
+- 保存・共有: 状態を lz-string で圧縮して URL の `#!…` に入れる URL 共有、JSON の書き出し・取り込み、PNG（表示サイズの 2 倍。選択中のハイライトは入れない）
+- `?view=hidden` で UI を隠して図だけを表示
+- アイテムの ID はランダムな 8 文字。共有 URL に重複した ID があれば読み込み時に振り直す（以前の連番 ID では、削除後に共有 URL を開いて追加すると ID が重複し、1 つ選ぶと 2 つ選択される・別のアイテムが編集されることがあった）
 
 ### arch diagram
 
