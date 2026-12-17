@@ -21,6 +21,7 @@
 | ドキュメント系 | desk layout | `docs/feat/desk_layout.html` | デスクの形とサイズを決めて、モニター・PC・小物の配置をドラッグで検討。URL共有・JSON・PNG（2倍）で保存 |
 | プレイグラウンド系 | ts playground | `docs/feat/ts_playground.html` | TypeScript / TSX を書いて型チェック・コンパイル・サンドボックス実行（tsrs / TypeScript 7）。ファイルツリー・tsconfig.json・React 対応、URL で共有 |
 | プレイグラウンド系 | shell playground | `docs/feat/shell_playground.html` | ブラウザ内の本物の Linux（unkernel / Debian・Alpine）でシェルスクリプトを書いて実行。ターミナル・vi・ShellCheck の警告表示つき |
+| その他 | video speed | `docs/feat/video_speed.html` | 動画を全体・区間ごとに倍速／スロー・カット・消音して MP4 で書き出し。声の高さは保ったまま |
 | その他 | wrangler config | `docs/feat/wrangler_config.html` | フォーム入力から wrangler.jsonc / wrangler.toml を生成 |
 | その他 | vite plus check | `docs/feat/vite_plus_check.html` | チェックリストに答えて、Vite+ への移行が完全移行・部分的・非推奨のどれに向くかを判定 |
 | その他 | prompt guard | `docs/feat/prompt_guard.html` | AIに送る前のプロンプトから個人情報・社内情報・認証情報を検出して警告・マスク |
@@ -41,6 +42,20 @@
 - 背景色の指定
 - 背景透過
 - 変換結果のプレビューとダウンロード
+
+### video speed
+
+`docs/feat/video_speed.html`
+
+動画の速度を全体または区間ごとに変えて、MP4 に書き出すツールです。変換はブラウザ標準の WebCodecs で行い、動画は外部に送りません。
+
+- 区間の分割・結合・境目の移動、区間ごとの倍率（0.25〜16倍）・カット・消音、元に戻す／やり直す
+- 速度とカットを反映したプレビュー
+- 声の高さを保ったままの速度変更
+- 解像度（短辺 1080 / 720 / 480 まで）・フレームレート・画質の指定
+- 入力はブラウザで再生できる形式（MP4 / MOV / WebM など）。MP4 / MOV は直接デコードするので速く、それ以外は 1 コマずつシークして処理します
+- 映像は H.264、音声は AAC で書き出します。ブラウザが対応していない場合は VP9 / AV1、Opus になります
+- 完成した動画は書き出しが終わるまでメモリに置くため、書き出し後のサイズが数 GB になる動画には向きません
 
 ### wrangler config
 

@@ -1,0 +1,1433 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+<!-- tool:csp（外部への通信をブラウザに禁止させる。scripts/tool.py が自動で入れる。手で編集しない） -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="動画を全体・区間ごとに倍速／スロー・カット・消音して MP4 で書き出し。声の高さは保ったまま">
+    <title>動画の倍速編集</title>
+<!-- tool:head（scripts/tool.py が自動生成。手で編集しない） -->
+<link rel="canonical" href="https://tool.taka1156.site/feat/video_speed.html">
+<link rel="icon" href="../assets/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="tool">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="tool">
+<meta property="og:title" content="動画の倍速編集 | tool">
+<meta property="og:description" content="動画を全体・区間ごとに倍速／スロー・カット・消音して MP4 で書き出し。声の高さは保ったまま">
+<meta property="og:url" content="https://tool.taka1156.site/feat/video_speed.html">
+<meta property="og:image" content="https://tool.taka1156.site/assets/ogp.png?v=86c82b72">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Webツール集">
+<meta property="og:locale" content="ja_JP">
+<meta name="twitter:card" content="summary_large_image">
+<!-- /tool:head -->
+    <meta name="tool:name" content="video speed">
+    <meta name="tool:category" content="その他">
+    <meta name="tool:date" content="2026-12-17">
+    <meta name="color-scheme" content="light dark">
+    <link rel="stylesheet" href="../vendor/driver.js/1.3.5/driver.css">
+    <script>
+        // 初回描画前にテーマを適用（ちらつき防止）
+        try {
+            var t = localStorage.getItem('webtools:theme');
+            if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+        } catch (e) { }
+    </script>
+    <style>
+        [hidden] {
+            display: none !important;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        :root {
+            color-scheme: light;
+            --bg: #f5f6f8;
+            --panel: #ffffff;
+            --subtle: #f6f8fa;
+            --hover: #eef0f3;
+            --border: #dfe3e8;
+            --text: #1f2328;
+            --muted: #656d76;
+            --accent: #2563eb;
+            --accent-weak: #e8f0fe;
+            --code-bg: #f3f4f6;
+            --danger: #d1242f;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root:not([data-theme="light"]) {
+                color-scheme: dark;
+                --bg: #0d1117;
+                --panel: #161b22;
+                --subtle: #1c2330;
+                --hover: #222b38;
+                --border: #30363d;
+                --text: #e6edf3;
+                --muted: #8b949e;
+                --accent: #6ea8fe;
+                --accent-weak: #1b2a45;
+                --code-bg: #212a36;
+                --danger: #ff7b72;
+            }
+        }
+
+        :root[data-theme="dark"] {
+            color-scheme: dark;
+            --bg: #0d1117;
+            --panel: #161b22;
+            --subtle: #1c2330;
+            --hover: #222b38;
+            --border: #30363d;
+            --text: #e6edf3;
+            --muted: #8b949e;
+            --accent: #6ea8fe;
+            --accent-weak: #1b2a45;
+            --code-bg: #212a36;
+            --danger: #ff7b72;
+        }
+
+        html {
+            height: 100%;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100%;
+            background: var(--bg);
+            color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Noto Sans JP", Meiryo, sans-serif;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .app-header {
+            position: sticky;
+            top: 0;
+            z-index: 20;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 16px;
+            background: var(--panel);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .app-header h1 {
+            font-size: 16px;
+            margin: 0;
+            font-weight: 700;
+        }
+
+        .spacer {
+            flex: 1;
+        }
+
+        button,
+        .btn {
+            font: inherit;
+            font-size: 13px;
+            color: var(--text);
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 6px 12px;
+            cursor: pointer;
+            line-height: 1.3;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        button:hover,
+        .btn:hover {
+            background: var(--hover);
+        }
+
+        button:disabled {
+            opacity: .5;
+            cursor: not-allowed;
+        }
+
+        button.primary {
+            background: #2563eb;
+            border-color: #2563eb;
+            color: #fff;
+        }
+
+        button.primary:hover {
+            background: #1d4ed8;
+        }
+
+        :focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 1px;
+        }
+
+        main.layout {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 16px;
+            display: grid;
+            grid-template-columns: minmax(300px, 420px) minmax(0, 1fr);
+            gap: 16px;
+            align-items: start;
+        }
+
+        @media (max-width: 860px) {
+            main.layout {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .col {
+            min-width: 0;
+            display: grid;
+            gap: 16px;
+        }
+
+        .card {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 14px 16px;
+        }
+
+        .card h2 {
+            font-size: 14px;
+            margin: 0 0 10px;
+        }
+
+        .field {
+            display: grid;
+            gap: 4px;
+            margin-bottom: 10px;
+        }
+
+        .field label {
+            font-size: 12px;
+            color: var(--muted);
+        }
+
+        input[type="text"],
+        input[type="number"],
+        select,
+        textarea {
+            font: inherit;
+            font-size: 13px;
+            color: var(--text);
+            background: var(--subtle);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 6px 8px;
+            width: 100%;
+        }
+
+        .hint {
+            font-size: 12px;
+            color: var(--muted);
+        }
+
+        pre {
+            margin: 0;
+            padding: 10px 12px;
+            background: var(--code-bg);
+            border-radius: 6px;
+            overflow-x: auto;
+            font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        }
+
+        .toast {
+            position: fixed;
+            left: 50%;
+            bottom: 24px;
+            transform: translate(-50%, 20px);
+            background: var(--text);
+            color: var(--bg);
+            padding: 8px 14px;
+            border-radius: 6px;
+            font-size: 13px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity .2s, transform .2s;
+            z-index: 100;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translate(-50%, 0);
+        }
+
+        /* driver.js をテーマに合わせる */
+        .driver-popover {
+            background: var(--panel);
+            color: var(--text);
+            border: 1px solid var(--border);
+        }
+
+        .driver-popover-title {
+            font-size: 15px;
+        }
+
+        .driver-popover-description {
+            color: var(--muted);
+        }
+
+        /* ===== このツール固有 ===== */
+        main.layout {
+            grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
+        }
+
+        @media (max-width: 860px) {
+            main.layout {
+                display: flex;
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .col {
+                display: contents;
+            }
+
+            #inputCard { order: 1; }
+            #previewCard { order: 2; }
+            #segCard { order: 3; }
+            #exportCard { order: 4; }
+            #resultCard { order: 5; }
+        }
+
+        .drop {
+            display: grid;
+            gap: 4px;
+            place-items: center;
+            text-align: center;
+            padding: 22px 12px;
+            border: 1.5px dashed var(--border);
+            border-radius: 8px;
+            background: var(--subtle);
+            cursor: pointer;
+        }
+
+        .drop:hover, .drop.drag {
+            border-color: var(--accent);
+            background: var(--accent-weak);
+        }
+
+        .drop.loaded {
+            padding: 10px 12px;
+        }
+
+        .drop strong {
+            overflow-wrap: anywhere;
+        }
+
+        .msg {
+            margin-top: 10px;
+            font-size: 13px;
+            color: var(--danger);
+            overflow-wrap: anywhere;
+        }
+
+        .msg.note {
+            color: var(--muted);
+        }
+
+        .row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .chips {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 6px;
+        }
+
+        .chips button {
+            justify-content: center;
+            padding: 8px 4px;
+        }
+
+        button[aria-pressed="true"] {
+            border-color: var(--accent);
+            background: var(--accent-weak);
+            color: var(--accent);
+            font-weight: 700;
+        }
+
+        .two {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        .check {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin: 8px 0;
+        }
+
+        .check input { accent-color: var(--accent); width: 16px; height: 16px; }
+
+        video {
+            display: block;
+            width: 100%;
+            max-height: 56vh;
+            background: #000;
+            border-radius: 6px;
+        }
+
+        .empty {
+            display: grid;
+            place-items: center;
+            min-height: 260px;
+            border-radius: 6px;
+            background: var(--subtle);
+            color: var(--muted);
+            text-align: center;
+            padding: 16px;
+        }
+
+        .times {
+            font-variant-numeric: tabular-nums;
+            font-size: 13px;
+        }
+
+        .transport { margin: 10px 0; }
+
+        .timeline {
+            position: relative;
+            height: 72px;
+            border-radius: 6px;
+            background: #000;
+            touch-action: pan-y;
+            user-select: none;
+            -webkit-user-select: none;
+            cursor: pointer;
+        }
+
+        .timeline canvas {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            border-radius: 6px;
+            opacity: .55;
+        }
+
+        .seg {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            overflow: hidden;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            padding-bottom: 5px;
+            font-size: 12px;
+            font-weight: 700;
+            line-height: 1.2;
+            color: #fff;
+            white-space: nowrap;
+            background: var(--seg, transparent);
+        }
+
+        .seg span {
+            background: rgba(0, 0, 0, .65);
+            border-radius: 4px;
+            padding: 2px 5px;
+        }
+
+        .seg.cut {
+            background: repeating-linear-gradient(45deg, rgba(0, 0, 0, .8) 0 8px, rgba(70, 70, 70, .8) 8px 16px);
+        }
+
+        .seg.sel {
+            box-shadow: inset 0 0 0 3px #fff, inset 0 0 0 4px #2563eb;
+        }
+
+        .handle {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            width: 22px;
+            margin-left: -11px;
+            cursor: ew-resize;
+            touch-action: none;
+            z-index: 3;
+        }
+
+        .handle::after {
+            content: "";
+            position: absolute;
+            left: 9px;
+            top: 0;
+            bottom: 0;
+            width: 4px;
+            background: #fff;
+            border: 1px solid #2563eb;
+            border-radius: 2px;
+        }
+
+        .playhead {
+            position: absolute;
+            top: -5px;
+            bottom: -5px;
+            width: 2px;
+            margin-left: -1px;
+            background: #ff4d4f;
+            pointer-events: none;
+            z-index: 4;
+        }
+
+        progress {
+            width: 100%;
+            height: 10px;
+            accent-color: var(--accent);
+        }
+
+        #btnExport { width: 100%; justify-content: center; padding: 10px; font-size: 14px; }
+        a.btn.primary { background: #2563eb; border-color: #2563eb; color: #fff; }
+    </style>
+</head>
+
+<body>
+    <header class="app-header">
+        <h1>⏩ Video Speed Editor</h1>
+        <div class="spacer"></div>
+        <button id="btnTheme" type="button" title="テーマ切替（自動 / ライト / ダーク）">🌓 自動</button>
+        <button id="btnHelp" type="button" title="使い方ツアー">？</button>
+    </header>
+
+    <main class="layout">
+        <div class="col">
+            <section class="card" id="inputCard">
+                <h2>① 動画</h2>
+                <div class="drop" id="drop" role="button" tabindex="0" aria-label="動画ファイルを選ぶ">
+                    <strong id="dropTitle">動画をドロップ、またはクリックして選択</strong>
+                    <span class="hint" id="dropInfo">MP4 / MOV / WebM など、ブラウザで再生できる形式</span>
+                </div>
+                <input type="file" id="file" accept="video/*,.mp4,.mov,.m4v,.webm,.mkv" hidden>
+                <div class="msg" id="loadMsg" role="alert" hidden></div>
+            </section>
+
+            <section class="card" id="segCard">
+                <h2>② 速度 <span class="hint" id="segTitle"></span></h2>
+                <fieldset id="segFields" disabled style="border:0;padding:0;margin:0;min-width:0">
+                    <div class="chips" id="chips"></div>
+                    <div class="two" style="margin-top:10px">
+                        <div class="field">
+                            <label for="speed">倍率（0.25〜16）</label>
+                            <input type="number" id="speed" min="0.25" max="16" step="0.05" value="1">
+                        </div>
+                        <div class="field">
+                            <label>&nbsp;</label>
+                            <button type="button" id="btnAll" style="justify-content:center">全区間に適用</button>
+                        </div>
+                    </div>
+                    <div class="two">
+                        <div class="field">
+                            <label for="segStart">区間の開始（秒）</label>
+                            <input type="number" id="segStart" step="0.01" min="0">
+                        </div>
+                        <div class="field">
+                            <label for="segEnd">区間の終了（秒）</label>
+                            <input type="number" id="segEnd" step="0.01" min="0">
+                        </div>
+                    </div>
+                    <div class="row">
+                        <button type="button" id="btnCut" aria-pressed="false">🗑 カット</button>
+                        <button type="button" id="btnMute" aria-pressed="false">🔇 消音</button>
+                        <button type="button" id="btnMerge">前の区間と結合</button>
+                    </div>
+                </fieldset>
+            </section>
+
+            <section class="card" id="exportCard">
+                <h2>③ 書き出し（MP4）</h2>
+                <div class="two">
+                    <div class="field">
+                        <label for="size">解像度（短辺）</label>
+                        <select id="size">
+                            <option value="0">元のまま</option>
+                            <option value="1080">1080p まで</option>
+                            <option value="720">720p まで</option>
+                            <option value="480">480p まで</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="fps">フレームレート</label>
+                        <select id="fps">
+                            <option value="0">元のまま（最大 60）</option>
+                            <option value="60">60 fps</option>
+                            <option value="30">30 fps</option>
+                            <option value="24">24 fps</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="field">
+                    <label for="quality">画質</label>
+                    <select id="quality">
+                        <option value="low">低（サイズ優先）</option>
+                        <option value="mid" selected>標準</option>
+                        <option value="high">高（画質優先）</option>
+                    </select>
+                </div>
+                <label class="check"><input type="checkbox" id="audio" checked> 音声を入れる（声の高さは保つ）</label>
+                <p class="hint" id="estimate" style="margin:0 0 10px"></p>
+                <button type="button" class="primary" id="btnExport" disabled>MP4 を書き出す</button>
+                <div id="progressBox" hidden style="margin-top:10px">
+                    <progress id="progress" max="1" value="0"></progress>
+                    <div class="row"><span class="hint" id="progressText" role="status"></span><span class="spacer"></span><button type="button" id="btnCancel">中止</button></div>
+                </div>
+                <div class="msg" id="exportMsg" role="alert" hidden></div>
+            </section>
+        </div>
+
+        <div class="col">
+            <section class="card" id="previewCard">
+                <h2>プレビューと区間</h2>
+                <div class="empty" id="empty">動画を選ぶと、ここで速度を確かめながら編集できます</div>
+                <div id="editor" hidden>
+                    <video id="video" playsinline preload="auto"></video>
+                    <div class="row transport">
+                        <button type="button" id="btnPlay" style="min-width:84px;justify-content:center">▶ 再生</button>
+                        <button type="button" id="btnBack" title="1 コマ戻る（←）" aria-label="1 コマ戻る">◀｜</button>
+                        <button type="button" id="btnFwd" title="1 コマ進む（→）" aria-label="1 コマ進む">｜▶</button>
+                        <button type="button" id="btnSplit" title="今の位置で区間を分ける（S）">✂ ここで分割</button>
+                        <span class="spacer"></span>
+                        <button type="button" id="btnUndo" title="元に戻す（Ctrl+Z）" aria-label="元に戻す">↶</button>
+                        <button type="button" id="btnRedo" title="やり直す（Ctrl+Shift+Z）" aria-label="やり直す">↷</button>
+                    </div>
+                    <div class="timeline" id="timeline">
+                        <canvas id="strip" width="1200" height="72"></canvas>
+                        <div id="segs"></div>
+                        <div class="playhead" id="playhead"></div>
+                    </div>
+                    <div class="row times" style="margin-top:10px">
+                        <span>位置 <b id="tNow">0:00.00</b></span>
+                        <span class="spacer"></span>
+                        <span>長さ <span id="tSrc"></span> → <b id="tOut"></b></span>
+                    </div>
+                    <p class="hint" style="margin:6px 0 0">区間をクリックで選択、境目の白い線をドラッグで移動。プレビューは速度とカットを反映して再生します（高倍速ではブラウザが音を止めることがありますが、書き出しには入ります）。</p>
+                </div>
+            </section>
+
+            <section class="card" id="resultCard" hidden>
+                <h2>完成した動画</h2>
+                <video id="resultVideo" controls playsinline></video>
+                <div class="row" style="margin-top:10px">
+                    <a class="btn primary" id="btnDownload">ダウンロード</a>
+                    <span class="hint" id="resultInfo"></span>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <script>
+        /* ===================== common utilities ===================== */
+        const $ = (s, r = document) => r.querySelector(s);
+        const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+        const lsGet = (k, d = null) => { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } };
+        const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { } };
+        const debounce = (fn, ms = 150) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
+
+        /* ---------- theme (auto / light / dark) ---------- */
+        const THEME_KEY = 'webtools:theme';
+        const THEMES = ['auto', 'light', 'dark'];
+        const THEME_LABEL = { auto: '🌓 自動', light: '☀️ ライト', dark: '🌙 ダーク' };
+        let theme = lsGet(THEME_KEY, 'auto');
+        if (!THEMES.includes(theme)) theme = 'auto';
+        function applyTheme(t) {
+            theme = t;
+            if (t === 'auto') document.documentElement.removeAttribute('data-theme');
+            else document.documentElement.setAttribute('data-theme', t);
+            const b = $('#btnTheme');
+            if (b) b.textContent = THEME_LABEL[t];
+            lsSet(THEME_KEY, t);
+            document.dispatchEvent(new Event('themechange'));
+        }
+
+        /* ---------- toast / clipboard ---------- */
+        let toastTimer;
+        function toast(msg) {
+            let el = $('#toast');
+            if (!el) {
+                el = document.createElement('div');
+                el.id = 'toast'; el.className = 'toast'; el.setAttribute('role', 'status');
+                document.body.appendChild(el);
+            }
+            el.textContent = msg;
+            el.classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+        }
+        async function copyText(text) {
+            try {
+                await navigator.clipboard.writeText(text);
+            } catch (e) {
+                const ta = document.createElement('textarea');
+                ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+                document.body.appendChild(ta); ta.select();
+                try { document.execCommand('copy'); } catch (e2) { }
+                ta.remove();
+            }
+            toast('コピーしました');
+        }
+
+        /* ---------- lazy script loader ---------- */
+        const _scripts = {};
+        function loadScript(src) {
+            if (!_scripts[src]) {
+                _scripts[src] = new Promise((res, rej) => {
+                    const s = document.createElement('script');
+                    s.src = src;
+                    s.onload = res;
+                    s.onerror = () => { delete _scripts[src]; rej(new Error('読み込みに失敗しました: ' + src)); };
+                    document.head.appendChild(s);
+                });
+            }
+            return _scripts[src];
+        }
+
+        /* ---------- init: theme button + driver.js onboarding ---------- */
+        const DRIVER_JS = '../vendor/driver.js/1.3.5/driver.js.iife.js';
+        function initCommon({ steps } = {}) {
+            applyTheme(theme);
+            const bt = $('#btnTheme');
+            if (bt) bt.addEventListener('click', () => applyTheme(THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length]));
+
+            const runTour = async () => {
+                try { await loadScript(DRIVER_JS); } catch (e) { toast('ツアーの読み込みに失敗しました'); return; }
+                const { driver } = window.driver.js;
+                driver({
+                    showProgress: true, allowClose: true,
+                    nextBtnText: '次へ', prevBtnText: '戻る', doneBtnText: '完了',
+                    progressText: '{{current}} / {{total}}',
+                    steps: steps ? steps() : []
+                }).drive();
+            };
+            const bh = $('#btnHelp');
+            if (bh) bh.addEventListener('click', runTour);
+
+            const params = new URLSearchParams(location.search);
+            if (params.get('onBoarding') === '1') {
+                params.delete('onBoarding');
+                const qs = params.toString();
+                try { history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + location.hash); } catch (e) { }
+                if (document.readyState === 'complete') runTour();
+                else window.addEventListener('load', runTour);
+            }
+        }
+
+        /* ===================== このツール固有の処理 ===================== */
+        const KEY = 'webtools:video_speed';
+        const LIB_DEMUX = '../vendor/mp4box/0.5.4/mp4box.all.min.js';
+        const LIB_MUX = '../vendor/mp4-muxer/5.2.2/mp4-muxer.js';
+        const PRESETS = [0.5, 1, 1.25, 1.5, 2, 3, 4, 8];
+        const MIN_LEN = 0.05;   // 区間の最短（秒）
+        const SR = 48000;       // 書き出す音声のサンプリング周波数
+        const video = $('#video');
+
+        let file = null, fileUrl = '', resultUrl = '';
+        let duration = 0, srcFps = 30;
+        let segs = [];          // { start, end, speed, cut, mute }。すき間なく 0〜duration を覆う
+        let sel = 0;
+        let undo = [], redo = [];
+        let job = null;         // 書き出し中は { cancelled }
+        let loadId = 0;
+
+        const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+        const segOut = s => s.cut ? 0 : (s.end - s.start) / s.speed;
+        const outDuration = () => segs.reduce((a, s) => a + segOut(s), 0);
+        const segAt = t => { const i = segs.findIndex(s => t < s.end - 1e-4); return i < 0 ? segs.length - 1 : i; };
+        const fmtSpeed = v => String(Math.round(v * 100) / 100) + '×';
+        function fmt(t, d = 2) {
+            const p = 10 ** d;
+            t = Math.round(Math.max(0, t) * p) / p;
+            const h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, s = (t % 60).toFixed(d).padStart(d ? 3 + d : 2, '0');
+            return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + s;
+        }
+        const fmtSize = b => b >= 1e9 ? (b / 1e9).toFixed(2) + ' GB' : b >= 1e6 ? (b / 1e6).toFixed(1) + ' MB' : Math.ceil(b / 1e3) + ' KB';
+        function showMsg(id, text, note = false) { const el = $(id); el.textContent = text || ''; el.hidden = !text; el.classList.toggle('note', note); }
+
+        /* ---------- 書き出し設定の保存 ---------- */
+        const OPTS = ['size', 'fps', 'quality'];
+        try {
+            const o = JSON.parse(lsGet(KEY, '{}'));
+            OPTS.forEach(k => { const el = $('#' + k); if (Array.from(el.options).some(x => x.value === String(o[k]))) el.value = o[k]; });
+            if (typeof o.audio === 'boolean') $('#audio').checked = o.audio;
+        } catch (e) { }
+        const saveOpts = () => {
+            const o = { audio: $('#audio').checked };
+            OPTS.forEach(k => { o[k] = $('#' + k).value; });
+            lsSet(KEY, JSON.stringify(o));
+            renderEstimate();
+        };
+        [...OPTS, 'audio'].forEach(k => $('#' + k).addEventListener('change', saveOpts));
+
+        /* ---------- 読み込み ---------- */
+        const once = (el, ok, ms = 20000) => new Promise((res, rej) => {
+            const done = f => () => { clearTimeout(t); el.removeEventListener(ok, a); el.removeEventListener('error', b); f(); };
+            const a = done(res), b = done(() => rej(new Error('この動画はブラウザで再生できない形式です')));
+            const t = setTimeout(done(() => rej(new Error('動画の読み込みが時間内に終わりませんでした'))), ms);
+            el.addEventListener(ok, a); el.addEventListener('error', b);
+        });
+        async function seekTo(v, t) {
+            if (Math.abs(v.currentTime - t) < 1e-6 && v.readyState >= 2 && !v.seeking) return;
+            const p = once(v, 'seeked'); v.currentTime = t; await p;
+        }
+        async function openVideo(url, v = document.createElement('video')) {
+            v.muted = v !== video; v.playsInline = true; v.preload = 'auto';
+            const p = once(v, 'loadeddata'); v.src = url; v.load(); await p;
+            if (!isFinite(v.duration)) { // 画面録画の WebM など、長さが書かれていないファイル
+                const q = once(v, 'seeked'); v.currentTime = 1e7; await q;
+                if (!isFinite(v.duration)) throw new Error('動画の長さを取得できませんでした');
+                await seekTo(v, 0);
+            }
+            return v;
+        }
+
+        async function loadFile(f) {
+            if (job) { toast('書き出し中は動画を変えられません'); return; }
+            const id = ++loadId;
+            showMsg('#loadMsg'); showMsg('#exportMsg');
+            video.pause();
+            const url = URL.createObjectURL(f);
+            try {
+                await openVideo(url, video);
+                if (id !== loadId) { URL.revokeObjectURL(url); return; }
+                if (!video.videoWidth) throw new Error('映像が入っていないか、対応していない映像形式です');
+            } catch (e) {
+                URL.revokeObjectURL(url);
+                if (id !== loadId) return;
+                file = null; $('#editor').hidden = true; $('#empty').hidden = false; $('#segFields').disabled = true; $('#btnExport').disabled = true;
+                $('#drop').classList.remove('loaded');
+                $('#dropTitle').textContent = '動画をドロップ、またはクリックして選択';
+                $('#dropInfo').textContent = 'MP4 / MOV / WebM など、ブラウザで再生できる形式';
+                showMsg('#loadMsg', e.message);
+                return;
+            }
+            if (fileUrl) URL.revokeObjectURL(fileUrl);
+            fileUrl = url; file = f; duration = video.duration; srcFps = 30;
+            segs = [{ start: 0, end: duration, speed: 1, cut: false, mute: false }];
+            sel = 0; undo = []; redo = [];
+            $('#drop').classList.add('loaded');
+            $('#dropTitle').textContent = f.name;
+            $('#editor').hidden = false; $('#empty').hidden = true;
+            $('#segFields').disabled = false; $('#btnExport').disabled = false;
+            $('#resultCard').hidden = true;
+            const info = () => { $('#dropInfo').textContent = `${video.videoWidth}×${video.videoHeight}・${fmt(duration, 0)}・${fmtSize(f.size)}`; };
+            info(); render();
+            drawStrip(id);
+            try {
+                const mp4 = await parseMp4(f);
+                if (id === loadId && mp4 && mp4.video) { srcFps = mp4.video.fps; renderEstimate(); }
+            } catch (e) { /* 解析できない形式は 30fps とみなす */ }
+        }
+
+        async function drawStrip(id) {
+            const cv = $('#strip'), c = cv.getContext('2d');
+            c.clearRect(0, 0, cv.width, cv.height);
+            let v;
+            try {
+                v = await openVideo(fileUrl);
+                const n = 10, w = cv.width / n, ratio = v.videoWidth / v.videoHeight;
+                for (let i = 0; i < n; i++) {
+                    await seekTo(v, duration * (i + .5) / n);
+                    if (id !== loadId) break;
+                    const k = Math.max(w / ratio / cv.height, 1), h = cv.height * k, dw = Math.max(w, h * ratio);
+                    c.save(); c.beginPath(); c.rect(i * w, 0, w, cv.height); c.clip();
+                    c.drawImage(v, i * w + (w - dw) / 2, (cv.height - dw / ratio) / 2, dw, dw / ratio);
+                    c.restore();
+                }
+            } catch (e) { /* サムネイルは無くても編集できる */ }
+            if (v) { v.removeAttribute('src'); v.load(); }
+        }
+
+        (function setupDrop(zone, input, cb) {
+            zone.addEventListener('click', () => input.click());
+            zone.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); input.click(); } });
+            ['dragenter', 'dragover'].forEach(ev => window.addEventListener(ev, e => { e.preventDefault(); zone.classList.add('drag'); }));
+            window.addEventListener('dragleave', e => { if (!e.relatedTarget) zone.classList.remove('drag'); });
+            window.addEventListener('drop', e => { e.preventDefault(); zone.classList.remove('drag'); const f = e.dataTransfer.files[0]; if (f) cb(f); });
+            input.addEventListener('change', () => { const f = input.files[0]; if (f) cb(f); input.value = ''; });
+        })($('#drop'), $('#file'), loadFile);
+
+        /* ---------- 編集 ---------- */
+        const snap = () => JSON.stringify({ segs, sel });
+        function pushUndo(s = snap()) { undo.push(s); if (undo.length > 100) undo.shift(); redo = []; }
+        function edit(fn) { const before = snap(); fn(); if (JSON.stringify(segs) !== JSON.stringify(JSON.parse(before).segs)) pushUndo(before); render(); }
+        function travel(from, to) { if (!from.length) return; to.push(snap()); ({ segs, sel } = JSON.parse(from.pop())); render(); }
+
+        function split() {
+            const t = video.currentTime, i = segAt(t), s = segs[i];
+            if (t - s.start < MIN_LEN || s.end - t < MIN_LEN) { toast('区間の境目に近すぎて分割できません'); return; }
+            edit(() => { segs.splice(i, 1, { ...s, end: t }, { ...s, start: t }); sel = i + 1; });
+        }
+        function moveBoundary(i, t) { // segs[i-1] と segs[i] の境目
+            const v = clamp(t, segs[i - 1].start + MIN_LEN, segs[i].end - MIN_LEN);
+            segs[i - 1].end = v; segs[i].start = v;
+        }
+        function setSpeed(v) { if (!isFinite(v) || v <= 0) { render(); return; } edit(() => { segs[sel].speed = clamp(Math.round(v * 100) / 100, .25, 16); segs[sel].cut = false; }); }
+
+        PRESETS.forEach(v => {
+            const b = document.createElement('button');
+            b.type = 'button'; b.textContent = fmtSpeed(v); b.dataset.v = v;
+            b.addEventListener('click', () => setSpeed(v));
+            $('#chips').appendChild(b);
+        });
+        $('#speed').addEventListener('change', e => setSpeed(parseFloat(e.target.value)));
+        $('#btnAll').addEventListener('click', () => { edit(() => segs.forEach(s => { s.speed = segs[sel].speed; })); toast(`全区間を ${fmtSpeed(segs[sel].speed)} にしました`); });
+        $('#btnCut').addEventListener('click', () => edit(() => { segs[sel].cut = !segs[sel].cut; }));
+        $('#btnMute').addEventListener('click', () => edit(() => { segs[sel].mute = !segs[sel].mute; }));
+        $('#btnMerge').addEventListener('click', () => edit(() => { segs[sel - 1].end = segs[sel].end; segs.splice(sel, 1); sel--; }));
+        $('#segStart').addEventListener('change', e => { const v = parseFloat(e.target.value); edit(() => { if (isFinite(v) && sel > 0) moveBoundary(sel, v); }); });
+        $('#segEnd').addEventListener('change', e => { const v = parseFloat(e.target.value); edit(() => { if (isFinite(v) && sel < segs.length - 1) moveBoundary(sel + 1, v); }); });
+        $('#btnSplit').addEventListener('click', split);
+        $('#btnUndo').addEventListener('click', () => travel(undo, redo));
+        $('#btnRedo').addEventListener('click', () => travel(redo, undo));
+
+        /* ---------- 描画 ---------- */
+        const segColor = v => v > 1 ? `rgba(37,99,235,${clamp(.25 + Math.log2(v) * .13, .25, .75)})` : v < 1 ? 'rgba(217,119,6,.5)' : 'transparent';
+        function render() {
+            const s = segs[sel], box = $('#segs');
+            box.textContent = '';
+            segs.forEach((g, i) => {
+                const d = document.createElement('div');
+                d.className = 'seg' + (g.cut ? ' cut' : '') + (i === sel && segs.length > 1 ? ' sel' : '');
+                d.style.left = g.start / duration * 100 + '%';
+                d.style.width = (g.end - g.start) / duration * 100 + '%';
+                d.style.setProperty('--seg', g.cut ? '' : segColor(g.speed));
+                const t = document.createElement('span');
+                t.textContent = g.cut ? 'カット' : fmtSpeed(g.speed) + (g.mute ? ' 🔇' : '');
+                d.appendChild(t); box.appendChild(d);
+                if (i) {
+                    const h = document.createElement('div');
+                    h.className = 'handle'; h.dataset.i = i; h.style.left = g.start / duration * 100 + '%';
+                    box.appendChild(h);
+                }
+            });
+            $('#segTitle').textContent = segs.length > 1 ? `区間 ${sel + 1} / ${segs.length}` : '動画全体';
+            $$('#chips button').forEach(b => b.setAttribute('aria-pressed', String(!s.cut && +b.dataset.v === s.speed)));
+            $('#speed').value = s.speed;
+            $('#segStart').value = s.start.toFixed(2); $('#segStart').disabled = sel === 0;
+            $('#segEnd').value = s.end.toFixed(2); $('#segEnd').disabled = sel === segs.length - 1;
+            $('#btnCut').setAttribute('aria-pressed', String(s.cut)); $('#btnCut').disabled = segs.length === 1;
+            $('#btnMute').setAttribute('aria-pressed', String(s.mute));
+            $('#btnMerge').disabled = sel === 0;
+            $('#btnAll').disabled = segs.length === 1;
+            $('#btnUndo').disabled = !undo.length; $('#btnRedo').disabled = !redo.length;
+            $('#tSrc').textContent = fmt(duration); $('#tOut').textContent = fmt(outDuration());
+            renderEstimate(); tick();
+        }
+        function outputSpec() {
+            const limit = +$('#size').value, vw = video.videoWidth, vh = video.videoHeight;
+            const k = limit ? Math.min(1, limit / Math.min(vw, vh)) : 1;
+            const w = Math.max(2, Math.round(vw * k / 2) * 2), h = Math.max(2, Math.round(vh * k / 2) * 2);
+            const fps = +$('#fps').value || Math.min(60, srcFps);
+            const bpp = { low: .05, mid: .1, high: .18 }[$('#quality').value];
+            const bitrate = Math.round(clamp(w * h * 30 * Math.pow(fps / 30, .6) * bpp, 2e5, 8e7));
+            return { w, h, fps, bitrate };
+        }
+        function renderEstimate() {
+            if (!file) return;
+            const o = outputSpec(), d = outDuration();
+            $('#estimate').textContent = d ? `${o.w}×${o.h}・${Math.round(o.fps * 100) / 100}fps・${fmt(d)}・最大およそ ${fmtSize((o.bitrate + ($('#audio').checked ? 128e3 : 0)) / 8 * d)}` : 'すべての区間がカットされています';
+            if (!job) $('#btnExport').disabled = !d;
+        }
+
+        /* ---------- プレビュー ---------- */
+        function tick() {
+            if (!file) return;
+            let t = video.currentTime, i = segAt(t), s = segs[i];
+            if (!video.paused && !video.seeking && s.cut) {
+                let j = i; while (j < segs.length && segs[j].cut) j++;
+                if (j < segs.length) video.currentTime = segs[j].start + 1e-3; else video.pause();
+            }
+            if (video.playbackRate !== s.speed) try { video.playbackRate = s.speed; } catch (e) { }
+            if (video.muted !== s.mute) video.muted = s.mute;
+            $('#playhead').style.left = clamp(t / duration, 0, 1) * 100 + '%';
+            $('#tNow').textContent = fmt(t);
+            if (!video.paused) { cancelAnimationFrame(tick.raf); tick.raf = requestAnimationFrame(tick); }
+        }
+        ['play', 'seeked', 'seeking', 'timeupdate'].forEach(ev => video.addEventListener(ev, tick));
+        ['play', 'pause', 'ended'].forEach(ev => video.addEventListener(ev, () => { $('#btnPlay').textContent = video.paused ? '▶ 再生' : '⏸ 停止'; }));
+        function togglePlay() {
+            if (job) return;
+            if (!video.paused) { video.pause(); return; }
+            let end = segs.length - 1; while (end > 0 && segs[end].cut) end--;
+            if (video.ended || video.currentTime >= segs[end].end - .03) video.currentTime = 0;
+            video.play().catch(() => toast('再生できませんでした'));
+        }
+        const step = d => { video.pause(); video.currentTime = clamp(video.currentTime + d / srcFps, 0, duration); };
+        $('#btnPlay').addEventListener('click', togglePlay);
+        video.addEventListener('click', togglePlay);
+        $('#btnBack').addEventListener('click', () => step(-1));
+        $('#btnFwd').addEventListener('click', () => step(1));
+
+        (function setupTimeline(tl) {
+            let drag = null;
+            const timeAt = e => { const r = tl.getBoundingClientRect(); return clamp((e.clientX - r.left) / r.width, 0, 1) * duration; };
+            tl.addEventListener('pointerdown', e => {
+                if (e.button || job) return;
+                const h = e.target.closest('.handle');
+                drag = h ? { i: +h.dataset.i, before: snap() } : { seek: true };
+                tl.setPointerCapture(e.pointerId);
+                if (h) video.pause(); else { const t = timeAt(e); sel = segAt(t); video.currentTime = t; render(); }
+            });
+            tl.addEventListener('pointermove', e => {
+                if (!drag) return;
+                const t = timeAt(e);
+                if (drag.seek) { video.currentTime = t; return; }
+                moveBoundary(drag.i, t); video.currentTime = segs[drag.i].start; drag.moved = true; render();
+            });
+            const end = () => { if (drag && drag.moved) { pushUndo(drag.before); render(); } drag = null; };
+            tl.addEventListener('pointerup', end); tl.addEventListener('pointercancel', end);
+        })($('#timeline'));
+
+        document.addEventListener('keydown', e => {
+            if (!file || job || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) || document.querySelector('.driver-popover')) return;
+            const k = e.key.toLowerCase();
+            if ((e.ctrlKey || e.metaKey) && k === 'z') { e.preventDefault(); e.shiftKey ? travel(redo, undo) : travel(undo, redo); return; }
+            if ((e.ctrlKey || e.metaKey) && k === 'y') { e.preventDefault(); travel(redo, undo); return; }
+            if (e.ctrlKey || e.metaKey || e.altKey) return;
+            if (k === ' ' && !e.target.closest('button,a,video,[role=button]')) { e.preventDefault(); togglePlay(); }
+            else if (k === 's') split();
+            else if (k === 'arrowleft') { e.preventDefault(); step(-1); }
+            else if (k === 'arrowright') { e.preventDefault(); step(1); }
+        });
+
+        /* ===================== MP4 / MOV の解析（映像・音声データの位置表だけを読む） ===================== */
+        const parsed = new WeakMap();
+        function parseMp4(f) { if (!parsed.has(f)) parsed.set(f, parseMp4Once(f)); return parsed.get(f); }
+        async function parseMp4Once(f) {
+            const head = new Uint8Array(await f.slice(0, 12).arrayBuffer());
+            if (!['ftyp', 'moov', 'mdat', 'wide', 'free', 'skip'].includes(String.fromCharCode(...head.slice(4, 8)))) return null;
+            await loadScript(LIB_DEMUX);
+            const mp4 = MP4Box.createFile(false); // false = 映像本体はメモリに残さない
+            let info = null, err = null;
+            mp4.onReady = i => { info = i; };
+            mp4.onError = e => { err = e; };
+            for (let pos = 0, n = 0; pos < f.size && !info && !err && n < 5000; n++) {
+                const buf = await f.slice(pos, pos + (1 << 20)).arrayBuffer();
+                buf.fileStart = pos;
+                const next = mp4.appendBuffer(buf);
+                pos = next > pos ? next : pos + buf.byteLength;
+            }
+            if (!info || info.isFragmented) return null;
+
+            const tracks = { video: null, audio: null, hasAudio: info.audioTracks.length > 0 };
+            const samplesOf = t => {
+                const trak = mp4.getTrackById(t.id), all = mp4.getTrackSamplesInfo(t.id);
+                if (!all || !all.length || all.some(s => s.description_index !== all[0].description_index)) return null;
+                // 編集リスト: 再生の始まりのずれ（B フレームの遅れや音声の頭の余白）を打ち消す
+                let shift = 0;
+                const el = trak.edts && trak.edts.elst ? trak.edts.elst.entries : [];
+                const real = el.filter(x => x.media_time >= 0);
+                if (real.length > 1) return null;
+                el.filter(x => x.media_time < 0).forEach(x => { shift += x.segment_duration / info.timescale; });
+                if (real.length) shift -= real[0].media_time / t.timescale;
+                const samples = all.map(s => ({ offset: s.offset, size: s.size, key: s.is_sync, pts: s.cts / s.timescale + shift, dur: s.duration / s.timescale }));
+                return { trak, samples, entry: trak.mdia.minf.stbl.stsd.entries[all[0].description_index || 0] };
+            };
+            const vt = info.videoTracks[0], at = info.audioTracks[0];
+            if (vt) {
+                const r = samplesOf(vt);
+                if (r) {
+                    const [a, b, , c, d] = Array.from(r.trak.tkhd.matrix).map(x => x / 65536);
+                    const deg = Math.round(Math.atan2(b, a) * 180 / Math.PI);
+                    const plain = Math.abs(a - d) < .01 && Math.abs(b + c) < .01; // 回転だけ（反転・変形なし）
+                    const span = r.samples.reduce((x, s) => x + s.dur, 0);
+                    const fps = clamp(r.samples.length / (span || 1), 1, 240);
+                    const std = [23.976, 24, 25, 29.97, 30, 50, 59.94, 60].find(x => Math.abs(x - fps) < .012);
+                    let description;
+                    const box = r.entry.avcC || r.entry.hvcC;
+                    if (box) { const st = new DataStream(undefined, 0, DataStream.BIG_ENDIAN); box.write(st); description = new Uint8Array(st.buffer, 8); }
+                    tracks.video = {
+                        samples: r.samples, fps: std === 23.976 ? 24000 / 1001 : std === 29.97 ? 30000 / 1001 : std === 59.94 ? 60000 / 1001 : std || fps,
+                        rotation: (deg + 360) % 360, direct: plain && deg % 90 === 0,
+                        config: { codec: vt.codec, codedWidth: r.entry.width, codedHeight: r.entry.height, description }
+                    };
+                }
+            }
+            if (at && /^mp4a\.40\.(2|5|29)$/.test(at.codec)) {
+                const r = samplesOf(at);
+                try {
+                    const asc = r.entry.esds.esd.findDescriptor(4).findDescriptor(5).data;
+                    const freq = ((asc[0] & 7) << 1) | (asc[1] >> 7), ch = (asc[1] >> 3) & 15;
+                    if (freq < 13 && ch >= 1 && ch <= 7) tracks.audio = { samples: r.samples, freq, ch };
+                } catch (e) { /* 下の decodeAudioData で読む */ }
+            }
+            return tracks;
+        }
+        // ファイルの必要な部分だけを 4MB ずつ読む
+        function blockReader(f) {
+            let start = 0, buf = new Uint8Array(0);
+            return async (off, size) => {
+                if (off < start || off + size > start + buf.length) {
+                    start = off; buf = new Uint8Array(await f.slice(off, off + Math.max(size, 4 << 20)).arrayBuffer());
+                }
+                return buf.slice(off - start, off - start + size);
+            };
+        }
+
+        /* ===================== 映像の取り出し: 時刻を昇順に渡すと、その時刻の絵を canvas に描く ===================== */
+        class DecodeError extends Error { }
+        // 高速版: MP4 / MOV を VideoDecoder で直接デコード
+        async function directSource(track, draw) {
+            if (!window.VideoDecoder || !track || !track.direct) return null;
+            try { if (!(await VideoDecoder.isConfigSupported(track.config)).supported) return null; } catch (e) { return null; }
+            const { samples } = track, read = blockReader(file);
+            samples.forEach((s, i) => { s.i = i; s.us = Math.round(s.pts * 1e6); });
+            const order = samples.slice().sort((a, b) => a.us - b.us);
+            const keys = samples.filter(s => s.key).map(s => s.i);
+            let frames = [], fed = -1, flushed = false, error = null, wake = () => { };
+            let oi = 0, shown = null, ended = false;
+            const dec = new VideoDecoder({ output: f => { frames.push(f); wake(); }, error: e => { error = e; wake(); } });
+            dec.configure(track.config);
+            dec.addEventListener('dequeue', () => wake());
+            const keyFor = i => { let lo = 0, hi = keys.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (keys[m] <= i) lo = m; else hi = m - 1; } return keys[lo] || 0; };
+            return {
+                async drawAt(t) {
+                    const us = t * 1e6 + 500;
+                    while (oi + 1 < order.length && order[oi + 1].us <= us) oi++;
+                    const want = order[oi];
+                    if (shown === want.us || (shown !== null && shown > want.us)) return;
+                    const k = keyFor(want.i);
+                    if (k > fed + 1) { fed = k - 1; } // 途中を飛ばして次のキーフレームから
+                    for (; ;) {
+                        if (error) throw new DecodeError(error.message);
+                        while (frames.length > 1 && frames[1].timestamp <= want.us) frames.shift().close();
+                        const f = frames[0];
+                        if (f && (f.timestamp === want.us || (frames.length > 1 || ended) || f.timestamp > want.us)) {
+                            draw(f, f.displayWidth, f.displayHeight, track.rotation);
+                            shown = f.timestamp;
+                            if (f.timestamp <= want.us) { f.close(); frames.shift(); }
+                            return;
+                        }
+                        if (ended) return; // これ以上コマがない → 最後の絵のまま
+                        const wait = new Promise(r => { wake = r; });
+                        if (fed + 1 < samples.length) {
+                            if (dec.decodeQueueSize < 12) {
+                                const s = samples[++fed], data = await read(s.offset, s.size);
+                                if (error) continue;
+                                dec.decode(new EncodedVideoChunk({ type: s.key ? 'key' : 'delta', timestamp: s.us, duration: Math.round(s.dur * 1e6), data }));
+                                continue;
+                            }
+                            await wait;
+                        } else if (!flushed) {
+                            flushed = true;
+                            dec.flush().then(() => { ended = true; wake(); }, e => { error = error || e; wake(); });
+                            await wait;
+                        } else await wait;
+                    }
+                },
+                close() { frames.forEach(f => f.close()); frames = []; if (dec.state !== 'closed') dec.close(); }
+            };
+        }
+        // 汎用版: <video> を 1 コマずつシーク（WebM や、直接デコードできない MP4 用）
+        async function seekSource(draw) {
+            const v = await openVideo(fileUrl);
+            return {
+                async drawAt(t) {
+                    await seekTo(v, clamp(t + 1e-3, 0, Math.max(0, duration - 1e-3)));
+                    draw(v, v.videoWidth, v.videoHeight, 0);
+                },
+                close() { v.removeAttribute('src'); v.load(); }
+            };
+        }
+
+        /* ===================== 音声 ===================== */
+        // read(a, b): 元の動画の a〜b サンプル（48kHz）を [左, 右] で返す。範囲外は無音
+        function toStereo(ab) {
+            const n = ab.numberOfChannels, c = i => ab.getChannelData(i);
+            if (n === 1) return [c(0)];
+            if (n < 5) return [c(0), c(1)];
+            const L = new Float32Array(ab.length), R = new Float32Array(ab.length), [l, r, m] = [c(0), c(1), c(2)], [sl, sr] = [c(n === 5 ? 3 : 4), c(n === 5 ? 4 : 5)];
+            for (let i = 0; i < L.length; i++) { L[i] = .5 * l[i] + .35 * m[i] + .35 * sl[i]; R[i] = .5 * r[i] + .35 * m[i] + .35 * sr[i]; }
+            return [L, R];
+        }
+        const decodeAudio = buf => new OfflineAudioContext(1, 1, SR).decodeAudioData(buf);
+        function copyRange(dst, src, at) { // dst[i] = src[i + at]
+            const from = Math.max(0, -at), s = Math.max(0, at), n = Math.min(dst.length - from, src.length - s);
+            if (n > 0) dst.set(src.subarray(s, s + n), from);
+        }
+        async function audioSource(mp4) {
+            if (mp4 && !mp4.hasAudio) return null;
+            if (mp4 && mp4.audio) { // AAC: 必要な範囲だけ ADTS にくるんで少しずつデコード（長い動画でもメモリを使いすぎない）
+                const { samples, freq, ch } = mp4.audio, rd = blockReader(file);
+                const chunk = async (i0, i1) => {
+                    const parts = [];
+                    for (let i = i0; i < i1; i++) {
+                        const s = samples[i], n = s.size + 7;
+                        parts.push(new Uint8Array([0xff, 0xf1, 0x40 | (freq << 2) | (ch >> 2), ((ch & 3) << 6) | (n >> 11), (n >> 3) & 255, ((n & 7) << 5) | 31, 0xfc]), await rd(s.offset, s.size));
+                    }
+                    return toStereo(await decodeAudio(await new Blob(parts).arrayBuffer()));
+                };
+                const find = t => { let lo = 0, hi = samples.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (samples[m].pts <= t) lo = m; else hi = m - 1; } return lo; };
+                try {
+                    const probe = await chunk(0, Math.min(samples.length, 8));
+                    return {
+                        channels: probe.length,
+                        async read(a, b) {
+                            const i0 = Math.max(0, find(a / SR) - 4), i1 = Math.min(samples.length, find(b / SR) + 3);
+                            const pcm = await chunk(i0, i1), at = a - Math.round(samples[i0].pts * SR);
+                            return pcm.map(p => { const d = new Float32Array(b - a); copyRange(d, p, at); return d; });
+                        }
+                    };
+                } catch (e) { /* 下の方法で読み直す */ }
+            }
+            if (file.size > 1.5e9) throw new Error('この形式の音声は 1.5GB までしか読めません。「音声を入れる」を外すと書き出せます');
+            let pcm;
+            try { pcm = toStereo(await decodeAudio(await file.arrayBuffer())); } catch (e) { return null; }
+            return { channels: pcm.length, async read(a, b) { return pcm.map(p => { const d = new Float32Array(b - a); copyRange(d, p, a); return d; }); } };
+        }
+
+        // 声の高さを変えずに速度を変える（WSOLA: 波形が似た位置を探しながら重ね合わせる）
+        async function stretch(src, start, end, speed, nOut, emit) {
+            const ch = src.channels, WIN = SR * 20;
+            if (speed === 1) {
+                for (let o = 0; o < nOut; o += WIN) await emit(await src.read(start + o, start + Math.min(nOut, o + WIN)));
+                return;
+            }
+            const N = 1920, H = N / 2, S = 480;
+            const hann = Float32Array.from({ length: N }, (_, i) => .5 - .5 * Math.cos(2 * Math.PI * i / N));
+            let buf = null, mono = null, base = 0, len = 0, prev = start - H;
+            const tail = Array.from({ length: ch }, () => new Float32Array(H));
+            for (let k = 0, done = 0; done < nOut; k++) {
+                const ideal = Math.round(start + k * H * speed), natural = prev + H;
+                const lo = Math.min(ideal - S, natural), hi = Math.max(ideal + S, natural) + N;
+                if (!buf || lo < base || hi > base + len) {
+                    base = lo; len = Math.max(hi - lo, Math.min(WIN, Math.ceil((end - lo) + N + S)));
+                    buf = await src.read(base, base + len);
+                    mono = ch === 1 ? buf[0] : buf[0].map((v, i) => v + buf[1][i]);
+                }
+                let best = ideal;
+                if (k) {
+                    const ref = natural - base, score = (p, st) => {
+                        let c = 0, e = 1e-9;
+                        for (let i = 0; i < N; i += st) { const x = mono[p + i]; c += x * mono[ref + i]; e += x * x; }
+                        return c / Math.sqrt(e);
+                    };
+                    let bs = -Infinity;
+                    for (let d = -S; d <= S; d += 4) { const v = score(ideal - base + d, 6); if (v > bs) { bs = v; best = ideal + d; } }
+                    const c0 = best; bs = -Infinity;
+                    for (let d = -3; d <= 3; d++) { const p = c0 + d; if (p < ideal - S || p > ideal + S) continue; const v = score(p - base, 2); if (v > bs) { bs = v; best = p; } }
+                }
+                const n = Math.min(H, nOut - done), p = best - base;
+                const out = buf.map((x, c) => {
+                    const o = new Float32Array(n), t = tail[c];
+                    for (let i = 0; i < n; i++) o[i] = k ? t[i] + x[p + i] * hann[i] : x[p + i];
+                    for (let i = 0; i < H; i++) t[i] = x[p + H + i] * hann[H + i];
+                    return o;
+                });
+                prev = best; done += n;
+                await emit(out);
+            }
+        }
+
+        async function encodeAudio(src, parts, total, makeEncoder, check, onProgress) {
+            const ch = src.channels, { enc, guard } = makeEncoder;
+            const CH = 9600;
+            let pend = Array.from({ length: ch }, () => new Float32Array(CH)), fill = 0, ts = 0;
+            const flush = async () => {
+                if (!fill) return;
+                const data = new Float32Array(fill * ch);
+                pend.forEach((p, c) => data.set(p.subarray(0, fill), c * fill));
+                const ad = new AudioData({ format: 'f32-planar', sampleRate: SR, numberOfFrames: fill, numberOfChannels: ch, timestamp: Math.round(ts / SR * 1e6), data });
+                enc.encode(ad); ad.close();
+                ts += fill; fill = 0;
+                await guard(); check(); onProgress(ts / total);
+            };
+            for (const g of parts) {
+                const n = g.a1 - g.a0, FADE = Math.min(240, n >> 1); // つなぎ目のプチッという音を防ぐ 5ms のフェード
+                let pos = 0;
+                const emit = async chs => {
+                    const m = chs[0].length;
+                    for (let o = 0; o < m;) {
+                        const c = Math.min(m - o, CH - fill);
+                        for (let k = 0; k < ch; k++) for (let i = 0; i < c; i++) {
+                            const q = pos + o + i, f = Math.min(1, q / FADE, (n - 1 - q) / FADE);
+                            pend[k][fill + i] = clamp(chs[k][o + i] * (FADE ? f : 1), -1, 1);
+                        }
+                        fill += c; o += c;
+                        if (fill === CH) await flush();
+                    }
+                    pos += m;
+                };
+                if (g.mute) for (let o = 0; o < n; o += CH) { const z = new Float32Array(Math.min(CH, n - o)); await emit(Array.from({ length: ch }, () => z)); }
+                else await stretch(src, Math.round(g.start * SR), Math.round(g.end * SR), g.speed, n, emit);
+            }
+            await flush();
+        }
+
+        /* ===================== 書き出し ===================== */
+        async function pickVideoCodec(w, h, fps, bitrate) {
+            const mb = Math.ceil(w / 16) * Math.ceil(h / 16), rate = mb * fps;
+            const lv = [[3600, 108000, '1f'], [8192, 245760, '28'], [8704, 522240, '2a'], [22080, 589824, '32'], [36864, 983040, '33'], [36864, 2073600, '34'], [139264, 16711680, '3e']].find(l => mb <= l[0] && rate <= l[1]);
+            const list = [...(lv ? ['6400', '4d00', '42e0'].map(p => ['avc', 'avc1.' + p + lv[2]]) : []), ['vp9', mb > 8704 ? 'vp09.00.51.08' : 'vp09.00.41.08'], ['av1', mb > 8704 ? 'av01.0.13M.08' : 'av01.0.09M.08']];
+            for (const [mux, codec] of list) {
+                const config = { codec, width: w, height: h, bitrate, framerate: fps, ...(mux === 'avc' ? { avc: { format: 'avc' } } : {}) };
+                try { if ((await VideoEncoder.isConfigSupported(config)).supported) return { mux, config }; } catch (e) { }
+            }
+            throw new Error('このブラウザでは、この解像度の動画を書き出せません。解像度を下げてみてください');
+        }
+        async function pickAudioCodec(channels) {
+            if (!window.AudioEncoder) return null;
+            for (const [mux, codec] of [['aac', 'mp4a.40.2'], ['opus', 'opus']]) {
+                const config = { codec, sampleRate: SR, numberOfChannels: channels, bitrate: channels === 1 ? 96000 : 128000 };
+                try { if ((await AudioEncoder.isConfigSupported(config)).supported) return { mux, config }; } catch (e) { }
+            }
+            return null;
+        }
+        function encoderWith(Cls, config, output) {
+            let error = null, wake = () => { };
+            const enc = new Cls({ output, error: e => { error = e; wake(); } });
+            enc.configure(config);
+            enc.addEventListener('dequeue', () => wake());
+            return {
+                enc,
+                async guard(max = 8) {
+                    while (!error && enc.encodeQueueSize > max) { const w = new Promise(r => { wake = r; }); if (enc.encodeQueueSize > max) await w; }
+                    if (error) throw new Error('エンコードに失敗しました: ' + error.message);
+                },
+                async finish() { if (error) throw new Error('エンコードに失敗しました: ' + error.message); await enc.flush(); if (error) throw new Error('エンコードに失敗しました: ' + error.message); enc.close(); },
+                close() { if (enc.state !== 'closed') enc.close(); }
+            };
+        }
+
+        async function render2mp4({ spec, withAudio, check, progress, notes, forceSeek }) {
+            await loadScript(LIB_MUX);
+            let mp4 = null;
+            try { mp4 = await parseMp4(file); } catch (e) { }
+            // 出力の時間割。映像と音声のずれが積もらないよう、区間の境目は累計から求める
+            let acc = 0;
+            const parts = segs.filter(s => !s.cut).map(s => { const o0 = acc; acc += segOut(s); return { ...s, o0, o1: acc, a0: Math.round(o0 * SR), a1: Math.round(acc * SR) }; });
+            const { w, h, fps, bitrate } = spec, total = Math.max(1, Math.round(acc * fps));
+
+            let aSrc = null, aCodec = null;
+            if (withAudio && parts.some(p => !p.mute)) {
+                aSrc = await audioSource(mp4); check();
+                if (!aSrc) { if (!mp4 || mp4.hasAudio) notes.push('音声が見つからないか読み取れなかったため、音なしです'); }
+                else if (!(aCodec = await pickAudioCodec(aSrc.channels))) notes.push('このブラウザは音声の書き出しに対応していないため、音なしです');
+                else if (aCodec.mux === 'opus') notes.push('このブラウザは AAC を書き出せないため、音声は Opus です。再生できないアプリがあります');
+            }
+            const vCodec = await pickVideoCodec(w, h, fps, bitrate);
+            if (vCodec.mux !== 'avc') notes.push(`このブラウザは H.264 を書き出せないため、映像は ${vCodec.mux.toUpperCase()} です。再生できないアプリがあります`);
+
+            const target = new Mp4Muxer.ArrayBufferTarget();
+            const muxer = new Mp4Muxer.Muxer({
+                target, fastStart: 'in-memory', firstTimestampBehavior: 'offset',
+                video: { codec: vCodec.mux, width: w, height: h },
+                ...(aCodec ? { audio: { codec: aCodec.mux, numberOfChannels: aSrc.channels, sampleRate: SR } } : {})
+            });
+            const closers = [];
+            try {
+                const aShare = aCodec ? .12 : 0;
+                if (aCodec) {
+                    const ae = encoderWith(AudioEncoder, aCodec.config, (c, m) => muxer.addAudioChunk(c, m)); closers.push(ae);
+                    let last = performance.now();
+                    await encodeAudio(aSrc, parts, parts[parts.length - 1].a1, {
+                        enc: ae.enc, guard: async () => { await ae.guard(); if (performance.now() - last > 60) { await new Promise(r => setTimeout(r)); last = performance.now(); } }
+                    }, check, p => progress(p * aShare, '音声を処理中'));
+                    await ae.finish();
+                }
+
+                const canvas = document.createElement('canvas'); canvas.width = w; canvas.height = h;
+                const ctx = canvas.getContext('2d', { alpha: false }); ctx.imageSmoothingQuality = 'high';
+                const draw = (img, iw, ih, rot) => {
+                    const swap = rot % 180 !== 0, dw = swap ? h : w, dh = swap ? w : h;
+                    ctx.setTransform(1, 0, 0, 1, w / 2, h / 2); ctx.rotate(rot * Math.PI / 180);
+                    ctx.drawImage(img, -dw / 2, -dh / 2, dw, dh);
+                };
+                const src = (!forceSeek && mp4 && await directSource(mp4.video, draw)) || await seekSource(draw); closers.push(src);
+                const ve = encoderWith(VideoEncoder, vCodec.config, (c, m) => muxer.addVideoChunk(c, m)); closers.push(ve);
+                const gop = Math.round(fps * 2);
+                for (let k = 0, p = 0; k < total; k++) {
+                    const t = k / fps;
+                    while (p < parts.length - 1 && t >= parts[p].o1 - 1e-6) p++;
+                    const g = parts[p];
+                    await src.drawAt(clamp(g.start + (t - g.o0) * g.speed, g.start, Math.max(g.start, g.end - 1e-3)));
+                    check();
+                    const ts = Math.round(k * 1e6 / fps), vf = new VideoFrame(canvas, { timestamp: ts, duration: Math.round((k + 1) * 1e6 / fps) - ts });
+                    ve.enc.encode(vf, { keyFrame: k % gop === 0 }); vf.close();
+                    await ve.guard();
+                    if (k % 5 === 0) progress(aShare + (1 - aShare) * (k + 1) / total, '映像を処理中');
+                }
+                await ve.finish();
+                muxer.finalize();
+                return new Blob([target.buffer], { type: 'video/mp4' });
+            } finally { closers.forEach(c => { try { c.close(); } catch (e) { } }); }
+        }
+
+        class Cancelled extends Error { }
+        function setBusy(on) {
+            $('#btnExport').disabled = on; $('#progressBox').hidden = !on; $('#segFields').disabled = on;
+            [...OPTS, 'audio', 'btnPlay', 'btnBack', 'btnFwd', 'btnSplit', 'btnUndo', 'btnRedo'].forEach(k => { $('#' + k).disabled = on; });
+            if (!on) render();
+        }
+        async function doExport() {
+            if (!file || job || !outDuration()) return;
+            showMsg('#exportMsg');
+            if (!window.VideoEncoder || !window.VideoFrame) { showMsg('#exportMsg', 'このブラウザは動画の書き出し（WebCodecs）に対応していません。最新の Chrome / Edge / Safari で開いてください。'); return; }
+            const me = job = { cancelled: false }, t0 = performance.now();
+            video.pause(); setBusy(true);
+            let notes = [], lastUi = 0;
+            const check = () => { if (me.cancelled) throw new Cancelled(); };
+            const progress = (p, label) => {
+                const now = performance.now(); if (now - lastUi < 100) return; lastUi = now;
+                const el = (now - t0) / 1000;
+                $('#progress').value = p;
+                $('#progressText').textContent = `${label} ${Math.floor(p * 100)}%` + (p > .15 && el > 3 ? `（残り約 ${fmt(el / p * (1 - p), 0)}）` : '');
+            };
+            $('#progress').value = 0; $('#progressText').textContent = '準備中';
+            try {
+                const base = { spec: outputSpec(), withAudio: $('#audio').checked, check, progress };
+                let blob;
+                try { blob = await render2mp4({ ...base, notes }); }
+                catch (e) { if (!(e instanceof DecodeError)) throw e; notes = []; blob = await render2mp4({ ...base, notes, forceSeek: true }); }
+                if (resultUrl) URL.revokeObjectURL(resultUrl);
+                resultUrl = URL.createObjectURL(blob);
+                $('#resultVideo').src = resultUrl;
+                const a = $('#btnDownload'); a.href = resultUrl; a.download = file.name.replace(/\.[^.]+$/, '') + '_speed.mp4';
+                $('#resultInfo').textContent = `${fmtSize(blob.size)}・${fmt(outDuration())}`;
+                $('#resultCard').hidden = false;
+                if (notes.length) showMsg('#exportMsg', notes.join('。') + '。', true);
+                toast('書き出しが終わりました');
+                $('#resultCard').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            } catch (e) {
+                if (e instanceof Cancelled) toast('中止しました');
+                else { console.error(e); showMsg('#exportMsg', '書き出せませんでした。' + (e.message || e)); }
+            } finally { job = null; setBusy(false); }
+        }
+        $('#btnExport').addEventListener('click', doExport);
+        $('#btnCancel').addEventListener('click', () => { if (job) { job.cancelled = true; $('#progressText').textContent = '中止しています'; } });
+        window.addEventListener('beforeunload', e => { if (job) e.preventDefault(); });
+
+        initCommon({
+            steps: () => [
+                { popover: { title: 'Video Speed Editor', description: '動画の速度を、全体でも区間ごとでも変えて MP4 に書き出します。動画はブラウザの中だけで処理し、外部には送りません。' } },
+                { element: '#inputCard', popover: { title: '① 動画', description: '動画を選ぶかドロップします。全体を倍速にするだけなら、このあと倍率を選んで書き出せば終わりです。', side: 'right', align: 'start' } },
+                { element: '#previewCard', popover: { title: 'プレビューと区間', description: '速度を変えたい場所で「ここで分割」を押すと区間に分かれます。境目の白い線はドラッグで動かせます。', side: 'left', align: 'start' } },
+                { element: '#segCard', popover: { title: '② 速度', description: '選んだ区間の倍率を決めます。「カット」でその区間を取り除き、「消音」で音だけ消せます。', side: 'right', align: 'start' } },
+                { element: '#exportCard', popover: { title: '③ 書き出し', description: '解像度・フレームレート・画質を選んで MP4 にします。声の高さは倍速でも変わりません。終わるまでこのタブを開いたままにしてください。', side: 'right', align: 'start' } },
+                { element: '#btnTheme', popover: { title: 'ライト / ダーク', description: '「自動」「ライト」「ダーク」を順に切り替えます。', side: 'bottom', align: 'end' } },
+                { element: '#btnHelp', popover: { title: 'ツアーをもう一度', description: 'このボタンでいつでも再表示できます。URLに ?onBoarding=1 を付けて開いても始まります。', side: 'bottom', align: 'end' } }
+            ]
+        });
+    </script>
+<style>@media print{#tool-backlink{display:none!important}}</style><footer id="tool-backlink" style="flex:none;max-width:1200px;margin:0 auto;padding:14px 16px calc(14px + env(safe-area-inset-bottom,0px));text-align:center"><a href="../index.html" style="display:inline-block;padding:6px 14px;border-radius:999px;background:rgba(127,127,127,.15);color:inherit;font:600 12px/1.4 ui-monospace,Menlo,monospace;letter-spacing:.08em;text-decoration:none;opacity:.85">&larr; 一覧に戻る</a></footer>
+</body>
+
+</html>

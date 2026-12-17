@@ -485,6 +485,32 @@
       "note": "unkernel のリリースにある debian.erofs を無加工でコピー（npm 配布がないため手で登録）。Debian 13.7 trixie-slim（arm64）＋ curl・vim-tiny・sudo など。bash・coreutils など GPL-3.0-or-later を中心に GPL-2.0・LGPL・MIT・BSD・Apache-2.0 など。パッケージごとのライセンスは NOTICE.md",
       "source": "https://github.com/pithings/unkernel/releases/tag/v0.3.0-261208-e33fa0c",
       "approved": "2026-12-11"
+    },
+    {
+      "kind": "library",
+      "name": "MP4Box.js",
+      "npm": "mp4box",
+      "version": "0.5.4",
+      "dir": "mp4box/0.5.4",
+      "license": "BSD-3-Clause",
+      "licenseFiles": [
+        "LICENSE"
+      ],
+      "note": "",
+      "source": "https://github.com/gpac/mp4box.js"
+    },
+    {
+      "kind": "library",
+      "name": "mp4-muxer",
+      "npm": "mp4-muxer",
+      "version": "5.2.2",
+      "dir": "mp4-muxer/5.2.2",
+      "license": "MIT",
+      "licenseFiles": [
+        "LICENSE"
+      ],
+      "note": "",
+      "source": "https://github.com/Vanilagy/mp4-muxer"
     }
   ]
 }
