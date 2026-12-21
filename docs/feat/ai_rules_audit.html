@@ -785,7 +785,7 @@
                 { id: 10, name: 'インフラ・環境・データ', kw: ['インフラ', 'infra', 'infrastructure', 'terraform', 'docker', 'コンテナ', 'kubernetes', 'k8s', '環境変数', 'environment variable', 'environment variables', '本番', 'production', 'staging', 'ステージング', 'デプロイ', 'deploy', 'deployment', 'データベース', 'database', 'DB', 'マイグレーション', 'migration', 'migrations', 'スキーマ', 'schema', 'cloudflare', 'wrangler', 'AWS', 'GCP', 'Vercel', 'バックアップ', 'backup'] },
                 { id: 11, name: '依存関係・更新', kw: ['依存', '依存関係', 'dependency', 'dependencies', 'renovate', 'dependabot', 'ロックファイル', 'lockfile', 'lock file', 'アップデート', 'upgrade', 'バージョン固定', 'パッケージ追加', 'ライブラリ追加', 'outdated', '外部ライブラリ', 'third-party', 'パッケージマネージャー', 'パッケージ管理', 'package manager', 'package management'] },
                 { id: 12, name: '運用・観測性・障害対応', kw: ['運用監視', '本番運用', '運用手順', '監視', 'monitoring', 'observability', '観測', 'メトリクス', 'metrics', 'アラート', 'alert', 'alerts', 'インシデント', 'incident', '障害', 'postmortem', 'ポストモーテム', 'オンコール', 'on-call', 'SLO', 'SLA', 'tracing', 'トレース', 'sentry', 'ロールバック', 'rollback', 'runbook'] },
-                { id: 13, name: 'ドキュメント・ドメイン知識・開発環境', kw: ['ドキュメント', 'docs', 'documentation', 'README', 'ドメイン知識', 'ドメインモデル', '業務知識', '用語', 'glossary', '開発環境', 'セットアップ', 'setup', '環境構築', 'getting started', 'インストール', 'install', 'devcontainer', 'プロジェクト構成', 'ディレクトリ構成', 'project structure', 'overview', '概要'] },
+                { id: 13, name: 'ドキュメント・ドメイン知識・開発環境', kw: ['ドキュメント', 'docs', 'documentation', 'README', 'ドメイン知識', 'ドメインモデル', '業務知識', '用語', 'glossary', '開発環境', 'セットアップ', 'setup', '環境構築', 'getting started', 'インストール', 'install', 'devcontainer', 'プロジェクト構成', 'ディレクトリ構成', 'project structure', 'directory structure', 'ファイル構成', 'overview', '概要'] },
                 { id: 14, name: 'AIエージェント運用', kw: ['エージェント', 'agent', 'agents', 'subagent', 'サブエージェント', 'Claude', 'Codex', 'Copilot', 'LLM', 'プロンプト', 'prompt', 'スキル', 'skill', 'skills', 'MCP', 'コンテキスト', 'context window', 'CLAUDE.md', 'AGENTS.md', 'メモリ'] },
             ].map(a => ({ ...a, kw: a.kw.map(kw) }));
             const ASPECT_IDS = ASPECTS.map(a => a.id);
@@ -1483,7 +1483,8 @@
                     const root = pkgs.find(p => p.dir === '') || null;
                     const nearest = (path) => pkgs.filter(p => p.dir === '' || path.startsWith(p.dir + '/')).sort((a, b) => b.dir.length - a.dir.length)[0] || root;
                     const allScripts = new Set(pkgs.flatMap(p => [...p.scripts]));
-                    const allBins = new Set(pkgs.flatMap(p => [...p.deps].flatMap(d => BIN_OF[d] || [d.replace(/^@[^/]+\//, '')])));
+                    // 実行ファイル名の推定: 対応表 → パッケージ名（@scope/cli のような名前ならスコープ名も。例: @commitlint/cli → commitlint）
+                    const allBins = new Set(pkgs.flatMap(p => [...p.deps].flatMap(d => BIN_OF[d] || [d.replace(/^@[^/]+\//, ''), ...(d.startsWith('@') ? [d.slice(1).split('/')[0]] : [])])));
                     for (const tl of textLines) {
                         if (ruleLike(tl.path) && NEG_RE.test(tl.text)) continue;
                         for (const r of scriptRefsInLine(tl.text)) {
@@ -1513,6 +1514,31 @@
                 }
                 // Skill / コマンド / サブエージェントの名前参照
                 const known = (n) => skillNames.has(n) || commandNames.has(n) || agentNames.has(n);
+                // `/name` はルート・URL・パスの説明（例: Pages の表の `/categories`）でもよく出るので、
+                // 行・表の見出し行・直前の見出しにコマンドの文脈があり、パスの文脈がないときだけスラッシュコマンドとみなす
+                const SLASH_CMD_CTX = /コマンド|スラッシュ|実行|呼び出|叩|\bcommands?\b|\bslash\b|\brun\b|\binvoke\b|\btype\b/i;
+                const SLASH_PATH_CTX = /ルート|ルーティング|パス|ページ|エンドポイント|ディレクトリ|フォルダ|リンク|\broutes?\b|\brouting\b|\burls?\b|\bpaths?\b|\bpages?\b|\bendpoints?\b|\bdirector(?:y|ies)\b|\bfolders?\b|\blinks?\b|\bhref\b/i;
+                const ctxCache = {};
+                const slashContext = (path, lineNo) => {
+                    const lines = ctxCache[path] || (ctxCache[path] = String(files[path]).split(/\r?\n/));
+                    const line = lines[lineNo - 1] || '';
+                    let header = '', heading = '', pathTable = false;
+                    if (/^\s*\|/.test(line)) {
+                        let i = lineNo - 1;
+                        while (i > 0 && /^\s*\|/.test(lines[i - 1])) i--;
+                        header = lines[i] || '';
+                        for (let k = i; k < lines.length && /^\s*\|/.test(lines[k]); k++) {
+                            if (/`\/[^`\s]*(?:\[[^\]`]*\]|\/:[\w-]+|\*|\/[\w-]+\/?)[^`]*`/.test(lines[k])) { pathTable = true; break; }
+                        }
+                    }
+                    for (let i = lineNo - 2; i >= 0; i--) { const hm = lines[i].match(/^#{1,6}\s+(.+)$/); if (hm) { heading = hm[1]; break; } }
+                    return { line: line.replace(/`[^`]*`/g, ' '), header, heading, pathTable };
+                };
+                const looksSlashCommand = (path, lineNo) => {
+                    const c = slashContext(path, lineNo);
+                    if (c.pathTable || SLASH_PATH_CTX.test(c.line) || SLASH_PATH_CTX.test(c.header) || SLASH_PATH_CTX.test(c.heading)) return false;
+                    return SLASH_CMD_CTX.test(c.line) || SLASH_CMD_CTX.test(c.header) || SLASH_CMD_CTX.test(c.heading);
+                };
                 const IGNORE_NAMES = new Set(['claude', 'agent', 'agents', 'skill', 'skills', 'mcp', 'ai', 'the', 'this', 'that', 'a', 'an', 'your', 'my', 'new', 'custom', 'project', 'user', 'personal', 'built-in', 'plugin', 'other', 'each', 'any', 'all', 'some', 'relevant', 'appropriate', 'these', 'those', 'agent-skills', 'claude-code', 'which', 'what', 'one', 'same', 'specific', 'following', 'above', 'below']);
                 for (const s of statements.filter(s => ruleLike(s.path))) {
                     const t = s.text;
@@ -1523,7 +1549,12 @@
                     const r2 = /(?:スキル|\bskill)[ \t]*[「`"']([a-z0-9][a-z0-9_-]{1,60})[」`"']/gi;
                     while ((m = r2.exec(t))) names.push({ n: m[1], how: 'スキル', ticked: true });
                     const r3 = /`\/([a-z0-9][a-z0-9_-]{1,60})(?:\s[^`]*)?`/gi;
-                    while ((m = r3.exec(t))) names.push({ n: m[1], how: 'スラッシュコマンド', slash: true, ticked: true });
+                    while ((m = r3.exec(t))) {
+                        // 直前がパスの区切りや英数字（`a/b` の途中）なら除外
+                        if (m.index > 0 && /[\w./~-]/.test(t[m.index - 1])) continue;
+                        if (!looksSlashCommand(s.path, s.line)) continue;
+                        names.push({ n: m[1], how: 'スラッシュコマンド', slash: true, ticked: true });
+                    }
                     for (const x of names) {
                         const n = x.n.toLowerCase();
                         if (IGNORE_NAMES.has(n) || /^\d+$/.test(n) || known(n)) continue;
@@ -1888,6 +1919,9 @@
                 'AGENTS.md': [
                     '# AGENTS', '', '## 開発の流れ', '- 実装前に [設計判断](docs/adr/0001-architecture.md) を読む。', '- 新しい依存を追加するときは、必ず事前にユーザーへ確認を取る。', '- フォーマットは Prettier で整形する。', '',
                     '## テスト', '- テストは vitest で書く。カバレッジ 80% を目安にする。', '', '## ブランチ運用', '- 急ぎの修正は main ブランチに直接 push してよい。', '',
+                    // ↓ ルートの表とファイルツリー。`/tags` などはスラッシュコマンドとして数えない（誤検知しないことの確認）
+                    '## Pages', '', '| Route | Description |', '| --- | --- |', '| `/` | Article list |', '| `/article/[id]` | Article detail |', '| `/tags` | Tag list |', '| `/profile` | Profile page |', '',
+                    '## Directory structure', '', '```', 'src/', '  app/           # App Router pages', '  components/', '    profile/     # Profile page components', 'scripts/', '  generate-ogp.mjs    # Generate OGP images into public/ogp/', '```', '',
                 ].join('\n'),
                 'package.json': JSON.stringify({ name: 'sample', packageManager: 'npm@10.9.0', scripts: { lint: 'biome check .', test: 'vitest run', format: 'prettier --write .' }, devDependencies: { '@biomejs/biome': '2.0.0', prettier: '3.0.0', vitest: '3.0.0' } }, null, 2),
                 'biome.json': '{\n  "formatter": { "enabled": true }\n}\n',
