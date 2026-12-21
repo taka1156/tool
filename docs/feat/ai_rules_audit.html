@@ -1,0 +1,2183 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+<!-- tool:csp（外部への通信をブラウザに禁止させる。scripts/tool.py が自動で入れる。手で編集しない） -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'self' data: blob: https://api.github.com https://raw.githubusercontent.com; object-src 'none'; base-uri 'self'; form-action 'none'">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="GitHubリポジトリのSkill・AGENTS.md・CLAUDE.md・CI設定を読み、開発の型が観点ごとにどう担保されているかと、穴・重複・矛盾・参照切れを可視化">
+    <title>AI開発ルール診断</title>
+<!-- tool:head（scripts/tool.py が自動生成。手で編集しない） -->
+<link rel="canonical" href="https://tool.taka1156.site/feat/ai_rules_audit.html">
+<link rel="icon" href="../assets/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="tool">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="tool">
+<meta property="og:title" content="AI開発ルール診断 | tool">
+<meta property="og:description" content="GitHubリポジトリのSkill・AGENTS.md・CLAUDE.md・CI設定を読み、開発の型が観点ごとにどう担保されているかと、穴・重複・矛盾・参照切れを可視化">
+<meta property="og:url" content="https://tool.taka1156.site/feat/ai_rules_audit.html">
+<meta property="og:image" content="https://tool.taka1156.site/assets/ogp.png?v=86c82b72">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Webツール集">
+<meta property="og:locale" content="ja_JP">
+<meta name="twitter:card" content="summary_large_image">
+<!-- /tool:head -->
+    <meta name="tool:name" content="ai rules audit">
+    <meta name="tool:category" content="その他">
+    <meta name="tool:date" content="2026-12-21">
+    <!-- GitHub の公開リポジトリを「取得」するためだけに、この 2 ドメインへの接続を許可（送るのは owner/repo と取得リクエストのみ） -->
+    <meta name="tool:csp" content="connect-src https://api.github.com https://raw.githubusercontent.com">
+    <meta name="color-scheme" content="light dark">
+    <link rel="stylesheet" href="../vendor/driver.js/1.3.5/driver.css">
+    <script>
+        // 初回描画前にテーマを適用（ちらつき防止）
+        try {
+            var t = localStorage.getItem('webtools:theme');
+            if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+        } catch (e) { }
+    </script>
+    <style>
+        [hidden] {
+            display: none !important;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        :root {
+            color-scheme: light;
+            --bg: #f5f6f8;
+            --panel: #ffffff;
+            --subtle: #f6f8fa;
+            --hover: #eef0f3;
+            --border: #dfe3e8;
+            --text: #1f2328;
+            --muted: #656d76;
+            --accent: #2563eb;
+            --accent-weak: #e8f0fe;
+            --code-bg: #f3f4f6;
+            --danger: #d1242f;
+            --warn: #9a6700;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root:not([data-theme="light"]) {
+                color-scheme: dark;
+                --bg: #0d1117;
+                --panel: #161b22;
+                --subtle: #1c2330;
+                --hover: #222b38;
+                --border: #30363d;
+                --text: #e6edf3;
+                --muted: #8b949e;
+                --accent: #6ea8fe;
+                --accent-weak: #1b2a45;
+                --code-bg: #212a36;
+                --danger: #ff7b72;
+                --warn: #d29922;
+            }
+        }
+
+        :root[data-theme="dark"] {
+            color-scheme: dark;
+            --bg: #0d1117;
+            --panel: #161b22;
+            --subtle: #1c2330;
+            --hover: #222b38;
+            --border: #30363d;
+            --text: #e6edf3;
+            --muted: #8b949e;
+            --accent: #6ea8fe;
+            --accent-weak: #1b2a45;
+            --code-bg: #212a36;
+            --danger: #ff7b72;
+            --warn: #d29922;
+        }
+
+        html {
+            height: 100%;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100%;
+            background: var(--bg);
+            color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Noto Sans JP", Meiryo, sans-serif;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .app-header {
+            position: sticky;
+            top: 0;
+            z-index: 20;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 16px;
+            background: var(--panel);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .app-header h1 {
+            font-size: 16px;
+            margin: 0;
+            font-weight: 700;
+        }
+
+        .spacer {
+            flex: 1;
+        }
+
+        button,
+        .btn {
+            font: inherit;
+            font-size: 13px;
+            color: var(--text);
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 6px 12px;
+            cursor: pointer;
+            line-height: 1.3;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        button:hover,
+        .btn:hover {
+            background: var(--hover);
+        }
+
+        button:disabled {
+            opacity: .5;
+            cursor: not-allowed;
+        }
+
+        button.primary {
+            background: #2563eb;
+            border-color: #2563eb;
+            color: #fff;
+        }
+
+        button.primary:hover {
+            background: #1d4ed8;
+        }
+
+        button.mini {
+            font-size: 11px;
+            padding: 1px 6px;
+            border-radius: 4px;
+        }
+
+        :focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 1px;
+        }
+
+        main.wrap {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 16px;
+            display: grid;
+            gap: 12px;
+        }
+
+        .card {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 12px 14px;
+            min-width: 0;
+        }
+
+        .card h2 {
+            font-size: 14px;
+            margin: 0 0 8px;
+        }
+
+        input[type="text"] {
+            font: inherit;
+            font-size: 13px;
+            color: var(--text);
+            background: var(--subtle);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 6px 8px;
+            width: 100%;
+        }
+
+        .hint {
+            font-size: 12px;
+            color: var(--muted);
+        }
+
+        /* ---------- 入力 ---------- */
+        .input-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+            gap: 12px;
+            align-items: stretch;
+        }
+
+        .url-row {
+            display: flex;
+            gap: 6px;
+        }
+
+        .url-row input {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .drop {
+            border: 1.5px dashed var(--border);
+            border-radius: 8px;
+            padding: 10px;
+            text-align: center;
+            background: var(--subtle);
+            display: grid;
+            gap: 6px;
+            align-content: center;
+        }
+
+        .drop.over {
+            border-color: var(--accent);
+            background: var(--accent-weak);
+        }
+
+        .row-btns {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            justify-content: center;
+        }
+
+        #status {
+            margin-top: 8px;
+            font-size: 12px;
+            color: var(--muted);
+            min-height: 1.2em;
+        }
+
+        #status.err {
+            color: var(--danger);
+        }
+
+        /* ---------- サマリー ---------- */
+        .summary {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px 10px;
+        }
+
+        .chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 12px;
+            padding: 2px 8px;
+            border-radius: 999px;
+            border: 1px solid var(--border);
+            background: var(--subtle);
+            white-space: nowrap;
+        }
+
+        .chip b {
+            font-size: 13px;
+        }
+
+        .chip.conflict b,
+        .badge.conflict,
+        .chip.broken b,
+        .badge.broken {
+            color: var(--danger);
+        }
+
+        .chip.dup b,
+        .badge.dup {
+            color: var(--warn);
+        }
+
+        .chip.gap b,
+        .badge.gap {
+            color: var(--muted);
+        }
+
+        .src-line {
+            margin-top: 6px;
+            font-size: 12px;
+            color: var(--muted);
+            overflow-wrap: anywhere;
+        }
+
+        .src-line a {
+            color: var(--accent);
+        }
+
+        .notes {
+            margin: 6px 0 0;
+            padding-left: 18px;
+            font-size: 12px;
+            color: var(--warn);
+        }
+
+        /* ---------- 本体 ---------- */
+        .body-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+            gap: 12px;
+            align-items: start;
+        }
+
+        @media (max-width: 860px) {
+
+            .input-grid,
+            .body-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .m-row,
+        .m-head {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) repeat(4, 46px) 40px;
+            gap: 4px;
+            align-items: center;
+        }
+
+        @media (max-width: 420px) {
+
+            .m-row,
+            .m-head {
+                grid-template-columns: minmax(0, 1fr) repeat(4, 30px) 34px;
+            }
+        }
+
+        .m-head {
+            font-size: 10.5px;
+            color: var(--muted);
+            text-align: center;
+            padding: 0 6px 4px;
+            line-height: 1.2;
+        }
+
+        .m-head span:first-child {
+            text-align: left;
+        }
+
+        .m-row {
+            width: 100%;
+            border: 0;
+            border-top: 1px solid var(--border);
+            border-radius: 0;
+            background: transparent;
+            padding: 4px 6px;
+            text-align: left;
+            font-size: 13px;
+            min-height: 30px;
+        }
+
+        .m-row:hover {
+            background: var(--hover);
+        }
+
+        .m-row[aria-expanded="true"] {
+            background: var(--accent-weak);
+        }
+
+        .m-name {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .m-name .num {
+            display: inline-block;
+            width: 1.6em;
+            color: var(--muted);
+            font-size: 11px;
+        }
+
+        .seg {
+            height: 14px;
+            border-radius: 3px;
+            border: 1px dashed var(--border);
+        }
+
+        .seg.on {
+            border: 1px solid var(--accent);
+            background: var(--accent);
+        }
+
+        .m-flag {
+            font-size: 11px;
+            text-align: center;
+            color: var(--muted);
+            white-space: nowrap;
+        }
+
+        .m-flag.has {
+            color: var(--danger);
+            font-weight: 700;
+        }
+
+        .m-detail {
+            border-top: 1px solid var(--border);
+            padding: 8px 6px 10px 26px;
+            background: var(--subtle);
+            display: grid;
+            gap: 6px;
+        }
+
+        .m-detail h3 {
+            font-size: 12px;
+            margin: 2px 0 0;
+            color: var(--muted);
+            font-weight: 600;
+        }
+
+        .entry,
+        .finding {
+            font-size: 12.5px;
+            line-height: 1.5;
+            min-width: 0;
+        }
+
+        .entry .top,
+        .finding .top {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: baseline;
+            gap: 4px 6px;
+        }
+
+        .entry .title,
+        .finding .title {
+            font-weight: 600;
+            overflow-wrap: anywhere;
+        }
+
+        .why {
+            color: var(--muted);
+            font-size: 11.5px;
+            overflow-wrap: anywhere;
+        }
+
+        .badge {
+            font-size: 10.5px;
+            padding: 0 5px;
+            border-radius: 4px;
+            border: 1px solid var(--border);
+            background: var(--panel);
+            color: var(--muted);
+            white-space: nowrap;
+        }
+
+        .badge.layer {
+            color: var(--accent);
+        }
+
+        .path {
+            display: inline-flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 4px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 11.5px;
+            overflow-wrap: anywhere;
+        }
+
+        .path a {
+            color: var(--accent);
+            text-decoration: none;
+        }
+
+        .path a:hover {
+            text-decoration: underline;
+        }
+
+        .findings {
+            max-height: calc(100vh - 140px);
+            overflow: auto;
+        }
+
+        .finding {
+            padding: 7px 2px;
+            border-top: 1px solid var(--border);
+            display: grid;
+            gap: 2px;
+        }
+
+        .finding .refs {
+            display: grid;
+            gap: 1px;
+        }
+
+        .finding.suppressed {
+            opacity: .55;
+        }
+
+        .ftype-h {
+            font-size: 12px;
+            color: var(--muted);
+            font-weight: 600;
+            margin: 8px 0 2px;
+        }
+
+        .ftype-h:first-child {
+            margin-top: 0;
+        }
+
+        .empty {
+            color: var(--muted);
+            font-size: 12.5px;
+            padding: 4px 0 8px;
+        }
+
+        .toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-left: auto;
+        }
+
+        .toast {
+            position: fixed;
+            left: 50%;
+            bottom: 24px;
+            transform: translate(-50%, 20px);
+            background: var(--text);
+            color: var(--bg);
+            padding: 8px 14px;
+            border-radius: 6px;
+            font-size: 13px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity .2s, transform .2s;
+            z-index: 100;
+            max-width: 92vw;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translate(-50%, 0);
+        }
+
+        /* driver.js をテーマに合わせる */
+        .driver-popover {
+            background: var(--panel);
+            color: var(--text);
+            border: 1px solid var(--border);
+        }
+
+        .driver-popover-title {
+            font-size: 15px;
+        }
+
+        .driver-popover-description {
+            color: var(--muted);
+        }
+    </style>
+</head>
+
+<body>
+    <header class="app-header">
+        <h1>🩺 AI Rules Audit</h1>
+        <div class="spacer"></div>
+        <button id="btnTheme" type="button" title="テーマ切替（自動 / ライト / ダーク）">🌓 自動</button>
+        <button id="btnHelp" type="button" title="使い方ツアー">？</button>
+    </header>
+
+    <main class="wrap">
+        <section class="card" id="inputCard">
+            <h2>① 入力</h2>
+            <div class="input-grid">
+                <div>
+                    <form class="url-row" id="urlForm">
+                        <input type="text" id="repoUrl" placeholder="https://github.com/owner/repo（ブランチ・タグ・SHA の URL も可）" autocomplete="off" spellcheck="false" aria-label="GitHub リポジトリの URL">
+                        <button type="submit" class="primary" id="btnAnalyze">解析</button>
+                    </form>
+                    <p class="hint" style="margin:6px 0 0">公開リポジトリのみ。対象ファイルを GitHub から取得するだけで、こちらから送るのは owner/repo と取得リクエストです。未認証の GitHub API（60回/時）を 2〜数回使います。</p>
+                </div>
+                <div class="drop" id="drop">
+                    <div class="hint">フォルダをここにドロップ（ブラウザ内だけで解析し、外部へ送信しません）</div>
+                    <div class="row-btns">
+                        <button type="button" id="btnFolder">フォルダを選ぶ</button>
+                        <button type="button" id="btnSample">サンプルで試す</button>
+                        <button type="button" id="btnOpenJson">結果JSONを開く</button>
+                    </div>
+                    <input type="file" id="folderInput" webkitdirectory multiple hidden>
+                    <input type="file" id="jsonInput" accept=".json,application/json" hidden>
+                </div>
+            </div>
+            <div id="status" role="status"></div>
+        </section>
+
+        <section class="card" id="summaryCard" hidden>
+            <div class="summary">
+                <div class="summary" id="summary"></div>
+                <div class="toolbar">
+                    <button type="button" id="btnShare">URLで共有</button>
+                    <button type="button" id="btnJson">結果JSONを保存</button>
+                </div>
+            </div>
+            <div class="src-line" id="srcLine"></div>
+            <ul class="notes" id="notes" hidden></ul>
+        </section>
+
+        <div class="body-grid" id="bodyGrid" hidden>
+            <section class="card" id="matrixCard">
+                <h2>② 観点 × 担保方法</h2>
+                <div class="m-head" aria-hidden="true">
+                    <span>観点（タップで展開）</span><span>常時<br>ルール</span><span>Skill<br>手順</span><span>ゲート</span><span>人間<br>承認</span><span>指摘</span>
+                </div>
+                <div id="matrix"></div>
+            </section>
+            <section class="card" id="findingsCard">
+                <h2>③ 指摘（重要度順）</h2>
+                <div class="findings" id="findings"></div>
+            </section>
+        </div>
+    </main>
+
+    <script src="../vendor/lz-string/1.5.0/lz-string.min.js" onerror="window.__lzLoadFailed = true"></script>
+    <script>
+        /* ===================== common utilities ===================== */
+        const $ = (s, r = document) => r.querySelector(s);
+        const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+        const lsGet = (k, d = null) => { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } };
+        const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { } };
+
+        /* ---------- theme (auto / light / dark) ---------- */
+        const THEME_KEY = 'webtools:theme';
+        const THEMES = ['auto', 'light', 'dark'];
+        const THEME_LABEL = { auto: '🌓 自動', light: '☀️ ライト', dark: '🌙 ダーク' };
+        let theme = lsGet(THEME_KEY, 'auto');
+        if (!THEMES.includes(theme)) theme = 'auto';
+        function applyTheme(t) {
+            theme = t;
+            if (t === 'auto') document.documentElement.removeAttribute('data-theme');
+            else document.documentElement.setAttribute('data-theme', t);
+            const b = $('#btnTheme');
+            if (b) b.textContent = THEME_LABEL[t];
+            lsSet(THEME_KEY, t);
+            document.dispatchEvent(new Event('themechange'));
+        }
+
+        /* ---------- toast / clipboard ---------- */
+        let toastTimer;
+        function toast(msg) {
+            let el = $('#toast');
+            if (!el) {
+                el = document.createElement('div');
+                el.id = 'toast'; el.className = 'toast'; el.setAttribute('role', 'status');
+                document.body.appendChild(el);
+            }
+            el.textContent = msg;
+            el.classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+        }
+        async function copyText(text, msg = 'コピーしました') {
+            try {
+                await navigator.clipboard.writeText(text);
+            } catch (e) {
+                const ta = document.createElement('textarea');
+                ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+                document.body.appendChild(ta); ta.select();
+                try { document.execCommand('copy'); } catch (e2) { }
+                ta.remove();
+            }
+            toast(msg);
+        }
+
+        /* ---------- lazy script loader ---------- */
+        const _scripts = {};
+        function loadScript(src) {
+            if (!_scripts[src]) {
+                _scripts[src] = new Promise((res, rej) => {
+                    const s = document.createElement('script');
+                    s.src = src;
+                    s.onload = res;
+                    s.onerror = () => { delete _scripts[src]; rej(new Error('読み込みに失敗しました: ' + src)); };
+                    document.head.appendChild(s);
+                });
+            }
+            return _scripts[src];
+        }
+
+        /* ---------- init: theme button + driver.js onboarding ---------- */
+        const DRIVER_JS = '../vendor/driver.js/1.3.5/driver.js.iife.js';
+        function initCommon({ steps } = {}) {
+            applyTheme(theme);
+            const bt = $('#btnTheme');
+            if (bt) bt.addEventListener('click', () => applyTheme(THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length]));
+
+            const runTour = async () => {
+                try { await loadScript(DRIVER_JS); } catch (e) { toast('ツアーの読み込みに失敗しました'); return; }
+                const { driver } = window.driver.js;
+                driver({
+                    showProgress: true, allowClose: true,
+                    nextBtnText: '次へ', prevBtnText: '戻る', doneBtnText: '完了',
+                    progressText: '{{current}} / {{total}}',
+                    steps: steps ? steps() : []
+                }).drive();
+            };
+            const bh = $('#btnHelp');
+            if (bh) bh.addEventListener('click', runTour);
+
+            const params = new URLSearchParams(location.search);
+            if (params.get('onBoarding') === '1') {
+                params.delete('onBoarding');
+                const qs = params.toString();
+                try { history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + location.hash); } catch (e) { }
+                if (document.readyState === 'complete') runTour();
+                else window.addEventListener('load', runTour);
+            }
+        }
+
+        /* =====================================================================
+           CORE:BEGIN 解析コア（純粋関数。DOM・通信・時刻に触れない）
+           入力: path → 本文 のマップ（+ リポジトリ内の全パス一覧）
+           出力: 分類と指摘の JSON（version 付き）。Ph2 へはこのブロックをそのまま移す。
+           ===================================================================== */
+        const AuditCore = (() => {
+            const VERSION = 1;
+
+            // 上限（超えた分は読まずに「切り捨て」として結果に残す）
+            const LIMITS = { maxFiles: 300, maxFileBytes: 256 * 1024, maxTotalBytes: 3 * 1024 * 1024 };
+
+            const LAYERS = [
+                { id: 'rule', name: '常時ルール' },
+                { id: 'skill', name: 'Skillの手順' },
+                { id: 'gate', name: '決定論的ゲート' },
+                { id: 'human', name: '人間承認' },
+            ];
+
+            const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            // 英数字だけのキーワードは単語境界つき・大文字小文字無視、それ以外（日本語）は部分一致
+            const kw = (k) => ({ label: k, re: /^[\x20-\x7e]+$/.test(k) ? new RegExp('(?<![A-Za-z0-9_])' + esc(k) + '(?![A-Za-z0-9_])', 'i') : new RegExp(esc(k), 'i') });
+
+            // 14 観点。kw は「見出し・名前・説明」に出たら強く（+3）、本文に出たら弱く（+1）効く。
+            const ASPECTS = [
+                { id: 1, name: 'SPEC・要件', kw: ['仕様', '要件', '要望', 'スコープ', 'やらないこと', '受け入れ条件', '受入条件', 'ユーザーストーリー', 'spec', 'specs', 'specification', 'requirement', 'requirements', 'acceptance criteria', 'user story', 'non-goals', 'out of scope', 'PRD'] },
+                { id: 2, name: '設計・ADR', kw: ['設計', 'アーキテクチャ', 'ADR', '設計判断', 'レイヤー', '依存方向', 'モジュール構成', 'design', 'architecture', 'decision record', 'decisions', 'layering', 'module boundaries'] },
+                { id: 3, name: '実装規約', kw: ['コーディング規約', '実装規約', 'デザイン規約', 'UI規約', '命名', 'エラー処理', 'エラーハンドリング', '例外', 'ログ出力', 'API設計', 'エンドポイント', 'アクセシビリティ', 'a11y', 'i18n', '国際化', '多言語', 'UI', 'UX', 'コンポーネント', 'naming', 'coding style', 'code style', 'conventions', 'coding conventions', 'error handling', 'exceptions', 'logging', 'accessibility', 'components', 'style guide'] },
+                { id: 4, name: 'lint/formatter・型', kw: ['lint', 'linter', 'linting', 'eslint', 'biome', 'prettier', 'formatter', 'フォーマット', '整形', '型チェック', '型安全', 'typecheck', 'type check', 'type-check', 'tsc', 'tsconfig', 'mypy', 'ruff', 'clippy', 'rustfmt', 'gofmt', '静的解析', 'oxlint', 'stylelint', 'static analysis'] },
+                { id: 5, name: 'テスト', kw: ['テスト', 'test', 'tests', 'testing', 'vitest', 'jest', 'playwright', 'pytest', 'カバレッジ', 'coverage', 'e2e', 'unit test', 'ユニットテスト', '単体テスト', '結合テスト', 'TDD', 'モック', 'mock', 'fixture', 'snapshot'] },
+                { id: 6, name: 'レビュー', kw: ['レビュー', 'review', 'reviews', 'reviewer', 'レビュアー', 'レビュワー', 'code review', 'LGTM', 'CODEOWNERS', 'セルフレビュー'] },
+                { id: 7, name: 'セキュリティ・プライバシー', kw: ['セキュリティ', 'security', '脆弱性', 'vulnerability', 'vulnerabilities', '秘密情報', 'シークレット', 'secret', 'secrets', 'credential', 'credentials', '認証情報', 'パスワード', 'password', 'トークン', 'API key', 'APIキー', '個人情報', 'PII', 'privacy', 'プライバシー', 'XSS', 'CSRF', 'injection', 'インジェクション', 'CodeQL', '.env', 'サニタイズ', 'sanitize', '暗号化', 'encryption', 'CSP', 'Content-Security-Policy', '改ざん', '乗っ取り', 'supply chain', 'サプライチェーン'] },
+                { id: 8, name: 'ガード・権限・承認', kw: ['権限', 'permission', 'permissions', '承認', 'approval', 'deny', 'guard', 'guardrail', 'guardrails', 'ガード', 'ガードレール', 'hook', 'hooks', 'フック', '危険なコマンド', 'rm -rf', 'destructive', '破壊的', 'sandbox', 'サンドボックス', 'allowlist', '事前確認', 'ask before', '確認を取'] },
+                { id: 9, name: 'Git・PR・リリース', kw: ['git', 'コミット', 'commit', 'commits', 'ブランチ', 'branch', 'branches', 'pull request', 'プルリク', 'PR', 'マージ', 'merge', 'rebase', 'push', 'プッシュ', 'リリース', 'release', 'changelog', 'semver', 'conventional commits', 'squash', 'タグ付け'] },
+                { id: 10, name: 'インフラ・環境・データ', kw: ['インフラ', 'infra', 'infrastructure', 'terraform', 'docker', 'コンテナ', 'kubernetes', 'k8s', '環境変数', 'environment variable', 'environment variables', '本番', 'production', 'staging', 'ステージング', 'デプロイ', 'deploy', 'deployment', 'データベース', 'database', 'DB', 'マイグレーション', 'migration', 'migrations', 'スキーマ', 'schema', 'cloudflare', 'wrangler', 'AWS', 'GCP', 'Vercel', 'バックアップ', 'backup'] },
+                { id: 11, name: '依存関係・更新', kw: ['依存', '依存関係', 'dependency', 'dependencies', 'renovate', 'dependabot', 'ロックファイル', 'lockfile', 'lock file', 'アップデート', 'upgrade', 'バージョン固定', 'パッケージ追加', 'ライブラリ追加', 'outdated', '外部ライブラリ', 'third-party', 'パッケージマネージャー', 'パッケージ管理', 'package manager', 'package management'] },
+                { id: 12, name: '運用・観測性・障害対応', kw: ['運用監視', '本番運用', '運用手順', '監視', 'monitoring', 'observability', '観測', 'メトリクス', 'metrics', 'アラート', 'alert', 'alerts', 'インシデント', 'incident', '障害', 'postmortem', 'ポストモーテム', 'オンコール', 'on-call', 'SLO', 'SLA', 'tracing', 'トレース', 'sentry', 'ロールバック', 'rollback', 'runbook'] },
+                { id: 13, name: 'ドキュメント・ドメイン知識・開発環境', kw: ['ドキュメント', 'docs', 'documentation', 'README', 'ドメイン知識', 'ドメインモデル', '業務知識', '用語', 'glossary', '開発環境', 'セットアップ', 'setup', '環境構築', 'getting started', 'インストール', 'install', 'devcontainer', 'プロジェクト構成', 'ディレクトリ構成', 'project structure', 'overview', '概要'] },
+                { id: 14, name: 'AIエージェント運用', kw: ['エージェント', 'agent', 'agents', 'subagent', 'サブエージェント', 'Claude', 'Codex', 'Copilot', 'LLM', 'プロンプト', 'prompt', 'スキル', 'skill', 'skills', 'MCP', 'コンテキスト', 'context window', 'CLAUDE.md', 'AGENTS.md', 'メモリ'] },
+            ].map(a => ({ ...a, kw: a.kw.map(kw) }));
+            const ASPECT_IDS = ASPECTS.map(a => a.id);
+
+            // 観点の下の小タグ（観点は増やさない）
+            const TAGS = [
+                ['DB', /データベース|マイグレーション|\b(?:DB|SQL|database|migrations?|prisma|drizzle|D1)\b/i],
+                ['性能', /性能|パフォーマンス|\b(?:performance|latency|bundle size)\b/i],
+                ['コスト', /コスト|料金|課金|無料枠|\b(?:cost|pricing|free tier)\b/i],
+                ['ライセンス', /ライセンス|\blicen[cs]e\b/i],
+                ['a11y', /アクセシビリティ|\b(?:a11y|accessibility)\b|aria-/i],
+                ['i18n', /国際化|多言語|\b(?:i18n|l10n|locale)\b/i],
+                ['ログ', /ログ|\blogg?ing\b/i],
+                ['API', /エンドポイント|\b(?:API|endpoint)s?\b/],
+            ];
+
+            // コマンド・設定値から観点を推定（ゲート用）
+            const CMD_ASPECTS = [
+                [4, /\b(lint|eslint|biome|prettier|format|fmt|tsc|typecheck|type-check|check-types|stylelint|ruff|mypy|clippy|oxlint|dprint|markdownlint|actionlint|lint-staged)\b/i],
+                [5, /\b(test|tests|vitest|jest|playwright|pytest|coverage|e2e|mocha|cypress)\b/i],
+                [7, /\b(audit|codeql|gitleaks|trufflehog|semgrep|snyk|trivy|secrets?|osv-scanner|zizmor|scorecard)\b|\.env\b/i],
+                [8, /\b(rm\s+-rf|sudo|chmod|guard|deny|block)\b/i],
+                [9, /\bgit\s+(push|commit|tag|merge|rebase|reset)\b|\b(release|changesets?|semantic-release|publish|commitlint|release-please)\b/i],
+                [10, /\b(deploy|wrangler|terraform|docker|kubectl|helm|migrate|migration|vercel|netlify)\b/i],
+                [11, /\b(renovate|dependabot|ncu|npm-check-updates|outdated|dependency-review)\b/i],
+                [12, /\b(sentry|monitor|healthcheck|smoke)\b/i],
+                [13, /\b(docs?|typedoc|storybook|mdbook|build-index)\b/i],
+            ];
+
+            // 人間承認を求める記述
+            const HUMAN_RE = /承認|確認を取|確認してから|確認を得|許可を得|人間が|人が判断|ユーザーに確認|ユーザーの確認|レビュー必須|\bask (?:the user|me|for (?:approval|confirmation))\b|\bhuman(?:-in-the-loop| review| approval)\b|\brequires? approval\b|\bget approval\b|\bconfirm with\b/i;
+
+            /* ---------- パス ---------- */
+            const SKIP_DIR = /(^|\/)(node_modules|\.git|vendor|dist|build|out|coverage|\.next|\.venv|venv|__pycache__|third_party)\//;
+            const DENY = /(^|\/)(\.env[^/]*|[^/]*\.(pem|key|p12|pfx|crt|cer|keystore|jks)|id_(rsa|ed25519|ecdsa|dsa)[^/]*|credentials[^/]*|secrets?\.[^/]+)$/i;
+            const KIND_ORDER = ['rules', 'skill', 'command', 'agent', 'settings', 'template', 'workflow', 'action', 'package', 'config', 'deps', 'githook', 'hookscript'];
+            const SCRIPT_EXT = /\.(sh|bash|js|mjs|cjs|ts|mts|py)$/;
+
+            function targetKind(p) {
+                if (!p || SKIP_DIR.test(p) || DENY.test(p)) return null;
+                const depth = p.split('/').length;
+                if (/(^|\/)(AGENTS|CLAUDE)\.md$/.test(p)) return 'rules';
+                if (/^(?:\.claude|\.agents)\/skills\/[^/]+\/SKILL\.md$/.test(p) || /^skills\/[^/]+\/SKILL\.md$/.test(p)) return 'skill';
+                if (/^\.claude\/commands\/.+\.md$/.test(p)) return 'command';
+                if (/^\.claude\/agents\/.+\.md$/.test(p)) return 'agent';
+                if (p === '.claude/settings.json') return 'settings';
+                if (/^\.github\/workflows\/[^/]+\.ya?ml$/.test(p)) return 'workflow';
+                if (/^\.github\/actions\/(?:[^/]+\/)+action\.ya?ml$/.test(p)) return 'action';
+                if (/(^|\/)package\.json$/.test(p) && depth <= 3) return 'package';
+                if (/(^|\/)biome\.jsonc?$/.test(p) && depth <= 2) return 'config';
+                if (/^(?:eslint\.config\.[cm]?[jt]s|\.eslintrc(?:\.[a-z]+)?)$/.test(p)) return 'config';
+                if (/^(?:\.prettierrc(?:\.[a-z0-9]+)?|prettier\.config\.[cm]?[jt]s)$/.test(p)) return 'config';
+                if (/(^|\/)tsconfig\.json$/.test(p) && depth <= 2) return 'config';
+                if (/^(?:\.github\/)?renovate\.json5?$/.test(p) || p === '.renovaterc' || p === '.renovaterc.json') return 'deps';
+                if (/^\.github\/dependabot\.ya?ml$/.test(p)) return 'deps';
+                if (/^\.?lefthook(?:-local)?\.ya?ml$/.test(p)) return 'githook';
+                if (/^\.husky\/(?!_)[^/]+$/.test(p)) return 'githook';
+                if (/^(?:\.github\/|docs\/)?pull_request_template\.md$/i.test(p) || /^\.github\/PULL_REQUEST_TEMPLATE\/[^/]+\.md$/i.test(p)) return 'template';
+                return null;
+            }
+
+            // tree（[{path, size}]）から読むファイルを選ぶ。上限を超えた分は skipped に理由付きで残す。
+            function selectTargets(treeFiles, limits = LIMITS, already = { count: 0, bytes: 0 }, kindFn = targetKind) {
+                const cand = [];
+                for (const f of treeFiles) {
+                    const k = kindFn(f.path);
+                    if (k) cand.push({ ...f, kind: k });
+                }
+                cand.sort((a, b) => KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind) || a.path.split('/').length - b.path.split('/').length || (a.path < b.path ? -1 : 1));
+                const targets = [], skipped = [];
+                let total = already.bytes, count = already.count;
+                for (const f of cand) {
+                    if (typeof f.size === 'number' && f.size > limits.maxFileBytes) { skipped.push({ path: f.path, reason: `1ファイルの上限（${Math.round(limits.maxFileBytes / 1024)}KB）超え` }); continue; }
+                    if (count >= limits.maxFiles) { skipped.push({ path: f.path, reason: `ファイル数の上限（${limits.maxFiles}）超え` }); continue; }
+                    if (typeof f.size === 'number' && total + f.size > limits.maxTotalBytes) { skipped.push({ path: f.path, reason: `合計サイズの上限（${Math.round(limits.maxTotalBytes / 1024 / 1024)}MB）超え` }); continue; }
+                    total += f.size || 0;
+                    count++;
+                    targets.push(f.path);
+                }
+                already.count = count; already.bytes = total;
+                return { targets, skipped };
+            }
+
+            function normPath(p) {
+                const out = [];
+                for (const s of String(p).split('/')) {
+                    if (!s || s === '.') continue;
+                    if (s === '..') { if (!out.length) return null; out.pop(); } else out.push(s);
+                }
+                return out.join('/');
+            }
+            const dirOf = (p) => p.includes('/') ? p.slice(0, p.lastIndexOf('/')) : '';
+            function resolveRel(from, rel) {
+                if (rel.startsWith('/')) return normPath(rel.slice(1));
+                return normPath((dirOf(from) ? dirOf(from) + '/' : '') + rel);
+            }
+
+            /* ---------- テキストの行情報 ---------- */
+            function lineInfo(text, { frontmatter = false } = {}) {
+                const lines = String(text).split(/\r?\n/);
+                const out = [];
+                let fence = null, fm = false;
+                lines.forEach((ln, i) => {
+                    if (frontmatter && i === 0 && /^---\s*$/.test(ln)) { fm = true; out.push({ n: 1, text: ln, fm: true }); return; }
+                    if (fm) { out.push({ n: i + 1, text: ln, fm: true }); if (/^---\s*$/.test(ln)) fm = false; return; }
+                    const f = ln.match(/^\s*(`{3,}|~{3,})/);
+                    if (f) {
+                        if (!fence) fence = f[1][0];
+                        else if (f[1][0] === fence) fence = null;
+                        out.push({ n: i + 1, text: ln, fenceMark: true, code: true });
+                        return;
+                    }
+                    const head = !fence && ln.match(/^(#{1,6})\s+(.+?)\s*#*\s*$/);
+                    out.push({ n: i + 1, text: ln, code: !!fence, head: head ? { level: head[1].length, title: head[2] } : null });
+                });
+                return out;
+            }
+
+            function frontmatter(text) {
+                const m = String(text).match(/^---\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/);
+                if (!m) return { fm: {}, bodyLine: 1 };
+                const fm = {};
+                const ls = m[1].split(/\r?\n/);
+                for (let i = 0; i < ls.length; i++) {
+                    const mm = ls[i].match(/^([\w-]+):\s*(.*)$/);
+                    if (!mm) continue;
+                    let v = mm[2].trim();
+                    if (/^[|>][-+]?$/.test(v)) {
+                        const buf = [];
+                        while (i + 1 < ls.length && (/^\s+\S/.test(ls[i + 1]) || ls[i + 1].trim() === '')) buf.push(ls[++i].trim());
+                        v = buf.join(' ').trim();
+                    }
+                    fm[mm[1]] = v.replace(/^(["'])([\s\S]*)\1$/, '$2');
+                }
+                return { fm, bodyLine: m[0].split(/\r?\n/).length };
+            }
+
+            function lineOf(text, needle, from = 0) {
+                const i = String(text).indexOf(needle, Math.max(0, from));
+                if (i < 0) return null;
+                return String(text).slice(0, i).split('\n').length;
+            }
+
+            const clip = (s, n = 80) => { s = String(s).replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
+            const uniq = (a) => [...new Set(a)];
+
+            /* ---------- 分類 ---------- */
+            function classifyText(title, body) {
+                const res = [];
+                for (const a of ASPECTS) {
+                    const th = [], bh = [];
+                    for (const k of a.kw) {
+                        if (title && k.re.test(title)) th.push(k.label);
+                        else if (body && k.re.test(body)) bh.push(k.label);
+                    }
+                    const score = th.length * 3 + bh.length;
+                    if (score >= 3) res.push({ id: a.id, score, th, bh });
+                }
+                res.sort((x, y) => y.score - x.score);
+                const top = res.length ? res[0].score : 0;
+                return res.filter(r => r.score >= Math.max(3, top * 0.4)).slice(0, 3).map(r => ({
+                    id: r.id,
+                    why: [r.th.length ? '名前・見出し: ' + r.th.slice(0, 4).join(', ') : '', r.bh.length ? '本文: ' + r.bh.slice(0, 5).join(', ') : ''].filter(Boolean).join(' / '),
+                }));
+            }
+            function classifyCommand(s) {
+                const out = [];
+                for (const [id, re] of CMD_ASPECTS) {
+                    const m = String(s).match(re);
+                    if (m) out.push({ id, why: 'コマンド・設定: ' + clip(m[0], 30) });
+                }
+                return out;
+            }
+            function tagsOf(s) { return TAGS.filter(([, re]) => re.test(s)).map(([t]) => t).slice(0, 4); }
+
+            /* ---------- @import（CLAUDE.md の @path 記法。コード・インラインコード内は対象外） ---------- */
+            function importsOf(path, text) {
+                const out = [];
+                for (const li of lineInfo(text)) {
+                    if (li.code || li.fenceMark) continue;
+                    const t = li.text.replace(/`[^`]*`/g, ' ');
+                    const re = /(^|\s)@((?:~|\.{1,2})?\/?[\w.\-/]+)/g;
+                    let m;
+                    while ((m = re.exec(t))) {
+                        const raw = m[2].replace(/[.,;:)]+$/, '');
+                        const last = raw.split('/').pop();
+                        const looksPath = /^(?:~\/|\.{1,2}\/)/.test(raw) || /\.[A-Za-z0-9]{1,6}$/.test(last);
+                        if (!looksPath) continue;
+                        if (raw.startsWith('~')) { out.push({ raw, line: li.n, external: true }); continue; }
+                        out.push({ raw, line: li.n, resolved: resolveRel(path, raw) });
+                    }
+                }
+                return out;
+            }
+            function importGraph(files) {
+                const seen = new Set();
+                const queue = Object.keys(files).filter(p => targetKind(p) === 'rules');
+                while (queue.length) {
+                    const p = queue.shift();
+                    for (const im of importsOf(p, files[p])) {
+                        if (im.resolved && im.resolved in files && !seen.has(im.resolved) && targetKind(im.resolved) !== 'rules') { seen.add(im.resolved); queue.push(im.resolved); }
+                    }
+                }
+                return seen;
+            }
+
+            /* ---------- hook（settings.json・lefthook・husky）が呼ぶスクリプト ---------- */
+            const SCRIPT_PATH_RE = /(?:\$\{?CLAUDE_PROJECT_DIR\}?["']?\/|\.\/|(?<![\w./$:@-]))((?:\.?[\w-]+\/)*[\w.-]+\.(?:sh|bash|js|mjs|cjs|ts|mts|py))(?![\w.])/g;
+            function scriptPathsIn(text) {
+                const out = [];
+                let m;
+                const re = new RegExp(SCRIPT_PATH_RE.source, 'g');
+                while ((m = re.exec(String(text)))) {
+                    const p = normPath(m[1]);
+                    if (!p || /^(?:node_modules|\.git|dist|build|out)\//.test(p) || /^(?:usr|bin|etc|tmp|home|opt|var)\//.test(p)) continue;
+                    if (!p.includes('/') && !/^\.\//.test(m[0])) continue; // 「foo.js」単体は言及だけのことが多いので除外
+                    out.push(p);
+                }
+                return out;
+            }
+            function hookCommandLines(path, text) {
+                const k = targetKind(path);
+                if (k === 'githook') return String(text).split(/\r?\n/).map((t, i) => ({ line: i + 1, text: t })).filter(x => x.text.trim() && !/^\s*#/.test(x.text));
+                if (k !== 'settings') return [];
+                let j;
+                try { j = JSON.parse(text); } catch (e) { return []; }
+                const out = [];
+                const hooks = j && j.hooks && typeof j.hooks === 'object' ? j.hooks : {};
+                for (const [ev, groups] of Object.entries(hooks)) {
+                    if (!Array.isArray(groups)) continue;
+                    for (const g of groups) for (const hk of (g && Array.isArray(g.hooks) ? g.hooks : [])) {
+                        const c = hk && typeof hk.command === 'string' ? hk.command : '';
+                        if (c) out.push({ line: lineOf(text, JSON.stringify(c).slice(1, -1)) || lineOf(text, `"${ev}"`) || 1, text: c, ev });
+                    }
+                }
+                return out;
+            }
+            // hook が呼ぶスクリプトのパス → 呼び出し元
+            function hookScriptRefs(files) {
+                const refs = new Map();
+                for (const [p, text] of Object.entries(files)) {
+                    const k = targetKind(p);
+                    if (k !== 'settings' && k !== 'githook') continue;
+                    for (const hl of hookCommandLines(p, text)) {
+                        for (const sp of scriptPathsIn(hl.text)) {
+                            if (SKIP_DIR.test(sp) || DENY.test(sp) || !SCRIPT_EXT.test(sp)) continue;
+                            if (!refs.has(sp)) refs.set(sp, { from: p, line: hl.line, claude: k === 'settings' });
+                        }
+                    }
+                }
+                return refs;
+            }
+            // 読み込み済みのファイルから、さらに読むべきもの（@import 先・hook が呼ぶスクリプト）
+            function pendingFollow(files, treeSet) {
+                const want = new Set();
+                const imported = importGraph(files);
+                for (const [p, text] of Object.entries(files)) {
+                    if (!/\.md$/i.test(p)) continue;
+                    if (targetKind(p) !== 'rules' && !imported.has(p)) continue;
+                    for (const im of importsOf(p, text)) {
+                        if (im.resolved && !(im.resolved in files) && treeSet.has(im.resolved) && !SKIP_DIR.test(im.resolved) && !DENY.test(im.resolved) && /\.(md|markdown|txt)$/i.test(im.resolved)) want.add(im.resolved);
+                    }
+                }
+                for (const sp of hookScriptRefs(files).keys()) if (!(sp in files) && treeSet.has(sp)) want.add(sp);
+                return [...want];
+            }
+
+            /* ---------- 排他ツール辞書 ---------- */
+            const EXCLUSIVE = [
+                {
+                    id: 'pm', name: 'パッケージマネージャー', aspects: [11], tools: [
+                        { id: 'npm', name: 'npm', cmd: /(?<![\w@/.-])npm\s+(?:run|install|i|ci|test|t|start)\b/i, word: /(?<![\w@/.-])npm(?![\w-])/i, lock: ['package-lock.json', 'npm-shrinkwrap.json'], skipLine: /\s(?:-g|--global)\b/ },
+                        { id: 'pnpm', name: 'pnpm', cmd: /(?<![\w@/.-])pnpm\s+(?:-{1,2}[a-z]|[a-z])/i, word: /(?<![\w@/.-])pnpm(?![\w-])/i, lock: ['pnpm-lock.yaml'] },
+                        { id: 'yarn', name: 'Yarn', cmd: /(?<![\w@/.-])yarn\s+(?:-{1,2}[a-z]|[a-z])/i, word: /(?<![\w@/.-])yarn(?![\w-])/i, lock: ['yarn.lock'] },
+                        { id: 'bun', name: 'Bun', cmd: /(?<![\w@/.-])bun\s+(?:install|i|add|remove|rm)\b/i, word: /(?<![\w@/.-])bun(?![\w-])/i, lock: ['bun.lockb', 'bun.lock'] },
+                    ]
+                },
+                {
+                    id: 'fmt', name: 'フォーマッター', aspects: [4], tools: [
+                        { id: 'biome', name: 'Biome', cmd: /(?<![\w-])biome\s+(?:check|format|ci)\b/i, word: /\bbiome\b/i, config: /(^|\/)biome\.jsonc?$/, dep: '@biomejs/biome' },
+                        { id: 'prettier', name: 'Prettier', cmd: /(?<![\w-])prettier\s+(?:-|\.|[\w*{])/i, word: /\bprettier\b/i, config: /(^|\/)(\.prettierrc(?:\.[a-z0-9]+)?|prettier\.config\.[cm]?[jt]s)$/, dep: 'prettier', pkgKey: 'prettier' },
+                        { id: 'dprint', name: 'dprint', cmd: /(?<![\w-])dprint\s+(?:fmt|check)\b/i, word: /\bdprint\b/i, config: /(^|\/)\.?dprint\.jsonc?$/, dep: 'dprint' },
+                    ]
+                },
+                {
+                    id: 'test', name: 'テストランナー（JS）', aspects: [5], tools: [
+                        { id: 'jest', name: 'Jest', cmd: /(?<![\w-])jest(?:\s|$)/i, word: /\bjest\b/i, config: /(^|\/)jest\.config\.[cm]?[jt]s(on)?$/, dep: 'jest' },
+                        { id: 'vitest', name: 'Vitest', cmd: /(?<![\w-])vitest(?:\s|$)/i, word: /\bvitest\b/i, config: /(^|\/)vitest\.config\.[cm]?[jt]s$/, dep: 'vitest' },
+                    ]
+                },
+                {
+                    id: 'py', name: 'Python パッケージ管理', aspects: [11], tools: [
+                        { id: 'poetry', name: 'Poetry', cmd: /(?<![\w-])poetry\s+(?:install|add|run|lock|update)\b/i, word: /\bpoetry\b/i, lock: ['poetry.lock'] },
+                        { id: 'uv', name: 'uv', cmd: /(?<![\w-])uv\s+(?:run|sync|add|pip|lock)\b/i, word: /(?<![\w-])uv(?![\w-])/i, lock: ['uv.lock'] },
+                        { id: 'pipenv', name: 'Pipenv', cmd: /(?<![\w-])pipenv\s+(?:install|run|lock)\b/i, word: /\bpipenv\b/i, lock: ['Pipfile.lock'] },
+                    ]
+                },
+            ];
+            const NEG_RE = /使わない|使用しない|利用しない|使わず|使用禁止|禁止|廃止|非推奨|\bnot use\b|\bdon'?t use\b|\bdo not use\b|\bnever use\b|\bavoid\b|\bno longer\b|\bdeprecated\b/i;
+            const INSTEAD_JA = /ではなく|じゃなく|でなく|の代わりに|から移行/;
+            const USE_RE = /使う|使用する|利用する|採用|で整形|でフォーマット|で実行|で管理|\buse\b|\busing\b|\bwith\b|\bvia\b/i;
+
+            // 1 行の中で否定されているツール（「A ではなく B」なら A だけ）
+            function negatedInLine(line, tools) {
+                const hits = tools.map(t => ({ t, i: line.search(t.word) })).filter(x => x.i >= 0);
+                if (!hits.length) return new Set();
+                const ja = line.search(INSTEAD_JA);
+                if (ja >= 0) {
+                    const before = hits.filter(x => x.i < ja).sort((a, b) => b.i - a.i)[0];
+                    return new Set(before ? [before.t.id] : []);
+                }
+                const en = line.search(/\binstead of\b/i);
+                if (en >= 0) {
+                    const after = hits.filter(x => x.i > en).sort((a, b) => a.i - b.i)[0];
+                    return new Set(after ? [after.t.id] : []);
+                }
+                if (!NEG_RE.test(line)) return new Set();
+                // 「X を使う。Y は使わない」のように文が分かれていれば、否定語のある文のツールだけ
+                const out = new Set();
+                for (const s of line.split(/(?<=[。．.!?！？])\s*/)) if (NEG_RE.test(s)) for (const x of hits) if (x.t.word.test(s)) out.add(x.t.id);
+                return out;
+            }
+
+            /* ---------- 様相（必須/任意・禁止/推奨）パターン ---------- */
+            const MOD = [
+                ['forbid', /禁止|しない(?:こと|で|ように|。|$)|してはいけない|してはならない|しないでください|避ける|やめる|\bMUST\s+NOT\b|\bnever\b|\bdo\s+not\b|\bdon'?t\b|\bavoid\b|\bshould\s+not\b|\bshouldn'?t\b/i],
+                ['must', /必ず|必須|しなければ(?:なら|いけ)ない|すること(?!は|が)|べき(?!ではない)|\bMUST\b|\balways\b|\brequired\b/i],
+                ['optional', /任意|\boptional\b|なくてもよい|なくても良い|しなくてよい|しなくても(?:よい|良い|いい)|省略可|省略してよい|必要に応じて|\bif needed\b|\bmay\b/i],
+                ['allow', /してよい|しても(?:よい|良い|いい|OK|構わない)|許可する|許可されている|\bis allowed\b|\bare allowed\b|\bfeel free\b/i],
+                ['recommend', /推奨|おすすめ|望ましい|なるべく|できれば|\bshould\b|\brecommended\b|\bprefer/i],
+            ];
+            const OPPOSE = { forbid: ['must', 'allow', 'recommend', 'optional'], must: ['forbid', 'optional'], optional: ['must', 'forbid'], allow: ['forbid'], recommend: ['forbid'] };
+            const MOD_LABEL = { forbid: '禁止', must: '必須', optional: '任意', allow: '許可', recommend: '推奨' };
+            const COND_RE = /場合|とき|時は|ならば|なら、|限り|以外|\bif\b|\bwhen\b|\bunless\b|\bexcept\b|\bonly\b/i;
+            const SUBJECTS = [
+                { id: 'force-push', name: 'force push', aspects: [9, 8], re: /force[\s-]?push|push\s+(?:-f\b|--force)|--force-with-lease|強制\s*(?:push|プッシュ)/i },
+                { id: 'main-push', name: 'main/master への直接 push・コミット', aspects: [9, 8], re: /(?:main|master)\s*(?:ブランチ)?\s*(?:に|へ)\s*(?:直接|直)?\s*(?:push|プッシュ|コミット|commit)|(?:直接|直)\s*(?:main|master)\s*(?:に|へ)|(?:push|commit)(?:ing)?\s+(?:directly\s+)?(?:to|on)\s+(?:the\s+)?(?:main|master)\b/i },
+                { id: 'no-verify', name: '--no-verify（フックの省略）', aspects: [9, 8], re: /--no-verify|フックを?(?:スキップ|飛ばす|無効)/i },
+                { id: 'any', name: 'any 型', aspects: [4], re: /\bany\s*型|\bany\s+type|`any`/i },
+                { id: 'console', name: 'console.log', aspects: [3], re: /console\.log/i },
+                { id: 'suppress', name: '@ts-ignore・lint 抑制コメント', aspects: [4], re: /@ts-ignore|@ts-expect-error|eslint-disable|biome-ignore/i },
+                { id: 'dep-add', name: '依存の追加', aspects: [11], re: /(?:依存|パッケージ|ライブラリ)(?:関係)?を?(?:新しく|新規に?)?追加|新しい(?:依存|パッケージ|ライブラリ)|\badd(?:ing)?\s+(?:new\s+)?(?:dependenc|packages?\b|librar)/i },
+                { id: 'test-write', name: 'テストを書く', aspects: [5], re: /テストを?(?:書|追加|作)|\b(?:write|add)(?:ing)?\s+(?:unit\s+)?tests?\b/i },
+                { id: 'mock', name: 'モック', aspects: [5], re: /モック|\bmock(?:s|ing)?\b/i },
+                { id: 'pr', name: 'PR の作成', aspects: [9], re: /PR\s*を?\s*(?:作成|作る|出す|立てる|open)|\bopen(?:ing)?\s+(?:a\s+)?(?:PR|pull request)|プルリク/i },
+                { id: 'merge', name: 'マージ', aspects: [9], re: /マージ|\bmerge\b/i, unless: ['main-push'] },
+                { id: 'commit', name: 'コミット', aspects: [9], re: /コミット(?!メッセージ)|\bgit\s+commit\b|\bcommit\b(?!\s*messages?)/i, unless: ['main-push'] },
+                { id: 'push', name: 'push', aspects: [9], re: /(?<![-\w])push\b|プッシュ/i, unless: ['main-push', 'force-push'] },
+                { id: 'emoji', name: '絵文字', aspects: [3], re: /絵文字|\bemojis?\b/i },
+                { id: 'default-export', name: 'default export', aspects: [3], re: /default\s+export|export\s+default|デフォルトエクスポート/i },
+                { id: 'enum', name: 'enum', aspects: [3], re: /\benums?\b/i },
+            ];
+            const lineMod = (t) => { for (const [m, re] of MOD) if (re.test(t)) return m; return null; };
+
+            /* ---------- 重複（正規化した文字 3-gram の類似度） ---------- */
+            function normStmt(s) {
+                return s.normalize('NFKC').toLowerCase().replace(/^\s*(?:[-*+]|\d+[.)])\s+(?:\[[ x]\]\s+)?/, '').replace(/[\s*_`#>|[\](){}"'“”‘’「」『』【】、。，．,.:;：；!?！？・\-–—~]/g, '');
+            }
+            function grams(s) { const g = new Set(); for (let i = 0; i + 3 <= s.length; i++) g.add(s.slice(i, i + 3)); return g; }
+
+            /* ---------- package.json の scripts 参照 ---------- */
+            const PM_BUILTIN = {
+                npm: new Set(['install', 'i', 'ci', 'add', 'uninstall', 'remove', 'rm', 'update', 'up', 'exec', 'init', 'create', 'publish', 'pack', 'link', 'unlink', 'list', 'ls', 'outdated', 'audit', 'config', 'cache', 'version', 'view', 'info', 'login', 'logout', 'whoami', 'prune', 'dedupe', 'rebuild', 'help', 'doctor', 'fund', 'ping', 'search', 'set', 'get', 'explain', 'why', 'pkg', 'query', 'shrinkwrap', 'sbom', 'diff', 'edit', 'explore', 'owner', 'profile', 'access', 'adduser', 'bin', 'bugs', 'docs', 'repo', 'root', 'prefix', 'token', 'team', 'org', 'hook', 'star', 'stars', 'unstar', 'deprecate', 'dist-tag', 'completion', 'x']),
+                pnpm: new Set(['install', 'i', 'add', 'remove', 'rm', 'uninstall', 'update', 'up', 'upgrade', 'exec', 'dlx', 'create', 'init', 'publish', 'pack', 'link', 'unlink', 'list', 'ls', 'why', 'outdated', 'audit', 'config', 'store', 'setup', 'env', 'import', 'rebuild', 'prune', 'dedupe', 'patch', 'patch-commit', 'patch-remove', 'deploy', 'fetch', 'licenses', 'doctor', 'help', 'bin', 'root', 'self-update', 'approve-builds', 'ignored-builds', 'cat-file', 'cat-index', 'find-hash', 'server', 'recursive', 'install-test', 'it', 'node', 'version', 'view', 'info', 'login', 'logout', 'whoami', 'cache', 'catalog', 'x']),
+                yarn: new Set(['install', 'add', 'remove', 'up', 'upgrade', 'upgrade-interactive', 'dlx', 'exec', 'create', 'init', 'workspace', 'workspaces', 'why', 'info', 'npm', 'pack', 'link', 'unlink', 'config', 'cache', 'dedupe', 'constraints', 'plugin', 'set', 'version', 'node', 'patch', 'patch-commit', 'rebuild', 'bin', 'explain', 'search', 'stage', 'unplug', 'global', 'outdated', 'audit', 'help', 'import', 'list', 'login', 'logout', 'owner', 'publish', 'tag', 'team', 'generate-lock-entry', 'licenses', 'autoclean', 'check', 'policies']),
+                bun: new Set(['install', 'i', 'add', 'remove', 'rm', 'update', 'x', 'exec', 'build', 'test', 'init', 'create', 'pm', 'upgrade', 'link', 'unlink', 'outdated', 'publish', 'patch', 'patch-commit', 'repl', 'audit', 'info', 'why', 'completions', 'help']),
+            };
+            // 依存パッケージ名から実行ファイル名（yarn / pnpm は scripts になくても bin を直接実行できる）
+            const BIN_OF = { typescript: ['tsc', 'tsserver'], '@typescript/native-preview': ['tsgo'], '@biomejs/biome': ['biome'], '@playwright/test': ['playwright'], 'npm-run-all': ['run-s', 'run-p', 'npm-run-all'], 'npm-run-all2': ['run-s', 'run-p', 'npm-run-all'] };
+            const BUILTIN_SLASH = new Set(['help', 'clear', 'compact', 'init', 'review', 'model', 'config', 'cost', 'memory', 'permissions', 'mcp', 'agents', 'hooks', 'login', 'logout', 'status', 'doctor', 'bug', 'vim', 'terminal-setup', 'add-dir', 'resume', 'export', 'pr-comments', 'security-review', 'ide', 'install-github-app', 'upgrade', 'release-notes', 'context', 'rewind', 'plugin', 'plugins', 'skills', 'output-style', 'statusline', 'todos', 'usage', 'privacy-settings', 'fast', 'effort', 'code-review', 'simplify', 'loop', 'schedule', 'tasks', 'exit', 'quit', 'btw', 'bashes', 'sandbox', 'feedback', 'theme', 'migrate-installer', 'approved-tools', 'listen', 'diff', 'copy', 'branch']);
+
+            // 1 行のシェルコマンドから scripts 参照を取り出す
+            function scriptRefsInLine(line) {
+                const out = [];
+                const re = /(?<![\w@/.-])(npm|pnpm|yarn|bun)((?:[ \t]+[^\s;&|`'"]+)+)/g;
+                let m;
+                while ((m = re.exec(line))) {
+                    const pm = m[1];
+                    const toks = m[2].trim().split(/\s+/);
+                    let filtered = false, recursive = false;
+                    const flags = (k) => {
+                        while (k < toks.length && toks[k].startsWith('-')) {
+                            const f = toks[k];
+                            if (/^(--filter|-F|--dir|-C|--prefix|-w|--workspace|--cwd)$/.test(f)) { filtered = true; k += 2; continue; }
+                            if (/^(--filter=|--dir=|--prefix=|--workspace=|--cwd=)/.test(f)) filtered = true;
+                            if (/^(-r|--recursive|-ws|--workspaces|-A)$/.test(f)) recursive = true;
+                            k++;
+                        }
+                        return k;
+                    };
+                    const i = flags(0);
+                    const sub = toks[i];
+                    if (!sub || !/^[a-z][\w:.@-]*$/i.test(sub)) continue;
+                    let name = null, strict = false;
+                    if (sub === 'run' || sub === 'run-script') {
+                        name = toks[flags(i + 1)]; strict = pm === 'npm' || pm === 'pnpm';
+                    } else if (pm === 'npm') {
+                        if (['test', 't', 'start', 'stop', 'restart'].includes(sub)) { name = sub === 't' ? 'test' : sub; strict = true; }
+                    } else if (pm === 'pnpm' && sub === 'test') {
+                        name = 'test'; strict = true;
+                    } else if (!PM_BUILTIN[pm].has(sub)) {
+                        name = sub;
+                    }
+                    if (!name || !/^[\w:.@-]+$/.test(name) || /\.[cm]?[jt]sx?$/.test(name)) continue;
+                    out.push({ pm, name: name.replace(/[.,;:]+$/, ''), strict, filtered, recursive });
+                }
+                return out;
+            }
+
+            /* ---------- 解析本体 ---------- */
+            // input: { files: {path: text}, tree?: [path], treeComplete?: bool, src?: {...}, skipped?: [], notes?: [] }
+            function analyze(input) {
+                const files = input.files || {};
+                const treeList = (input.tree && input.tree.length ? input.tree : Object.keys(files)).map(String);
+                const tree = new Set(treeList);
+                for (const p of treeList) { let d = dirOf(p); while (d) { tree.add(d); d = dirOf(d); } }
+                const treeComplete = input.treeComplete !== false;
+                const imported = importGraph(files);
+                const hookRefs = hookScriptRefs(files);
+                const kindOf = (p) => targetKind(p) || (imported.has(p) ? 'rules' : null) || (hookRefs.has(p) ? 'hookscript' : null);
+                const paths = Object.keys(files).filter(kindOf).sort((a, b) => KIND_ORDER.indexOf(kindOf(a)) - KIND_ORDER.indexOf(kindOf(b)) || (a < b ? -1 : 1));
+
+                const entries = [];
+                const addEntry = (e, cls) => {
+                    const why = {};
+                    for (const c of cls) if (!why[c.id]) why[c.id] = c.why;
+                    const aspects = uniq(cls.map(c => c.id)).filter(id => ASPECT_IDS.includes(id)).sort((a, b) => a - b);
+                    entries.push({
+                        id: 'e' + entries.length, kind: e.kind, title: clip(e.title, 90), path: e.path,
+                        lines: [e.start || 1, Math.max(e.end || 1, e.start || 1)],
+                        aspects, layers: uniq(e.layers), tags: e.tags || [],
+                        why: aspects.length ? why : { 0: '観点のキーワード・コマンドに一致しない' },
+                    });
+                };
+                const statements = [];     // 規約文（重複・様相・名前参照の検出用）
+                const textLines = [];      // コマンドを含みうる行（参照切れ・排他の検出用）
+                const findings = [];
+                const notes = [...(input.notes || [])];
+                const skillNames = new Set(), commandNames = new Set(), agentNames = new Set();
+                const pkgs = [];
+                const entryAt = (path, line) => entries.find(e => e.path === path && line >= e.lines[0] && line <= e.lines[1]);
+
+                const pushStatements = (path, info, from = 1) => {
+                    for (const li of info) {
+                        if (li.n < from || li.code || li.fenceMark || li.head || li.fm) continue;
+                        const t = li.text.trim();
+                        if (!t || /^@\S+$/.test(t) || /^<!--/.test(t)) continue;
+                        statements.push({ path, line: li.n, text: t });
+                    }
+                };
+                const pushTextLines = (path, text, from = 1, extra = {}) => {
+                    String(text).split(/\r?\n/).forEach((t, i) => { if (i + 1 >= from && t.trim()) textLines.push({ path, line: i + 1, text: t, ...extra }); });
+                };
+
+                for (const path of paths) {
+                    const text = String(files[path]);
+                    const kind = kindOf(path);
+                    const nLines = text.split(/\r?\n/).length;
+                    if (kind === 'rules') {
+                        const info = lineInfo(text);
+                        // 見出しセクション単位
+                        let cur = { title: '(冒頭)', crumbs: [], crumbLevels: [], start: 1, body: [] };
+                        const stack = [];
+                        const flush = (end) => {
+                            const body = cur.body.filter(l => !/^\s*@\S+\s*$/.test(l.text)).map(l => l.text).join('\n');
+                            if (!body.trim()) return;
+                            const title = cur.crumbs.length ? cur.crumbs.join(' › ') : cur.title;
+                            const layers = ['rule'];
+                            if (HUMAN_RE.test(body) || HUMAN_RE.test(title)) layers.push('human');
+                            // 分類には、ファイル全体の題（先頭の H1）を除いた見出しを使う（「AGENTS」が全セクションに効かないように）
+                            const heads = cur.crumbLevels.length > 1 && cur.crumbLevels[0] === 1 ? cur.crumbs.slice(1) : cur.crumbs;
+                            let cls = classifyText(heads.join(' '), body);
+                            // キーワードで決まらなければ、コード部分のコマンド（`pnpm run typecheck` など）で推定
+                            if (!cls.length) cls = classifyCommand(cur.body.filter(l => l.code).map(l => l.text).join('\n') + ' ' + (body.match(/`[^`]+`/g) || []).join(' ')).map(c => ({ ...c, why: c.why.replace(/^コマンド・設定: /, '本文のコマンド: ') }));
+                            addEntry({ kind: 'rule', title, path, start: cur.start, end, layers, tags: tagsOf(title + '\n' + body) }, cls);
+                        };
+                        for (const li of info) {
+                            if (li.head) {
+                                flush(li.n - 1);
+                                while (stack.length && stack[stack.length - 1].level >= li.head.level) stack.pop();
+                                stack.push(li.head);
+                                cur = { title: li.head.title, crumbs: stack.map(s => s.title), crumbLevels: stack.map(s => s.level), start: li.n, body: [] };
+                            } else cur.body.push(li);
+                        }
+                        flush(info.length);
+                        pushStatements(path, info);
+                        pushTextLines(path, text);
+                    } else if (kind === 'skill' || kind === 'command' || kind === 'agent') {
+                        const { fm, bodyLine } = frontmatter(text);
+                        const parts = path.split('/');
+                        let name;
+                        if (kind === 'skill') { name = fm.name || parts[parts.length - 2]; skillNames.add(name.toLowerCase()); skillNames.add(parts[parts.length - 2].toLowerCase()); }
+                        else if (kind === 'command') { const rel = path.replace(/^\.claude\/commands\//, '').replace(/\.md$/, ''); name = '/' + rel.replace(/\//g, ':'); commandNames.add(rel.replace(/\//g, ':').toLowerCase()); commandNames.add(rel.split('/').pop().toLowerCase()); }
+                        else { name = fm.name || parts[parts.length - 1].replace(/\.md$/, ''); agentNames.add(name.toLowerCase()); }
+                        const info = lineInfo(text, { frontmatter: true });
+                        const body = text.split(/\r?\n/).slice(bodyLine - 1).join('\n');
+                        const cls = classifyText([name, fm.description || ''].join(' '), body);
+                        if (kind === 'agent') cls.unshift({ id: 14, why: 'パス: .claude/agents/（サブエージェント定義）' });
+                        const layers = ['skill'];
+                        if (HUMAN_RE.test(text)) layers.push('human');
+                        addEntry({ kind, title: name + (fm.description ? ' — ' + fm.description : ''), path, start: 1, end: nLines, layers, tags: tagsOf(text) }, cls);
+                        pushStatements(path, info, bodyLine);
+                        pushTextLines(path, text, bodyLine);
+                    } else if (kind === 'settings') {
+                        let j;
+                        try { j = JSON.parse(text); } catch (e) { notes.push(`${path}: JSON として読めないため解析していません`); continue; }
+                        const perm = j && j.permissions || {};
+                        for (const mode of ['deny', 'ask']) {
+                            const items = Array.isArray(perm[mode]) ? perm[mode].map(String) : [];
+                            if (!items.length) continue;
+                            const line = lineOf(text, `"${mode}"`) || 1;
+                            const cls = [{ id: 8, why: `permissions.${mode}` }, ...classifyCommand(items.join(' '))];
+                            if (items.some(x => /\.env|secret|credential|\.pem|\.key/i.test(x))) cls.push({ id: 7, why: `permissions.${mode} に秘密情報のパス` });
+                            addEntry({ kind: 'permission', title: `permissions.${mode}: ${items.slice(0, 3).join(', ')}${items.length > 3 ? ` ほか${items.length - 3}件` : ''}`, path, start: line, end: line + items.length + 1, layers: mode === 'deny' ? ['gate'] : ['human'] }, cls);
+                        }
+                        const hooks = j && j.hooks && typeof j.hooks === 'object' ? j.hooks : {};
+                        for (const [ev, groups] of Object.entries(hooks)) {
+                            if (!Array.isArray(groups)) continue;
+                            const evAt = text.indexOf(`"${ev}"`);
+                            groups.forEach((g) => {
+                                const cmds = (g && Array.isArray(g.hooks) ? g.hooks : []).map(hk => String(hk && (hk.command || hk.prompt) || '')).filter(Boolean);
+                                const line = (g && g.matcher && lineOf(text, `"${g.matcher}"`, evAt)) || lineOf(text, `"${ev}"`) || 1;
+                                // hook が呼ぶスクリプトの中身もゲートの根拠に入れる
+                                const scriptText = cmds.flatMap(scriptPathsIn).map(sp => files[sp] || '').join('\n');
+                                const cls = [{ id: 8, why: `hooks.${ev}` }, ...classifyCommand(cmds.join(' ') + ' ' + (g && g.matcher || '')), ...classifyCommand(scriptText).map(c => ({ ...c, why: 'hook のスクリプト: ' + c.why.replace(/^コマンド・設定: /, '') }))];
+                                addEntry({ kind: 'hook', title: `hooks.${ev}${g && g.matcher ? ` [${g.matcher}]` : ''}: ${clip(cmds.join(' ; '), 60)}`, path, start: line, end: line + 2, layers: ['gate'] }, cls);
+                            });
+                        }
+                        for (const hl of hookCommandLines(path, text)) textLines.push({ path, line: hl.line, text: hl.text, hook: true });
+                    } else if (kind === 'workflow' || kind === 'action') {
+                        const lines = text.split(/\r?\n/);
+                        pushTextLines(path, text);
+                        // ローカルの composite action（uses: ./.github/actions/...）の中身も、呼び出し元ジョブの根拠に入れる
+                        const localAction = (body) => {
+                            const out = [];
+                            const re = /uses:\s*["']?\.\/([\w./-]+?)\/?["']?\s*$/gm;
+                            let m;
+                            while ((m = re.exec(body))) {
+                                const d = normPath(m[1]);
+                                if (!d) continue;
+                                const f = files[d + '/action.yml'] != null ? d + '/action.yml' : files[d + '/action.yaml'] != null ? d + '/action.yaml' : null;
+                                if (f) out.push(files[f]);
+                            }
+                            return out.join('\n');
+                        };
+                        if (kind === 'action') {
+                            const nm = (text.match(/^name:\s*(.+)$/m) || [])[1] || dirOf(path).split('/').pop();
+                            addEntry({ kind: 'action', title: `action: ${clip(nm.replace(/^["']|["']$/g, ''), 50)}`, path, start: 1, end: nLines, layers: ['gate'] }, [...classifyCommand(nm), ...classifyCommand(text), ...classifyCommand(localAction(text))]);
+                            continue;
+                        }
+                        const ji = lines.findIndex(l => /^jobs:\s*(#.*)?$/.test(l));
+                        if (ji < 0) continue;
+                        let ind = null; const jobs = [];
+                        for (let i = ji + 1; i < lines.length; i++) {
+                            const l = lines[i];
+                            if (!l.trim() || /^\s*#/.test(l)) continue;
+                            const w = l.match(/^(\s*)/)[1].length;
+                            if (w === 0) break;
+                            if (ind === null) ind = w;
+                            if (w === ind) { const m = l.match(/^\s*([\w-]+):/); if (m) jobs.push({ id: m[1], start: i + 1 }); }
+                        }
+                        jobs.forEach((jb, k) => {
+                            const end = k + 1 < jobs.length ? jobs[k + 1].start - 1 : lines.length;
+                            const body = lines.slice(jb.start - 1, end).join('\n');
+                            const nm = (body.match(/^\s{2,8}name:\s*(.+)$/m) || [])[1] || '';
+                            const viaAction = localAction(body);
+                            const cls = [...classifyCommand(jb.id + ' ' + nm), ...classifyCommand(body), ...classifyCommand(viaAction).map(c => ({ ...c, why: 'composite action: ' + c.why.replace(/^コマンド・設定: /, '') }))];
+                            const layers = ['gate'];
+                            if (/^\s*environment:/m.test(body)) { layers.push('human'); cls.push({ id: 10, why: 'environment（承認の有無は GitHub 側の保護ルール次第）' }); }
+                            addEntry({ kind: 'ci', title: `${path.split('/').pop()} › ${clip(nm.replace(/^["']|["']$/g, '') || jb.id, 50)}`, path, start: jb.start, end, layers }, cls);
+                        });
+                    } else if (kind === 'package') {
+                        let j;
+                        try { j = JSON.parse(text); } catch (e) { notes.push(`${path}: JSON として読めないため解析していません`); continue; }
+                        const scripts = j && j.scripts && typeof j.scripts === 'object' ? j.scripts : {};
+                        const deps = new Set([...Object.keys(j.dependencies || {}), ...Object.keys(j.devDependencies || {}), ...Object.keys(j.optionalDependencies || {}), ...Object.keys(j.peerDependencies || {})]);
+                        pkgs.push({ path, dir: dirOf(path), scripts: new Set(Object.keys(scripts)), deps, packageManager: typeof j.packageManager === 'string' ? j.packageManager : '', prettierKey: 'prettier' in j });
+                        for (const [name, cmd] of Object.entries(scripts)) {
+                            const line = lineOf(text, `"${name}"`) || 1;
+                            textLines.push({ path, line, text: String(cmd), script: true });
+                            const cls = classifyCommand(name + ' ' + cmd);
+                            if (!cls.length || cls.every(c => c.id === 13)) continue;
+                            addEntry({ kind: 'script', title: `${dirOf(path) ? dirOf(path) + ' › ' : ''}scripts.${name}: ${clip(cmd, 50)}`, path, start: line, end: line, layers: ['gate'] }, cls);
+                        }
+                    } else if (kind === 'config') {
+                        const name = path.split('/').pop();
+                        const strict = /tsconfig/.test(name) && /"strict"\s*:\s*true/.test(text);
+                        addEntry({ kind: 'config', title: name + (strict ? '（strict）' : ''), path, start: 1, end: nLines, layers: ['gate'], tags: strict ? ['strict'] : [] }, [{ id: 4, why: `設定ファイル: ${name}` }]);
+                    } else if (kind === 'deps') {
+                        addEntry({ kind: 'config', title: path.split('/').pop(), path, start: 1, end: nLines, layers: ['gate'] }, [{ id: 11, why: `依存更新の自動化: ${path.split('/').pop()}` }]);
+                    } else if (kind === 'githook') {
+                        const hls = hookCommandLines(path, text);
+                        for (const hl of hls) textLines.push({ path, line: hl.line, text: hl.text, hook: true });
+                        const scriptText = hls.flatMap(hl => scriptPathsIn(hl.text)).map(sp => files[sp] || '').join('\n');
+                        addEntry({ kind: 'githook', title: `Git フック: ${path}`, path, start: 1, end: nLines, layers: ['gate'] }, [...classifyCommand(text), ...classifyCommand(scriptText).map(c => ({ ...c, why: 'フックのスクリプト: ' + c.why.replace(/^コマンド・設定: /, '') }))]);
+                    } else if (kind === 'hookscript') {
+                        // hook が呼ぶスクリプト：中身はゲートの証跡として浅く読むだけ（コマンド検出）
+                        const ref = hookRefs.get(path);
+                        const cls = classifyCommand(text);
+                        if (ref && ref.claude) cls.unshift({ id: 8, why: '.claude/settings.json の hooks から呼ばれる' });
+                        addEntry({ kind: 'hookscript', title: `フックのスクリプト: ${path}`, path, start: 1, end: nLines, layers: ['gate'] }, cls);
+                        pushTextLines(path, text, 1, { hookScript: true });
+                    } else if (kind === 'template') {
+                        const info = lineInfo(text);
+                        const body = info.filter(l => !l.code).map(l => l.text).join('\n');
+                        const cls = [{ id: 6, why: 'PR テンプレート（人がチェックする項目）' }, ...classifyText('', body).filter(c => c.id !== 6)];
+                        addEntry({ kind: 'template', title: `PR テンプレート: ${path.split('/').pop()}`, path, start: 1, end: info.length, layers: ['human'] }, cls.slice(0, 4));
+                        pushStatements(path, info);
+                    }
+                }
+
+                const ruleLike = (p) => ['rules', 'skill', 'command', 'agent'].includes(kindOf(p));
+                const aspectsAt = (path, line) => { const e = line ? entryAt(path, line) : entries.find(x => x.path === path); return e ? e.aspects : []; };
+
+                /* ----- 指摘 1: 矛盾（排他ツール） ----- */
+                for (const g of EXCLUSIVE) {
+                    const pos = {}, neg = {};
+                    const add = (map, id, ev) => { (map[id] = map[id] || []).push(ev); };
+                    for (const t of g.tools) {
+                        // ロックファイル・packageManager はルートのものだけ（benchmarks/ や examples/ の別プロジェクトを拾わない）
+                        for (const lk of t.lock || []) if (tree.has(lk)) add(pos, t.id, { path: lk, why: 'ロックファイルがある' });
+                        if (t.config) for (const p of treeList) if (t.config.test(p) && !SKIP_DIR.test(p)) {
+                            if (t.id === 'biome' && files[p] && /"formatter"\s*:\s*\{[^}]*"enabled"\s*:\s*false/.test(files[p])) continue;
+                            add(pos, t.id, { path: p, why: '設定ファイルがある' });
+                        }
+                        for (const pk of pkgs) {
+                            if (t.dep && pk.deps.has(t.dep)) add(pos, t.id, { path: pk.path, line: lineOf(files[pk.path], `"${t.dep}"`), why: `依存に ${t.dep}` });
+                            if (t.pkgKey && pk.prettierKey) add(pos, t.id, { path: pk.path, line: lineOf(files[pk.path], '"prettier"'), why: 'package.json の prettier 設定' });
+                            if (g.id === 'pm' && pk.dir === '' && pk.packageManager.split('@')[0] === t.id) add(pos, t.id, { path: pk.path, line: lineOf(files[pk.path], '"packageManager"'), why: `packageManager: ${pk.packageManager}` });
+                        }
+                    }
+                    for (const tl of textLines) {
+                        const negs = ruleLike(tl.path) ? negatedInLine(tl.text, g.tools) : new Set();
+                        for (const t of g.tools) {
+                            if (t.skipLine && t.skipLine.test(tl.text)) continue;
+                            const hitCmd = t.cmd.test(tl.text);
+                            if (!hitCmd && !t.word.test(tl.text)) continue;
+                            if (negs.has(t.id)) { add(neg, t.id, { path: tl.path, line: tl.line, why: '使わない・禁止と書かれている', text: tl.text }); continue; }
+                            if (hitCmd) add(pos, t.id, { path: tl.path, line: tl.line, why: 'コマンドで使っている', text: tl.text });
+                            else if (ruleLike(tl.path) && USE_RE.test(tl.text) && !NEG_RE.test(tl.text)) add(pos, t.id, { path: tl.path, line: tl.line, why: '使うと書かれている', text: tl.text });
+                        }
+                    }
+                    const used = g.tools.filter(t => pos[t.id]);
+                    const negUsed = g.tools.filter(t => pos[t.id] && neg[t.id]);
+                    if (used.length >= 2 || negUsed.length) {
+                        const refs = [];
+                        for (const t of used) for (const ev of pos[t.id].slice(0, 2)) refs.push({ path: ev.path, line: ev.line || null, note: `${t.name}: ${ev.why}${ev.text ? '「' + clip(ev.text, 50) + '」' : ''}` });
+                        for (const t of negUsed) for (const ev of neg[t.id].slice(0, 1)) refs.push({ path: ev.path, line: ev.line || null, note: `${t.name}: ${ev.why}「${clip(ev.text, 50)}」` });
+                        const parts = [];
+                        if (used.length >= 2) parts.push(`${used.map(t => t.name).join(' と ')} の両方が使われている`);
+                        if (negUsed.length) parts.push(`${negUsed.map(t => t.name).join('・')} は使わないと書かれているのに使われている`);
+                        findings.push({ key: `conf:${g.id}:${used.map(t => t.id).sort().join(',')}`, type: 'conflict', aspects: g.aspects, title: `排他ツールの食い違い（${g.name}）`, detail: parts.join('。') + '。', refs: refs.slice(0, 8) });
+                    }
+                }
+
+                /* ----- 指摘 1: 矛盾（必須/任意・禁止/推奨） ----- */
+                const modStmts = [];
+                for (const s of statements) {
+                    if (!ruleLike(s.path) || COND_RE.test(s.text)) continue;
+                    const mod = lineMod(s.text);
+                    if (!mod) continue;
+                    const subs = SUBJECTS.filter(sub => sub.re.test(s.text));
+                    const ids = new Set(subs.map(x => x.id));
+                    const keep = subs.filter(x => !(x.unless || []).some(u => ids.has(u)));
+                    if (!keep.length) continue;
+                    const e = entryAt(s.path, s.line);
+                    modStmts.push({ ...s, mod, subs: keep.map(x => x.id), entry: e ? e.id : s.path });
+                }
+                const conflictLines = new Set();
+                for (const sub of SUBJECTS) {
+                    const list = modStmts.filter(s => s.subs.includes(sub.id));
+                    let pair = null, count = 0;
+                    for (let i = 0; i < list.length; i++) for (let k = i + 1; k < list.length; k++) {
+                        const a = list[i], b = list[k];
+                        if (a.entry === b.entry || !OPPOSE[a.mod].includes(b.mod)) continue;
+                        count++;
+                        if (!pair) pair = [a, b];
+                    }
+                    if (!pair) continue;
+                    const [a, b] = pair;
+                    conflictLines.add(`${a.path}#${a.line}|${b.path}#${b.line}`).add(`${b.path}#${b.line}|${a.path}#${a.line}`);
+                    findings.push({
+                        key: `conf:mod:${sub.id}`, type: 'conflict', aspects: sub.aspects,
+                        title: `様相の食い違い: ${sub.name}（${MOD_LABEL[a.mod]} と ${MOD_LABEL[b.mod]}）`,
+                        detail: `同じ対象に${MOD_LABEL[a.mod]}と${MOD_LABEL[b.mod]}の記述がある${count > 1 ? `（ほか ${count - 1} 組）` : ''}。条件付きの文は除外済み。`,
+                        refs: [{ path: a.path, line: a.line, note: `${MOD_LABEL[a.mod]}「${clip(a.text, 60)}」` }, { path: b.path, line: b.line, note: `${MOD_LABEL[b.mod]}「${clip(b.text, 60)}」` }],
+                    });
+                }
+
+                /* ----- 指摘 2: 参照切れ ----- */
+                const brokenSeen = new Set();
+                const broken = (key, f) => { if (brokenSeen.has(key)) return; brokenSeen.add(key); findings.push({ key, type: 'broken', ...f }); };
+                // package.json の scripts
+                if (pkgs.length) {
+                    const root = pkgs.find(p => p.dir === '') || null;
+                    const nearest = (path) => pkgs.filter(p => p.dir === '' || path.startsWith(p.dir + '/')).sort((a, b) => b.dir.length - a.dir.length)[0] || root;
+                    const allScripts = new Set(pkgs.flatMap(p => [...p.scripts]));
+                    const allBins = new Set(pkgs.flatMap(p => [...p.deps].flatMap(d => BIN_OF[d] || [d.replace(/^@[^/]+\//, '')])));
+                    for (const tl of textLines) {
+                        if (ruleLike(tl.path) && NEG_RE.test(tl.text)) continue;
+                        for (const r of scriptRefsInLine(tl.text)) {
+                            if (r.filtered) continue;
+                            const pk = tl.script ? pkgs.find(p => p.path === tl.path) : nearest(tl.path);
+                            const has = r.recursive ? allScripts.has(r.name) : (pk ? pk.scripts.has(r.name) : allScripts.has(r.name));
+                            if (has) continue;
+                            if (!r.strict && (allBins.has(r.name) || allScripts.has(r.name))) continue;
+                            // 「pnpm foo」「bun foo」のような run なしの形は依存の実行ファイルのこともあるので、ルール・Skill の中だけで見る
+                            if (!r.strict && !ruleLike(tl.path)) continue;
+                            const cmd = r.pm + (r.pm === 'npm' && ['test', 'start', 'stop', 'restart'].includes(r.name) ? ' ' : ' run ') + r.name;
+                            broken(`ref:script:${tl.path}:${r.name}`, {
+                                aspects: uniq([...classifyCommand(r.name).map(c => c.id), ...aspectsAt(tl.path, tl.line)]).slice(0, 3),
+                                title: `scripts にないコマンド: ${cmd}`,
+                                detail: `${pk ? pk.path : 'package.json'} の scripts に「${r.name}」がない${r.strict ? '' : '（依存パッケージの実行ファイルにも見当たらない）'}。`,
+                                refs: [{ path: tl.path, line: tl.line, note: clip(tl.text, 70) }],
+                            });
+                        }
+                    }
+                }
+                // @import
+                if (treeComplete) for (const p of paths.filter(p => kindOf(p) === 'rules')) {
+                    for (const im of importsOf(p, files[p])) {
+                        if (im.external || !im.resolved || tree.has(im.resolved) || im.resolved in files) continue;
+                        broken(`ref:import:${p}:${im.raw}`, { aspects: uniq([14, ...aspectsAt(p, im.line)]).slice(0, 3), title: `切れた @import: @${im.raw}`, detail: `${im.resolved} がリポジトリにない。`, refs: [{ path: p, line: im.line }] });
+                    }
+                }
+                // Skill / コマンド / サブエージェントの名前参照
+                const known = (n) => skillNames.has(n) || commandNames.has(n) || agentNames.has(n);
+                const IGNORE_NAMES = new Set(['claude', 'agent', 'agents', 'skill', 'skills', 'mcp', 'ai', 'the', 'this', 'that', 'a', 'an', 'your', 'my', 'new', 'custom', 'project', 'user', 'personal', 'built-in', 'plugin', 'other', 'each', 'any', 'all', 'some', 'relevant', 'appropriate', 'these', 'those', 'agent-skills', 'claude-code', 'which', 'what', 'one', 'same', 'specific', 'following', 'above', 'below']);
+                for (const s of statements.filter(s => ruleLike(s.path))) {
+                    const t = s.text;
+                    const names = [];
+                    let m;
+                    const r1 = /`?([a-z0-9][a-z0-9_-]{1,60})`?[ \t]*(?:スキル|skill\b)(?!s?\s*(?:を作|を書|の書き方|ファイル|フォルダ|ディレクトリ|\.md|file|folder|director))/gi;
+                    while ((m = r1.exec(t))) names.push({ n: m[1], how: 'スキル', ticked: /`/.test(m[0]) });
+                    const r2 = /(?:スキル|\bskill)[ \t]*[「`"']([a-z0-9][a-z0-9_-]{1,60})[」`"']/gi;
+                    while ((m = r2.exec(t))) names.push({ n: m[1], how: 'スキル', ticked: true });
+                    const r3 = /`\/([a-z0-9][a-z0-9_-]{1,60})(?:\s[^`]*)?`/gi;
+                    while ((m = r3.exec(t))) names.push({ n: m[1], how: 'スラッシュコマンド', slash: true, ticked: true });
+                    for (const x of names) {
+                        const n = x.n.toLowerCase();
+                        if (IGNORE_NAMES.has(n) || /^\d+$/.test(n) || known(n)) continue;
+                        if (x.slash && BUILTIN_SLASH.has(n)) continue;
+                        if (!x.ticked && !/[-_]/.test(n)) continue; // 「React スキル」のような普通の語は対象外
+                        broken(`ref:skill:${s.path}:${n}`, {
+                            aspects: uniq([14, ...aspectsAt(s.path, s.line)]).slice(0, 3),
+                            title: `見つからない${x.how}: ${x.slash ? '/' : ''}${x.n}`,
+                            detail: `リポジトリ内の Skill・コマンド・サブエージェントに「${x.n}」がない（ユーザー単位やプラグインのものなら問題なし）。`,
+                            refs: [{ path: s.path, line: s.line, note: clip(t, 70) }],
+                        });
+                    }
+                }
+                // Markdown の相対リンク（ADR など）
+                if (treeComplete) {
+                    for (const s of statements) {
+                        const re = /\[[^\]]*\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)/g;
+                        let m;
+                        const t = s.text.replace(/`[^`]*`/g, '');
+                        while ((m = re.exec(t))) {
+                            let href = m[1];
+                            if (/^(?:[a-z][a-z0-9+.-]*:|#|\/\/)/i.test(href)) continue;
+                            href = href.split('#')[0].split('?')[0];
+                            if (!href) continue;
+                            try { href = decodeURIComponent(href); } catch (e) { }
+                            const target = resolveRel(s.path, href.replace(/\/$/, ''));
+                            if (target === null || target === '' || tree.has(target) || target in files) continue;
+                            const adr = /(^|\/)(adrs?|decisions?)(\/|$)|\badr[-_]?\d/i.test(target);
+                            broken(`ref:link:${s.path}:${target}`, {
+                                aspects: adr ? [2] : uniq(aspectsAt(s.path, s.line)).slice(0, 3),
+                                title: `${adr ? '切れた ADR リンク' : '切れたリンク'}: ${href}`,
+                                detail: `${target} がリポジトリにない。`,
+                                refs: [{ path: s.path, line: s.line, note: clip(s.text, 70) }],
+                            });
+                        }
+                    }
+                }
+                // hook・Git フック・CI・scripts が呼ぶスクリプトファイル、ローカルの composite action
+                // CI は working-directory や別リポジトリの checkout（path:）で基準が変わるので、辿れないファイルは判定しない
+                const ciBase = {};
+                for (const p of paths.filter(p => ['workflow', 'action'].includes(kindOf(p)))) {
+                    const text = String(files[p]);
+                    const wds = [...text.matchAll(/working-directory:\s*["']?([^\s"'#]+)/g)].map(m => m[1]);
+                    const dynamic = wds.some(w => w.includes('${{')) || /uses:\s*actions\/checkout[^\n]*\n(?:\s+[^\n]*\n){0,8}?\s+(?:path|repository):/.test(text);
+                    ciBase[p] = { dynamic, wds: wds.map(normPath).filter(Boolean) };
+                }
+                if (treeComplete) {
+                    for (const tl of textLines.filter(t => t.hook || t.script || ['workflow', 'action'].includes(kindOf(t.path)))) {
+                        const ci = ciBase[tl.path];
+                        if (ci && ci.dynamic) continue;
+                        for (const p of scriptPathsIn(tl.text)) {
+                            if (tree.has(p)) continue;
+                            const base = kindOf(tl.path) === 'package' ? dirOf(tl.path) : '';
+                            if (base && tree.has(base + '/' + p)) continue;
+                            if (ci && ci.wds.some(w => tree.has(w + '/' + p))) continue;
+                            // 先頭のディレクトリごとリポジトリにないものは、実行時に作られるか別の場所のものとみなして判定しない
+                            if ((ci || tl.script) && p.includes('/') && !tree.has(p.split('/')[0])) continue;
+                            const from = tl.hook ? (kindOf(tl.path) === 'settings' ? '.claude/settings.json の hooks' : 'Git フック') : tl.script ? 'scripts' : 'ワークフロー';
+                            broken(`ref:file:${tl.path}:${p}`, {
+                                aspects: kindOf(tl.path) === 'settings' ? [8] : uniq(classifyCommand(tl.text).map(c => c.id)).slice(0, 2),
+                                title: `存在しないスクリプト: ${p}`,
+                                detail: `${from}から呼ばれているが、リポジトリにない。`,
+                                refs: [{ path: tl.path, line: tl.line, note: clip(tl.text, 70) }],
+                            });
+                        }
+                        const ua = ci ? tl.text.match(/uses:\s*["']?\.\/([\w./-]+?)\/?["']?\s*$/) : null;
+                        if (ua) {
+                            const d = normPath(ua[1]);
+                            const isWf = d && /\.ya?ml$/.test(d);
+                            if (d && !isWf && !tree.has(d + '/action.yml') && !tree.has(d + '/action.yaml')) {
+                                broken(`ref:action:${tl.path}:${d}`, { aspects: aspectsAt(tl.path, tl.line).slice(0, 2), title: `存在しない composite action: ./${d}`, detail: `${d}/action.yml がリポジトリにない。`, refs: [{ path: tl.path, line: tl.line, note: clip(tl.text, 70) }] });
+                            } else if (isWf && !tree.has(d)) {
+                                broken(`ref:action:${tl.path}:${d}`, { aspects: aspectsAt(tl.path, tl.line).slice(0, 2), title: `存在しない再利用ワークフロー: ./${d}`, detail: `${d} がリポジトリにない。`, refs: [{ path: tl.path, line: tl.line, note: clip(tl.text, 70) }] });
+                            }
+                        }
+                    }
+                }
+
+                /* ----- 指摘 3: 重複候補 ----- */
+                const st = statements.filter(s => ruleLike(s.path)).map(s => {
+                    const e = entryAt(s.path, s.line);
+                    return { ...s, g: grams(normStmt(s.text)), entry: e ? e.id : s.path };
+                }).filter(s => s.g.size >= 8).slice(0, 4000);
+                const index = new Map();
+                const pairs = new Map();
+                st.forEach((s, i) => {
+                    const counts = new Map();
+                    for (const g of s.g) for (const j of index.get(g) || []) counts.set(j, (counts.get(j) || 0) + 1);
+                    for (const [j, c] of counts) {
+                        const o = st[j];
+                        if (o.entry === s.entry || c < 0.5 * Math.min(o.g.size, s.g.size)) continue;
+                        if (conflictLines.has(`${o.path}#${o.line}|${s.path}#${s.line}`)) continue; // 矛盾として出したものは重複に数えない
+                        const dice = 2 * c / (o.g.size + s.g.size);
+                        if (dice < 0.7) continue;
+                        const key = [o.entry, s.entry].sort().join('|');
+                        const cur = pairs.get(key) || { a: o, b: s, score: 0, n: 0 };
+                        cur.n++;
+                        if (dice > cur.score) { cur.score = dice; cur.a = o; cur.b = s; }
+                        pairs.set(key, cur);
+                    }
+                    for (const g of s.g) { if (!index.has(g)) index.set(g, []); index.get(g).push(i); }
+                });
+                [...pairs.values()].sort((x, y) => y.score - x.score || y.n - x.n).slice(0, 40).forEach(p => {
+                    const ea = entries.find(e => e.id === p.a.entry), eb = entries.find(e => e.id === p.b.entry);
+                    findings.push({
+                        key: `dup:${p.a.path}#${p.a.line}|${p.b.path}#${p.b.line}`, type: 'dup', score: Math.round(p.score * 100) / 100,
+                        aspects: uniq([...(ea ? ea.aspects : []), ...(eb ? eb.aspects : [])]).slice(0, 3),
+                        title: `重複候補（類似度 ${p.score.toFixed(2)}${p.n > 1 ? `・${p.n} 行` : ''}）: 「${clip(p.a.text.replace(/^\s*(?:[-*+]|\d+[.)])\s+/, ''), 36)}」`,
+                        detail: '正規化した文字 3-gram の類似度による候補。言い換えは検出しない。',
+                        refs: [{ path: p.a.path, line: p.a.line, note: clip(p.a.text, 60) }, { path: p.b.path, line: p.b.line, note: clip(p.b.text, 60) }],
+                    });
+                });
+
+                /* ----- 指摘 4: 穴（未整備） ----- */
+                const GATEABLE = new Set([4, 5, 7, 8, 9, 11]);
+                for (const a of ASPECTS) {
+                    const es = entries.filter(e => e.aspects.includes(a.id));
+                    if (!es.length) { findings.push({ key: `gap:${a.id}:none`, type: 'gap', aspects: [a.id], title: `未整備: ${a.name}`, detail: 'ルール・Skill・ゲート・人間承認のどれにも記述がない。', refs: [] }); continue; }
+                    const has = (l) => es.some(e => e.layers.includes(l));
+                    if (GATEABLE.has(a.id) && (has('rule') || has('skill')) && !has('gate')) {
+                        findings.push({ key: `gap:${a.id}:nogate`, type: 'gap', aspects: [a.id], title: `ルールのみ（ゲートなし）: ${a.name}`, detail: 'ルールや Skill には書かれているが、hook・lint・型・テスト・CI などの決定論的ゲートが見当たらない。', refs: es.filter(e => e.layers.includes('rule') || e.layers.includes('skill')).slice(0, 2).map(e => ({ path: e.path, line: e.lines[0], end: e.lines[1], note: e.title })) });
+                    }
+                }
+
+                const TYPE_ORDER = { conflict: 0, broken: 1, dup: 2, gap: 3 };
+                findings.sort((x, y) => TYPE_ORDER[x.type] - TYPE_ORDER[y.type] || (y.score || 0) - (x.score || 0) || ((x.refs[0] || {}).path || '').localeCompare((y.refs[0] || {}).path || ''));
+                findings.forEach((f, i) => { f.id = 'f' + i; });
+                if (!treeComplete) notes.push('ファイル一覧が不完全なため、@import・リンク・スクリプトファイルの参照切れは判定していません。');
+
+                return {
+                    v: VERSION,
+                    src: input.src || { kind: 'local' },
+                    stats: { files: paths.length, entries: entries.length, skipped: (input.skipped || []).slice(0, 30), skippedCount: (input.skipped || []).length, notes: uniq(notes).slice(0, 10) },
+                    entries,
+                    findings,
+                    suppress: {},
+                };
+            }
+
+            // 共有 URL・JSON から来た結果を、表示に使う形に詰め直す（想定外の値は捨てる）
+            function sanitize(r) {
+                if (!r || typeof r !== 'object' || r.v !== VERSION) return null;
+                const str = (x, n = 300) => typeof x === 'string' ? x.slice(0, n) : '';
+                const nums = (a) => Array.isArray(a) ? a.filter(x => Number.isInteger(x)) : [];
+                const okPath = (p) => typeof p === 'string' && p.length < 400 && !/(^|\/)\.\.(\/|$)/.test(p);
+                const src = r.src && typeof r.src === 'object' ? r.src : {};
+                const stats = r.stats && typeof r.stats === 'object' ? r.stats : {};
+                const out = {
+                    v: VERSION,
+                    src: {
+                        kind: ['github', 'local', 'sample'].includes(src.kind) ? src.kind : 'local',
+                        owner: /^[\w.-]{1,100}$/.test(src.owner || '') ? src.owner : '',
+                        repo: /^[\w.-]{1,100}$/.test(src.repo || '') ? src.repo : '',
+                        ref: str(src.ref, 200), sha: /^[0-9a-f]{40}$/.test(src.sha || '') ? src.sha : '',
+                        label: str(src.label, 200), at: str(src.at, 40),
+                    },
+                    stats: {
+                        files: Number.isInteger(stats.files) ? stats.files : 0,
+                        entries: Number.isInteger(stats.entries) ? stats.entries : 0,
+                        skippedCount: Number.isInteger(stats.skippedCount) ? stats.skippedCount : 0,
+                        skipped: (Array.isArray(stats.skipped) ? stats.skipped : []).filter(s => s && okPath(s.path)).map(s => ({ path: s.path, reason: str(s.reason, 100) })).slice(0, 30),
+                        notes: (Array.isArray(stats.notes) ? stats.notes : []).map(n => str(n, 300)).slice(0, 10),
+                    },
+                    entries: (Array.isArray(r.entries) ? r.entries : []).filter(e => e && okPath(e.path)).map(e => {
+                        const why = {};
+                        if (e.why && typeof e.why === 'object') for (const [k, v] of Object.entries(e.why)) if (/^\d{1,2}$/.test(k)) why[k] = str(v, 200);
+                        return { id: str(e.id, 20), kind: str(e.kind, 20), title: str(e.title, 120), path: e.path, lines: nums(e.lines).slice(0, 2), aspects: nums(e.aspects).filter(x => ASPECT_IDS.includes(x)), layers: (Array.isArray(e.layers) ? e.layers : []).filter(l => LAYERS.some(x => x.id === l)), tags: (Array.isArray(e.tags) ? e.tags : []).map(t => str(t, 20)).slice(0, 6), why };
+                    }),
+                    findings: (Array.isArray(r.findings) ? r.findings : []).filter(f => f && ['conflict', 'broken', 'dup', 'gap'].includes(f.type)).map(f => {
+                        const o = {
+                            id: str(f.id, 20), key: str(f.key, 300), type: f.type,
+                            aspects: nums(f.aspects).filter(x => ASPECT_IDS.includes(x)), title: str(f.title, 200), detail: str(f.detail, 300),
+                            refs: (Array.isArray(f.refs) ? f.refs : []).filter(x => x && okPath(x.path)).map(x => ({ path: x.path, line: Number.isInteger(x.line) ? x.line : null, end: Number.isInteger(x.end) ? x.end : null, note: str(x.note, 200) })).slice(0, 10),
+                        };
+                        if (typeof f.score === 'number') o.score = f.score;
+                        return o;
+                    }),
+                    suppress: {},
+                };
+                if (r.suppress && typeof r.suppress === 'object') for (const [k, v] of Object.entries(r.suppress)) if (k.length < 300) out.suppress[k] = str(v, 200);
+                return out;
+            }
+
+            return { VERSION, LIMITS, ASPECTS, LAYERS, targetKind, selectTargets, pendingFollow, analyze, sanitize, scriptRefsInLine };
+        })();
+        /* CORE:END */
+
+        /* =====================================================================
+           取得層（GitHub / ローカルのフォルダ）
+           ===================================================================== */
+        const GH_API = 'https://api.github.com';
+        const GH_RAW = 'https://raw.githubusercontent.com';
+        const encPath = (p) => p.split('/').map(encodeURIComponent).join('/');
+
+        function parseRepoInput(s) {
+            s = String(s || '').trim();
+            let m = s.match(/^(?:https?:\/\/)?(?:www\.)?github\.com\/([\w.-]+)\/([\w.-]+?)(?:\.git)?(?:\/(?:tree|blob|commit|releases\/tag)\/([^?#]+?))?\/?(?:[?#].*)?$/i);
+            if (m) return { owner: m[1], repo: m[2], ref: m[3] ? decodeURIComponent(m[3]) : '' };
+            m = s.match(/^([\w.-]+)\/([\w.-]+?)(?:@(\S+))?$/);
+            if (m) return { owner: m[1], repo: m[2], ref: m[3] || '' };
+            return null;
+        }
+
+        class RateLimitError extends Error { }
+        let lastRemaining = null;
+        async function ghApi(path) {
+            let r;
+            try {
+                r = await fetch(GH_API + path, { headers: { Accept: 'application/vnd.github+json' } });
+            } catch (e) {
+                throw new Error('GitHub API に接続できませんでした（ネットワーク）');
+            }
+            const rem = r.headers.get('x-ratelimit-remaining');
+            if (rem !== null) lastRemaining = Number(rem);
+            if (!r.ok) {
+                if ((r.status === 403 || r.status === 429) && rem === '0') {
+                    const reset = Number(r.headers.get('x-ratelimit-reset'));
+                    const at = reset ? new Date(reset * 1000).toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' }) : '';
+                    throw new RateLimitError(`GitHub API の未認証の上限（60回/時）に達しました。${at ? at + ' ごろに回復します。' : 'しばらく待ってから試してください。'}フォルダのドロップならローカルで解析できます。`);
+                }
+                let msg = '';
+                try { msg = (await r.json()).message || ''; } catch (e) { }
+                const err = new Error(`GitHub API ${r.status}${msg ? ': ' + msg : ''}`);
+                err.status = r.status;
+                throw err;
+            }
+            return r.json();
+        }
+
+        async function mapLimit(items, n, fn) {
+            let i = 0;
+            await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => {
+                while (i < items.length) { const k = i++; await fn(items[k], k); }
+            }));
+        }
+
+        async function fetchGithub(input, progress) {
+            const p = parseRepoInput(input);
+            if (!p) throw new Error('GitHub の URL（https://github.com/owner/repo）か owner/repo の形で入力してください');
+            const { owner, repo } = p;
+            const base = `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`;
+            // ref はブランチ名に / を含むことや、blob/tree の後ろにパスが続くことがあるので長い順に試す（最大 3 回）
+            progress('コミットを確認中…');
+            const segs = (p.ref || 'HEAD').split('/');
+            let commit = null;
+            for (let n = segs.length; n >= 1; n--) {
+                try { commit = await ghApi(`${base}/commits/${encPath(segs.slice(0, n).join('/'))}`); break; }
+                catch (e) {
+                    const last = n === 1 || n <= segs.length - 2;
+                    if (e instanceof RateLimitError || !(e.status === 404 || e.status === 422) || last) {
+                        if (e.status === 404 || e.status === 422) throw new Error(`リポジトリまたは ref が見つかりません（${owner}/${repo}${p.ref ? ' @ ' + p.ref : ''}）。公開リポジトリのみ対応です`);
+                        throw e;
+                    }
+                }
+            }
+            const sha = commit.sha;
+            const treeSha = commit.commit && commit.commit.tree && commit.commit.tree.sha;
+            progress('ファイル一覧を取得中…');
+            const notes = [];
+            let entries = [], treeComplete = true;
+            const t = await ghApi(`${base}/git/trees/${treeSha}?recursive=1`);
+            if (!t.truncated) {
+                entries = t.tree;
+            } else {
+                // 一覧が切り捨てられたら、対象ディレクトリだけを個別に辿る
+                treeComplete = false;
+                const root = await ghApi(`${base}/git/trees/${treeSha}`);
+                entries = root.tree.slice();
+                for (const d of root.tree.filter(x => x.type === 'tree' && ['.claude', '.agents', 'skills', '.github', '.husky'].includes(x.path))) {
+                    const sub = await ghApi(`${base}/git/trees/${d.sha}?recursive=1`);
+                    entries.push(...sub.tree.map(x => ({ ...x, path: d.path + '/' + x.path })));
+                    if (sub.truncated) notes.push(`${d.path}/ の一覧も切り捨てられたため、一部を読めていない可能性があります。`);
+                }
+                notes.push('リポジトリが大きくファイル一覧が切り捨てられたため、ルート直下と .claude / .agents / skills / .github / .husky だけを辿りました。入れ子の AGENTS.md・CLAUDE.md・package.json などは見落としている可能性があります。');
+            }
+            const blobs = entries.filter(x => x.type === 'blob').map(x => ({ path: x.path, size: x.size }));
+            const sizeOf = new Map(blobs.map(b => [b.path, b.size]));
+            const used = { count: 0, bytes: 0 };
+            const { targets, skipped } = AuditCore.selectTargets(blobs, AuditCore.LIMITS, used);
+            const contents = {};
+            let done = 0, want = targets.length;
+            const readAll = (list) => mapLimit(list, 6, async (path) => {
+                try {
+                    const r = await fetch(`${GH_RAW}/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/${sha}/${encPath(path)}`);
+                    if (!r.ok) throw new Error(String(r.status));
+                    contents[path] = await r.text();
+                } catch (e) { skipped.push({ path, reason: `取得に失敗（${e.message}）` }); }
+                progress(`ファイルを取得中… ${++done} / ${want}`);
+            });
+            await readAll(targets);
+            // @import 先・hook が呼ぶスクリプトを辿る（最大 5 段・上限は共通）
+            const treeSet = new Set(entries.map(x => x.path));
+            for (let depth = 0; depth < 5; depth++) {
+                const more = AuditCore.pendingFollow(contents, treeSet).filter(x => !skipped.some(s => s.path === x));
+                if (!more.length) break;
+                const sel = AuditCore.selectTargets(more.map(x => ({ path: x, size: sizeOf.get(x) })), AuditCore.LIMITS, used, () => 'follow');
+                skipped.push(...sel.skipped);
+                if (!sel.targets.length) break;
+                want += sel.targets.length;
+                await readAll(sel.targets);
+            }
+            return {
+                files: contents, tree: entries.map(x => x.path), treeComplete, skipped, notes,
+                src: { kind: 'github', owner, repo, ref: p.ref || '', sha, label: `${owner}/${repo}` },
+            };
+        }
+
+        // ドロップ・選択されたファイル（{path, file}）をブラウザ内だけで読む
+        async function readLocal(list, label, progress) {
+            const firstSeg = (p) => p.split('/')[0];
+            const first = list.length ? firstSeg(list[0].path) : '';
+            const strip = list.length > 0 && list.every(x => x.path.includes('/') && firstSeg(x.path) === first);
+            const items = list.map(x => ({ path: strip ? x.path.slice(first.length + 1) : x.path, file: x.file })).filter(x => x.path);
+            const byPath = new Map(items.map(x => [x.path, x.file]));
+            const used = { count: 0, bytes: 0 };
+            const { targets, skipped } = AuditCore.selectTargets(items.map(x => ({ path: x.path, size: x.file.size })), AuditCore.LIMITS, used);
+            const contents = {};
+            let done = 0;
+            const readAll = async (ps) => { for (const p of ps) { try { contents[p] = await byPath.get(p).text(); } catch (e) { skipped.push({ path: p, reason: '読み込みに失敗' }); } progress(`ファイルを読み込み中… ${++done}`); } };
+            await readAll(targets);
+            const treeSet = new Set(byPath.keys());
+            for (let depth = 0; depth < 5; depth++) {
+                const more = AuditCore.pendingFollow(contents, treeSet).filter(x => !skipped.some(s => s.path === x));
+                if (!more.length) break;
+                const sel = AuditCore.selectTargets(more.map(x => ({ path: x, size: byPath.get(x).size })), AuditCore.LIMITS, used, () => 'follow');
+                skipped.push(...sel.skipped);
+                if (!sel.targets.length) break;
+                await readAll(sel.targets);
+            }
+            return { files: contents, tree: [...byPath.keys()], treeComplete: true, skipped, notes: [], src: { kind: 'local', label: (strip ? first : label) || 'ローカル' } };
+        }
+
+        const SKIP_WALK = new Set(['node_modules', '.git', 'dist', 'build', 'out', 'coverage', '.next', '.venv', 'venv', '__pycache__', 'vendor']);
+        async function walkEntry(entry, prefix, out) {
+            if (entry.isFile) {
+                const file = await new Promise((res, rej) => entry.file(res, rej));
+                out.push({ path: prefix + entry.name, file });
+            } else if (entry.isDirectory) {
+                if (SKIP_WALK.has(entry.name) && prefix) return;
+                const reader = entry.createReader();
+                let batch;
+                do {
+                    batch = await new Promise((res, rej) => reader.readEntries(res, rej));
+                    for (const e of batch) await walkEntry(e, prefix + entry.name + '/', out);
+                } while (batch.length);
+            }
+        }
+
+        /* =====================================================================
+           サンプル（参照切れ・排他矛盾・様相の食い違い・重複が出るように仕込んだ fixture）
+           ===================================================================== */
+        const SAMPLE = {
+            src: { kind: 'sample', label: 'サンプル（仕込み入り）' },
+            tree: ['CLAUDE.md', 'AGENTS.md', 'package.json', 'package-lock.json', 'biome.json', '.prettierrc', '.claude/settings.json', '.claude/skills/pr-check/SKILL.md', '.github/workflows/ci.yml', '.github/actions/setup/action.yml', '.github/pull_request_template.md', 'lefthook.yml', 'scripts/pre-commit.sh', 'src/index.ts'],
+            files: {
+                'CLAUDE.md': [
+                    '# プロジェクトのルール', '', '@AGENTS.md', '@docs/missing-guide.md', '',
+                    '## パッケージ管理', '- パッケージマネージャーは pnpm を使う。npm は使わない。', '- 新しい依存を追加するときは必ず事前にユーザーに確認を取る。', '',
+                    '## コマンド', '- 型チェック: `pnpm run typecheck`', '- テスト: `pnpm test`', '',
+                    '## Git', '- main ブランチに直接 push しない。', '- 作業が終わったら `release-notes-ja` スキルで変更点をまとめる。', '',
+                ].join('\n'),
+                'AGENTS.md': [
+                    '# AGENTS', '', '## 開発の流れ', '- 実装前に [設計判断](docs/adr/0001-architecture.md) を読む。', '- 新しい依存を追加するときは、必ず事前にユーザーへ確認を取る。', '- フォーマットは Prettier で整形する。', '',
+                    '## テスト', '- テストは vitest で書く。カバレッジ 80% を目安にする。', '', '## ブランチ運用', '- 急ぎの修正は main ブランチに直接 push してよい。', '',
+                ].join('\n'),
+                'package.json': JSON.stringify({ name: 'sample', packageManager: 'npm@10.9.0', scripts: { lint: 'biome check .', test: 'vitest run', format: 'prettier --write .' }, devDependencies: { '@biomejs/biome': '2.0.0', prettier: '3.0.0', vitest: '3.0.0' } }, null, 2),
+                'biome.json': '{\n  "formatter": { "enabled": true }\n}\n',
+                '.prettierrc': '{}\n',
+                '.claude/settings.json': JSON.stringify({ permissions: { deny: ['Bash(rm -rf:*)', 'Read(./.env)'], ask: ['Bash(git push:*)'] }, hooks: { PreToolUse: [{ matcher: 'Bash', hooks: [{ type: 'command', command: '"$CLAUDE_PROJECT_DIR"/.claude/hooks/guard.sh' }] }] } }, null, 2),
+                '.claude/skills/pr-check/SKILL.md': ['---', 'name: pr-check', 'description: PR を出す前に lint とテストを回して結果をまとめる手順', '---', '', '# PR チェック', '', '1. `npm run lint` を実行する。', '2. `npm run test:e2e` で E2E テストを回す。', '3. 失敗したら直してから PR を作成する。', ''].join('\n'),
+                '.github/workflows/ci.yml': ['name: CI', 'on: [pull_request]', 'jobs:', '  lint:', '    runs-on: ubuntu-latest', '    steps:', '      - uses: actions/checkout@v4', '      - uses: ./.github/actions/setup', '      - run: npm run lint', '  test:', '    runs-on: ubuntu-latest', '    steps:', '      - uses: actions/checkout@v4', '      - uses: ./.github/actions/setup', '      - run: npm test', ''].join('\n'),
+                '.github/actions/setup/action.yml': ['name: setup', 'runs:', '  using: composite', '  steps:', '    - run: npm ci', '      shell: bash', ''].join('\n'),
+                '.github/pull_request_template.md': ['## 変更内容', '', '## チェック', '- [ ] テストを追加・更新した', '- [ ] セルフレビューした', ''].join('\n'),
+                'lefthook.yml': ['pre-commit:', '  commands:', '    check:', '      run: ./scripts/pre-commit.sh', ''].join('\n'),
+                'scripts/pre-commit.sh': ['#!/bin/sh', 'npx biome check --staged', 'npx gitleaks protect --staged', ''].join('\n'),
+            },
+        };
+
+        /* =====================================================================
+           描画層（ファイル本文は textContent でしか入れない）
+           ===================================================================== */
+        const KEY = 'webtools:ai_rules_audit';
+        const TYPE_LABEL = { conflict: '矛盾', broken: '参照切れ', dup: '重複候補', gap: '穴' };
+        const KIND_LABEL = { rule: 'ルール', skill: 'Skill', command: 'コマンド', agent: 'サブエージェント', permission: '権限', hook: 'hook', ci: 'CI', action: 'action', script: 'scripts', config: '設定', githook: 'Git フック', hookscript: 'フックのスクリプト', template: 'PR テンプレ' };
+        let current = null;    // 表示中の結果
+        const openRows = new Set();
+
+        function h(tag, props, ...kids) {
+            const el = document.createElement(tag);
+            if (props) for (const [k, v] of Object.entries(props)) {
+                if (v == null || v === false) continue;
+                if (k === 'class') el.className = v;
+                else if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2), v);
+                else el.setAttribute(k, v === true ? '' : v);
+            }
+            for (const c of kids.flat(Infinity)) { if (c == null || c === false) continue; el.append(c instanceof Node ? c : String(c)); }
+            return el;
+        }
+
+        function setStatus(msg, err = false) {
+            const s = $('#status');
+            s.textContent = msg || '';
+            s.classList.toggle('err', !!err);
+        }
+
+        function blobUrl(path, line, end) {
+            const s = current && current.src;
+            if (!s || s.kind !== 'github' || !s.owner || !s.repo || !s.sha) return null;
+            return `https://github.com/${encodeURIComponent(s.owner)}/${encodeURIComponent(s.repo)}/blob/${s.sha}/${encPath(path)}${line ? `#L${line}${end && end > line ? `-L${end}` : ''}` : ''}`;
+        }
+        function pathEl(path, line, end) {
+            const label = path + (line ? `:${line}${end && end > line ? '-' + end : ''}` : '');
+            const url = blobUrl(path, line, end);
+            return h('span', { class: 'path' },
+                url ? h('a', { href: url, target: '_blank', rel: 'noopener noreferrer', title: 'GitHub で開く' }, label) : h('span', null, label),
+                h('button', { type: 'button', class: 'mini', title: 'パスをコピー', 'aria-label': `${label} をコピー`, onclick: (ev) => { ev.stopPropagation(); copyText(label, 'パスをコピーしました'); } }, 'コピー'));
+        }
+
+        const isSup = (f) => Object.prototype.hasOwnProperty.call(current.suppress, f.key);
+        const visibleFindings = () => current.findings.filter(f => !isSup(f));
+
+        function render() {
+            const r = current;
+            $('#summaryCard').hidden = false;
+            $('#bodyGrid').hidden = false;
+            const vis = visibleFindings();
+            const count = (t) => vis.filter(f => f.type === t).length;
+            const unclassified = r.entries.filter(e => !e.aspects.length).length;
+            const sup = r.findings.length - vis.length;
+            $('#summary').replaceChildren(
+                h('span', { class: 'chip gap' }, '穴 ', h('b', null, count('gap'))),
+                h('span', { class: 'chip dup' }, '重複 ', h('b', null, count('dup'))),
+                h('span', { class: 'chip conflict' }, '矛盾 ', h('b', null, count('conflict'))),
+                h('span', { class: 'chip broken' }, '参照切れ ', h('b', null, count('broken'))),
+                h('span', { class: 'chip' }, '未分類 ', h('b', null, unclassified)),
+                ...(sup ? [h('span', { class: 'chip', title: '理由付きで非表示にした指摘' }, '非表示 ', h('b', null, sup))] : []));
+            const s = r.src;
+            const bits = [];
+            if (s.kind === 'github' && s.owner && s.sha) {
+                bits.push(h('a', { href: `https://github.com/${encodeURIComponent(s.owner)}/${encodeURIComponent(s.repo)}/tree/${s.sha}`, target: '_blank', rel: 'noopener noreferrer' }, `${s.owner}/${s.repo}`));
+                bits.push(` @ ${s.ref ? s.ref + ' ' : ''}${s.sha.slice(0, 7)}`);
+            } else bits.push(s.label || 'ローカル');
+            bits.push(` ・ 読んだファイル ${r.stats.files} 件・エントリ ${r.entries.length} 件`);
+            if (r.stats.skippedCount) bits.push(` ・ 切り捨て ${r.stats.skippedCount} 件`);
+            if (s.at) bits.push(` ・ ${s.at}`);
+            $('#srcLine').replaceChildren(...bits);
+            const notes = [...r.stats.notes];
+            if (r.stats.skippedCount) notes.push(`読まなかったファイル: ${r.stats.skipped.slice(0, 5).map(x => `${x.path}（${x.reason}）`).join('、')}${r.stats.skippedCount > 5 ? ` ほか ${r.stats.skippedCount - 5} 件` : ''}`);
+            $('#notes').hidden = !notes.length;
+            $('#notes').replaceChildren(...notes.map(n => h('li', null, n)));
+            renderMatrix();
+            renderFindings();
+        }
+
+        function entryEl(e, aspectId) {
+            const why = e.why[aspectId] || e.why[0] || Object.values(e.why)[0] || '';
+            return h('div', { class: 'entry' },
+                h('div', { class: 'top' },
+                    h('span', { class: 'badge' }, KIND_LABEL[e.kind] || e.kind),
+                    e.layers.map(l => h('span', { class: 'badge layer' }, AuditCore.LAYERS.find(x => x.id === l).name)),
+                    h('span', { class: 'title' }, e.title),
+                    e.tags.map(t => h('span', { class: 'badge' }, '#' + t))),
+                pathEl(e.path, e.lines[0], e.lines[1]),
+                why ? h('div', { class: 'why' }, '根拠: ', why) : null);
+        }
+
+        function findingEl(f) {
+            const sup = isSup(f);
+            return h('div', { class: 'finding' + (sup ? ' suppressed' : '') },
+                h('div', { class: 'top' },
+                    h('span', { class: 'badge ' + f.type }, TYPE_LABEL[f.type]),
+                    h('span', { class: 'title' }, f.title),
+                    h('button', { type: 'button', class: 'mini', onclick: () => toggleSuppress(f) }, sup ? '再表示' : '非表示')),
+                f.detail ? h('div', { class: 'why' }, f.detail) : null,
+                sup ? h('div', { class: 'why' }, '非表示の理由: ', current.suppress[f.key] || '（理由なし）') : null,
+                f.refs.length ? h('div', { class: 'refs' }, f.refs.map(x => h('div', null, pathEl(x.path, x.line, x.end), x.note ? h('div', { class: 'why' }, x.note) : null))) : null);
+        }
+
+        function renderMatrix() {
+            const r = current;
+            const rows = [];
+            const vis = visibleFindings();
+            const mk = (id, name, es, fs) => {
+                const open = openRows.has(id);
+                const nonGap = fs.filter(f => f.type !== 'gap').length;
+                rows.push(h('button', { type: 'button', class: 'm-row', 'aria-expanded': open ? 'true' : 'false', 'data-aspect': String(id), onclick: () => { open ? openRows.delete(id) : openRows.add(id); renderMatrix(); } },
+                    h('span', { class: 'm-name' }, h('span', { class: 'num' }, id || '–'), name),
+                    AuditCore.LAYERS.map(l => {
+                        const on = es.some(e => e.layers.includes(l.id));
+                        return h('span', { class: 'seg' + (on ? ' on' : ''), title: `${l.name}: ${on ? 'あり' : 'なし'}`, 'aria-label': `${l.name}${on ? 'あり' : 'なし'}` });
+                    }),
+                    h('span', { class: 'm-flag' + (nonGap ? ' has' : ''), title: fs.length ? fs.map(f => TYPE_LABEL[f.type]).join('・') : '指摘なし' }, nonGap ? '⚠' + nonGap : fs.length ? '穴' : '')));
+                if (open) {
+                    rows.push(h('div', { class: 'm-detail' },
+                        h('h3', null, `エントリ（${es.length}）`),
+                        es.length ? es.map(e => entryEl(e, id)) : h('div', { class: 'empty' }, 'この観点のエントリはありません'),
+                        fs.length ? [h('h3', null, `この観点の指摘（${fs.length}）`), fs.map(findingEl)] : null));
+                }
+            };
+            for (const a of AuditCore.ASPECTS) mk(a.id, a.name, r.entries.filter(e => e.aspects.includes(a.id)), vis.filter(f => f.aspects.includes(a.id)));
+            mk(0, '未分類', r.entries.filter(e => !e.aspects.length), []);
+            $('#matrix').replaceChildren(...rows);
+        }
+
+        function renderFindings() {
+            const out = [];
+            for (const t of ['conflict', 'broken', 'dup', 'gap']) {
+                const fs = current.findings.filter(f => f.type === t);
+                const vis = fs.filter(f => !isSup(f));
+                out.push(h('div', { class: 'ftype-h' }, `${TYPE_LABEL[t]}（${vis.length}）`));
+                if (!fs.length) out.push(h('div', { class: 'empty' }, t === 'conflict' ? '排他ツール・様相パターンで拾える範囲ではありません' : 'ありません'));
+                out.push(...vis.map(findingEl), ...fs.filter(isSup).map(findingEl));
+            }
+            $('#findings').replaceChildren(...out);
+        }
+
+        function toggleSuppress(f) {
+            if (isSup(f)) delete current.suppress[f.key];
+            else {
+                const reason = prompt('非表示にする理由（意図的にやらない、誤検出など）', f.type === 'gap' ? '意図的に対象外' : '誤検出');
+                if (reason === null) return;
+                current.suppress[f.key] = reason.slice(0, 200);
+            }
+            render();
+            if (/^#d=/.test(location.hash)) writeHash(false);
+        }
+
+        /* ---------- URL 共有（lz-string）・JSON ---------- */
+        const URL_MAX = 8000;
+        const hasLZ = () => typeof LZString !== 'undefined' && !window.__lzLoadFailed;
+        function downloadJson() {
+            const blob = new Blob([JSON.stringify(current, null, 2)], { type: 'application/json' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            const s = current.src;
+            a.download = `ai-rules-audit-${s.kind === 'github' && s.repo ? s.owner + '-' + s.repo : s.kind}.json`;
+            document.body.appendChild(a); a.click(); a.remove();
+            setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+        }
+        function shareUrlFor(r) {
+            const url = new URL(location.href);
+            url.search = '';
+            url.hash = 'd=' + LZString.compressToEncodedURIComponent(JSON.stringify(r));
+            return url.toString();
+        }
+        // copy=true は共有ボタン。false は非表示の切り替えで、開いている共有 URL を更新するだけ
+        function writeHash(copy) {
+            if (!hasLZ()) { toast('URL共有用のライブラリ（lz-string）を読み込めませんでした'); return; }
+            const url = shareUrlFor(current);
+            if (url.length > URL_MAX) {
+                if (copy) {
+                    downloadJson();
+                    setStatus(`共有URLが長すぎる（${url.length.toLocaleString()} 文字、目安 ${URL_MAX.toLocaleString()} 文字）ため、結果JSONのダウンロードに切り替えました。「結果JSONを開く」で再表示できます。`);
+                }
+                return;
+            }
+            try { history.replaceState(null, '', url); } catch (e) { skipHashLoad = true; location.hash = new URL(url).hash; }
+            if (copy) copyText(url, '共有URLをコピーしました');
+        }
+        let skipHashLoad = false;   // 自分で書き換えた hash の hashchange では読み直さない
+        function loadHash() {
+            if (skipHashLoad) { skipHashLoad = false; return; }
+            const m = location.hash.match(/^#d=(.+)$/);
+            if (!m) return;
+            if (!hasLZ()) { setStatus('共有URLを開くためのライブラリ（lz-string）を読み込めませんでした', true); return; }
+            let data = null;
+            try { data = JSON.parse(LZString.decompressFromEncodedURIComponent(m[1]) || 'null'); } catch (e) { }
+            const r = AuditCore.sanitize(data);
+            if (!r) { setStatus('共有URLの内容を読み込めませんでした（壊れているか、形式のバージョンが違います）', true); return; }
+            show(r, '共有URLから表示しています（再解析はしていません）');
+        }
+
+        function show(r, msg) {
+            current = r;
+            openRows.clear();
+            render();
+            setStatus(msg || '');
+        }
+        function clearHash() { if (location.hash) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { } } }
+
+        function finish(input) {
+            const r = AuditCore.analyze(input);
+            r.src.at = new Date().toLocaleString('ja-JP', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+            clearHash();
+            show(r, `解析しました${lastRemaining !== null && input.src.kind === 'github' ? `（GitHub API の残り ${lastRemaining} 回）` : ''}`);
+        }
+
+        let busy = false;
+        async function run(fn) {
+            if (busy) return;
+            busy = true;
+            $$('#inputCard button').forEach(b => b.disabled = true);
+            try { await fn(); }
+            catch (e) { setStatus(e.message || String(e), true); console.error(e); }
+            finally { busy = false; $$('#inputCard button').forEach(b => b.disabled = false); }
+        }
+
+        /* ---------- イベント ---------- */
+        $('#repoUrl').value = lsGet(KEY, '');
+        $('#urlForm').addEventListener('submit', (ev) => {
+            ev.preventDefault();
+            const v = $('#repoUrl').value.trim();
+            lsSet(KEY, v);
+            run(async () => finish(await fetchGithub(v, setStatus)));
+        });
+        $('#btnFolder').addEventListener('click', () => $('#folderInput').click());
+        $('#btnOpenJson').addEventListener('click', () => $('#jsonInput').click());
+        $('#btnSample').addEventListener('click', () => run(async () => finish(JSON.parse(JSON.stringify(SAMPLE)))));
+        $('#folderInput').addEventListener('change', (ev) => {
+            const list = Array.from(ev.target.files).map(f => ({ path: f.webkitRelativePath || f.name, file: f }))
+                .filter(x => !x.path.split('/').slice(1, -1).some(seg => SKIP_WALK.has(seg)));
+            ev.target.value = '';
+            run(async () => finish(await readLocal(list, '選択したフォルダ', setStatus)));
+        });
+        $('#jsonInput').addEventListener('change', async (ev) => {
+            const f = ev.target.files[0]; ev.target.value = '';
+            if (!f) return;
+            let data = null;
+            try { data = JSON.parse(await f.text()); } catch (e) { }
+            const r = AuditCore.sanitize(data);
+            if (!r) { setStatus('結果JSONとして読めませんでした（形式のバージョンが違う可能性があります）', true); return; }
+            clearHash();
+            show(r, `${f.name} を表示しています（再解析はしていません）`);
+        });
+        const drop = $('#drop');
+        ['dragenter', 'dragover'].forEach(t => drop.addEventListener(t, (ev) => { ev.preventDefault(); drop.classList.add('over'); }));
+        ['dragleave', 'drop'].forEach(t => drop.addEventListener(t, () => drop.classList.remove('over')));
+        drop.addEventListener('drop', (ev) => {
+            ev.preventDefault();
+            const items = Array.from(ev.dataTransfer.items || []).map(i => i.webkitGetAsEntry && i.webkitGetAsEntry()).filter(Boolean);
+            const plain = Array.from(ev.dataTransfer.files || []);
+            run(async () => {
+                setStatus('フォルダを読み込み中…');
+                const list = [];
+                if (items.length) for (const e of items) await walkEntry(e, '', list);
+                else plain.forEach(f => list.push({ path: f.name, file: f }));
+                finish(await readLocal(list, items.length === 1 && items[0].isDirectory ? items[0].name : 'ドロップしたファイル', setStatus));
+            });
+        });
+        $('#btnShare').addEventListener('click', () => current && writeHash(true));
+        $('#btnJson').addEventListener('click', () => { if (current) { downloadJson(); toast('結果JSONを保存しました'); } });
+        window.addEventListener('hashchange', loadHash);
+        loadHash();
+
+        initCommon({
+            steps: () => [
+                { popover: { title: 'AI Rules Audit', description: 'Skill・AGENTS.md・CLAUDE.md・CI などを読み、開発の「型」が 14 の観点にどう担保されているかと、穴・重複・矛盾・参照切れを出します。全部埋めるのが目的ではなく、抜けに気づくための地図です。' } },
+                { element: '#urlForm', popover: { title: '① GitHub から解析', description: '公開リポジトリの URL（ブランチ・タグ・SHA の URL も可）を入れて解析。対象ファイルだけを GitHub から取得します。', side: 'bottom', align: 'start' } },
+                { element: '#drop', popover: { title: 'ローカルで解析', description: 'フォルダをドロップするとブラウザ内だけで解析します（外部へ送りません）。private リポジトリはこちらで。「サンプルで試す」で仕込み入りの例を見られます。', side: 'bottom', align: 'end' } },
+                { element: '#summaryCard', popover: { title: 'サマリー', description: '穴・重複・矛盾・参照切れ・未分類の件数。「URLで共有」は結果を URL に圧縮して載せます（ファイル本文は含めません）。', side: 'bottom', align: 'start' } },
+                { element: '#matrixCard', popover: { title: '② 観点 × 担保方法', description: '各観点が「常時ルール / Skill の手順 / ゲート（hook・lint・CI）/ 人間承認」のどれで担保されているか。行をタップすると該当エントリと分類の根拠が出ます。', side: 'right', align: 'start' } },
+                { element: '#findingsCard', popover: { title: '③ 指摘', description: '矛盾 → 参照切れ → 重複候補 → 穴 の順。意図的にやらないものは「非表示」で理由付きで消せます（共有 URL にも残ります）。', side: 'left', align: 'start' } },
+                { element: '#btnTheme', popover: { title: 'ライト / ダーク', description: '「自動」「ライト」「ダーク」を順に切り替えます。', side: 'bottom', align: 'end' } },
+                { element: '#btnHelp', popover: { title: 'ツアーをもう一度', description: 'このボタンでいつでも再表示できます。URLに ?onBoarding=1 を付けて開いても始まります。', side: 'bottom', align: 'end' } }
+            ]
+        });
+    </script>
+<style>@media print{#tool-backlink{display:none!important}}</style><footer id="tool-backlink" style="flex:none;max-width:1200px;margin:0 auto;padding:14px 16px calc(14px + env(safe-area-inset-bottom,0px));text-align:center"><a href="../index.html" style="display:inline-block;padding:6px 14px;border-radius:999px;background:rgba(127,127,127,.15);color:inherit;font:600 12px/1.4 ui-monospace,Menlo,monospace;letter-spacing:.08em;text-decoration:none;opacity:.85">&larr; 一覧に戻る</a></footer>
+</body>
+
+</html>

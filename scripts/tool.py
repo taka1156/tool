@@ -216,8 +216,13 @@ CSP_TAG = f'<meta http-equiv="Content-Security-Policy" content="{CSP_POLICY}">'
 #   <meta name="tool:csp" content="script-src 'wasm-unsafe-eval'; worker-src blob:">
 # 書いたディレクティブの値を、上の共通ポリシーの同じディレクティブに足す（ないディレクティブは 'self' に足して新設）。
 # 許すのは blob: / data:・'wasm-unsafe-eval' だけ。外部ドメイン・'unsafe-eval'・* は書けない（外部ライブラリは vendor に置く）。
+# ただし下の CSP_EXTRA_HOSTS に載せた了承済みドメインだけは、そのディレクティブに書ける（新しく足すときはユーザーに確認する）。
 CSP_EXTRA_TOKEN_RE = re.compile(r"^(?:blob:|data:|'wasm-unsafe-eval')$", re.I)
 CSP_EXTRA_DIRECTIVES = {"script-src", "style-src", "img-src", "font-src", "media-src", "connect-src", "worker-src", "frame-src"}
+# 例外として、connect-src にだけ足せる外部ドメイン（ユーザーの了承済みのものだけ）。
+#   - api.github.com / raw.githubusercontent.com: ai_rules_audit が公開リポジトリの一覧とファイルを「取得」するため
+#     （2026-12-21 了承。送るのは owner/repo と取得リクエストだけで、ローカル解析の入力は外部へ送らない）
+CSP_EXTRA_HOSTS = {"connect-src": {"https://api.github.com", "https://raw.githubusercontent.com"}}
 
 
 def page_csp_extra(text: str) -> tuple[dict[str, list[str]], list[str]]:
@@ -233,10 +238,11 @@ def page_csp_extra(text: str) -> tuple[dict[str, list[str]], list[str]]:
             problems.append(f"tool:csp: {name} は追加できない（{' / '.join(sorted(CSP_EXTRA_DIRECTIVES))}）")
             continue
         for v in vals:
-            if CSP_EXTRA_TOKEN_RE.match(v):
+            if CSP_EXTRA_TOKEN_RE.match(v) or v in CSP_EXTRA_HOSTS.get(name, ()):
                 extra.setdefault(name, []).append(v)
             else:
-                problems.append(f"tool:csp: {name} の {v} は許可できない（blob:・data:・'wasm-unsafe-eval' のみ）")
+                problems.append(f"tool:csp: {name} の {v} は許可できない（blob:・data:・'wasm-unsafe-eval'、"
+                                f"connect-src の了承済みドメイン {' / '.join(sorted(CSP_EXTRA_HOSTS['connect-src']))} のみ）")
     return extra, problems
 
 

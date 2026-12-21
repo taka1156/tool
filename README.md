@@ -26,6 +26,7 @@
 | その他 | vite plus check | `docs/feat/vite_plus_check.html` | チェックリストに答えて、Vite+ への移行が完全移行・部分的・非推奨のどれに向くかを判定 |
 | その他 | prompt guard | `docs/feat/prompt_guard.html` | AIに送る前のプロンプトから個人情報・社内情報・認証情報を検出して警告・マスク |
 | その他 | ai dev rules | `docs/feat/speckit_rules.html` | AI（speckit / Claude Code）向けに、言語別の品質ゲート規約とスキル（SKILL.md）・ガード（settings.json + guard.sh）をコピー・ZIP出力 |
+| その他 | ai rules audit | `docs/feat/ai_rules_audit.html` | GitHubリポジトリのSkill・AGENTS.md・CLAUDE.md・CI設定を読み、開発の型が観点ごとにどう担保されているかと、穴・重複・矛盾・参照切れを可視化 |
 
 ### crop
 
@@ -120,6 +121,21 @@ AI（speckit / Claude Code）向けの開発ルールを作るツールです。
 - `CLAUDE.md`: 選んだ言語の品質ゲートのコマンド（常に守らせるもの）と、スキル・ガードの使い分け
 - ガード: `.claude/settings.json`（`permissions.deny` + PreToolUse フックの登録）と `.claude/hooks/guard.sh` を生成。削除・Git の破壊的な操作（`--no-verify` を含む）・システム / グローバルのインストール・.env の読み取りは共通、依存の追加・更新は選んだ言語のコマンド（pnpm / vp / go / uv / cargo）に差し替え。lockfile どおりのインストール（`pnpm install` / `vp install` / `uv sync` など）は許可
 - スキル・CLAUDE.md・ガードは個別にコピー・ダウンロード、または `CLAUDE.md` と `.claude/` 以下の構成のまま ZIP で一括ダウンロード
+
+### ai rules audit
+
+`docs/feat/ai_rules_audit.html`
+
+リポジトリの Skill と `AGENTS.md` / `CLAUDE.md` を読み、開発の「型」が 14 の観点（SPEC・設計・実装規約・lint/型・テスト・レビュー・セキュリティ・ガード・Git/PR・インフラ・依存・運用・ドキュメント・AIエージェント運用）に、どの担保方法（常時ルール / Skill の手順 / 決定論的ゲート / 人間承認）で効いているかを出す診断ツールです。全部埋めるのが目的ではなく、抜けに気づくための地図です。
+
+- 入力: GitHub の公開リポジトリの URL（ブランチ・タグ・SHA の URL も可）、またはフォルダのドロップ（ブラウザ内だけで解析し、外部へ送信しない。private リポジトリはこちら）
+- GitHub 入力では、未認証の GitHub API（60回/時）を 2〜数回使い、対象ファイルだけを raw で取得します。上限に当たったら回復時刻を出して止まります。このツールだけ、CSP で `api.github.com` と `raw.githubusercontent.com` への接続を許可しています（取得のみ）
+- 解析対象（allowlist）: `AGENTS.md` / `CLAUDE.md`（入れ子・`@import` を辿る）、`.claude/skills/*/SKILL.md`・`.agents/skills/*/SKILL.md`・`skills/*/SKILL.md`、`.claude/commands`・`.claude/agents`、`.claude/settings.json`（hooks・権限）、`.github/workflows`・`.github/actions/*/action.yml`（composite action）、`package.json`（scripts）、Biome・ESLint・Prettier・tsconfig、Renovate・Dependabot、lefthook・husky、PR テンプレート、hooks・lefthook・husky が呼ぶリポジトリ内のスクリプト。`.env` や鍵ファイルは読みません。ファイル数・サイズに上限があり、超えた分は画面に出します
+- 指摘（重要度順）: 矛盾（排他ツールの併用、必須/任意・禁止/推奨の食い違い）→ 参照切れ（scripts にないコマンド、存在しない Skill、切れた `@import`・ADR リンク、hooks が呼ぶ存在しないスクリプト）→ 重複候補（文字 3-gram の類似度。断定しない）→ 穴（観点がない・ルールだけでゲートがない）。意図的にやらないものは理由付きで非表示にできます
+- 判定はすべて決定的（パス・frontmatter・見出し・設定キー・コマンド名・日英キーワード辞書）。言い換えの重複や意味的な矛盾は拾いません。各エントリに分類の根拠を出します
+- 結果は lz-string で圧縮して URL（`#d=`）に載せて共有できます（ファイル本文は含めない。非表示にした指摘も残る）。8,000 文字を超えるときは結果 JSON のダウンロードに切り替え、「結果JSONを開く」で再表示します
+- 解析コアは HTML 内の `CORE:BEGIN`〜`CORE:END` に純粋関数としてまとめています（入力は path → 本文、出力は version 付きの JSON）
+- 「サンプルで試す」で、矛盾・参照切れ・重複が出るように仕込んだ例を表示します
 
 ### prompt guard
 
@@ -285,7 +301,7 @@ python3 scripts/tool.py vendor list | check            # 台帳の一覧・確�
 
 ## 注意点
 
-- 画像処理と設定ファイル生成はブラウザ内で行われます。画像や入力内容を外部サーバーへ送信する処理はありません。
-- 全ページに CSP（`<meta http-equiv="Content-Security-Policy">`）を入れ、同じドメイン以外からの読み込みや外部への通信（fetch など）をブラウザ側でも制限しています（ページ遷移による送信など、CSP で止められないものもあるため「禁止」ではなく「制限」）。`tool.py` が `<meta charset>` の直後に自動で入れます（ポリシーは `scripts/tool.py` の `CSP_POLICY`）。ツールごとに必要な分だけ `<meta name="tool:csp">` で足せます（`blob:` / `data:` / `'wasm-unsafe-eval'` のみ。外部ドメインは不可。例: ts playground の `script-src 'wasm-unsafe-eval' data:; worker-src blob: data:`）。開発者ツールのネットワークタブで、外部への通信がないことを確認できます。
+- 画像処理と設定ファイル生成はブラウザ内で行われます。画像や入力内容を外部サーバーへ送信する処理はありません（ai rules audit の GitHub 入力だけは、指定したリポジトリのファイルを GitHub から取得します）。
+- 全ページに CSP（`<meta http-equiv="Content-Security-Policy">`）を入れ、同じドメイン以外からの読み込みや外部への通信（fetch など）をブラウザ側でも制限しています（ページ遷移による送信など、CSP で止められないものもあるため「禁止」ではなく「制限」）。`tool.py` が `<meta charset>` の直後に自動で入れます（ポリシーは `scripts/tool.py` の `CSP_POLICY`）。ツールごとに必要な分だけ `<meta name="tool:csp">` で足せます（`blob:` / `data:` / `'wasm-unsafe-eval'` のみ。外部ドメインは不可。例外は `scripts/tool.py` の `CSP_EXTRA_HOSTS` に載せた了承済みのものだけで、今は ai rules audit が GitHub から取得するための `connect-src https://api.github.com https://raw.githubusercontent.com`。例: ts playground の `script-src 'wasm-unsafe-eval' data:; worker-src blob: data:`）。開発者ツールのネットワークタブで、外部への通信がないことを確認できます。
 - 外部ライブラリ・フォントは外部 CDN から読み込まず、`docs/vendor/` に置いたもの（npm 配布物を無加工・LICENSE 同梱）を同じドメインから配信しています。一覧は `docs/licenses.html`（公開 URL の `/licenses.html`）。
 - `wrangler_config.html` で生成した設定値は、Cloudflare Workersのプロジェクトに合わせて内容を確認してから使用してください。
