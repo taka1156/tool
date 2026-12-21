@@ -839,13 +839,71 @@
                 if (/^(?:eslint\.config\.[cm]?[jt]s|\.eslintrc(?:\.[a-z]+)?)$/.test(p)) return 'config';
                 if (/^(?:\.prettierrc(?:\.[a-z0-9]+)?|prettier\.config\.[cm]?[jt]s)$/.test(p)) return 'config';
                 if (/(^|\/)tsconfig\.json$/.test(p) && depth <= 2) return 'config';
-                if (/^(?:\.github\/)?renovate\.json5?$/.test(p) || p === '.renovaterc' || p === '.renovaterc.json') return 'deps';
+                // Renovate が探す設定ファイル名（docs.renovatebot.com の configuration-options に載っている順の一覧と同じ）
+                if (/^(?:\.github\/|\.gitlab\/)?renovate\.json[c5]?$/.test(p) || /^\.renovaterc(?:\.json[c5]?)?$/.test(p)) return 'deps';
                 if (/^\.github\/dependabot\.ya?ml$/.test(p)) return 'deps';
                 if (/^\.?lefthook(?:-local)?\.ya?ml$/.test(p)) return 'githook';
                 if (/^\.husky\/(?!_)[^/]+$/.test(p)) return 'githook';
                 if (/^(?:\.github\/|docs\/)?pull_request_template\.md$/i.test(p) || /^\.github\/PULL_REQUEST_TEMPLATE\/[^/]+\.md$/i.test(p)) return 'template';
                 return null;
             }
+
+            // JSONC / JSON5 のコメントを外す（文字列の中の // や /* はそのまま残す）。中身は解析せず文字列検索だけに使う
+            function stripJsonComments(text) {
+                let out = '', i = 0, q = '';
+                while (i < text.length) {
+                    const c = text[i], n = text[i + 1];
+                    if (q) { out += c; if (c === '\\') { out += n || ''; i += 2; continue; } if (c === q) q = ''; i++; continue; }
+                    if (c === '"' || c === "'") { q = c; out += c; i++; continue; }
+                    if (c === '/' && n === '/') { while (i < text.length && text[i] !== '\n') i++; continue; }
+                    if (c === '/' && n === '*') { const e = text.indexOf('*/', i + 2); const chunk = text.slice(i, e < 0 ? text.length : e + 2); out += chunk.replace(/[^\n]/g, ' '); i = e < 0 ? text.length : e + 2; continue; }
+                    out += c; i++;
+                }
+                return out;
+            }
+            // key の直後の { ... } を取り出す（見つからなければ ''）
+            function objectAfter(text, idx) {
+                const open = text.indexOf('{', idx);
+                if (open < 0 || /[^\s:"']/.test(text.slice(idx, open))) return '';
+                let d = 0, q = '';
+                for (let i = open; i < text.length; i++) {
+                    const c = text[i];
+                    if (q) { if (c === '\\') i++; else if (c === q) q = ''; continue; }
+                    if (c === '"' || c === "'") q = c;
+                    else if (c === '{') d++;
+                    else if (c === '}' && --d === 0) return text.slice(open, i + 1);
+                }
+                return text.slice(open);
+            }
+            // 依存更新の設定のうち、セキュリティ寄りの設定（観点7）を拾う。バージョン更新だけの設定には何も返さない。
+            // Renovate: vulnerabilityAlerts（enabled:false は除く）/ osvVulnerabilityAlerts: true / minimumReleaseAge（旧 stabilityDays）/ security: プリセット
+            // Dependabot: cooldown（新しい版を待つ）/ groups の applies-to: security-updates
+            function depsSecurity(path, text) {
+                const out = [];
+                if (/dependabot\.ya?ml$/.test(path)) {
+                    const body = text.split('\n').map(l => l.replace(/(^|\s)#.*$/, '')).join('\n');
+                    if (/^\s*cooldown\s*:/m.test(body)) out.push('cooldown（公開直後の版を待つ）');
+                    if (/^\s*applies-to\s*:\s*["']?security-updates\b/m.test(body)) out.push('groups の applies-to: security-updates');
+                    return out;
+                }
+                const t = stripJsonComments(text);
+                const key = (k) => new RegExp(`(?:^|[{,\\s])["']?${k}["']?\\s*:`, 'g');
+                let m, va = false;
+                const re = key('vulnerabilityAlerts');
+                while ((m = re.exec(t))) {
+                    const obj = objectAfter(t, m.index + m[0].length);
+                    if (!/["']?enabled["']?\s*:\s*false\b/.test(obj)) { va = true; break; }
+                }
+                if (va) out.push('vulnerabilityAlerts');
+                if (/(?:^|[{,\s])["']?osvVulnerabilityAlerts["']?\s*:\s*true\b/.test(t)) out.push('osvVulnerabilityAlerts');
+                const ages = [...t.matchAll(/(?:^|[{,\s])["']?(minimumReleaseAge|stabilityDays)["']?\s*:\s*("([^"]*)"|'([^']*)'|(\d+))/g)]
+                    .filter(a => { const v = a[3] ?? a[4] ?? a[5] ?? ''; return /[1-9]/.test(v); });
+                if (ages.length) out.push(`${ages[0][1]}（公開直後の版を待つ）`);
+                const presets = [...t.matchAll(/["'](security:(?:only-security-updates|minimumReleaseAge\w*|gomodIndirectSecurityUpdates)|:enableVulnerabilityAlerts\w*)(?:\([^)"']*\))?["']/g)].map(a => a[1]);
+                if (presets.length) out.push(`プリセット ${[...new Set(presets)].join(', ')}`);
+                return out;
+            }
+            const secCls = (list) => list.length ? [{ id: 7, why: `依存更新のセキュリティ設定: ${list.join(', ')}` }] : [];
 
             // tree（[{path, size}]）から読むファイルを選ぶ。上限を超えた分は skipped に理由付きで残す。
             function selectTargets(treeFiles, limits = LIMITS, already = { count: 0, bytes: 0 }, kindFn = targetKind) {
@@ -1363,6 +1421,11 @@
                         const scripts = j && j.scripts && typeof j.scripts === 'object' ? j.scripts : {};
                         const deps = new Set([...Object.keys(j.dependencies || {}), ...Object.keys(j.devDependencies || {}), ...Object.keys(j.optionalDependencies || {}), ...Object.keys(j.peerDependencies || {})]);
                         pkgs.push({ path, dir: dirOf(path), scripts: new Set(Object.keys(scripts)), deps, packageManager: typeof j.packageManager === 'string' ? j.packageManager : '', prettierKey: 'prettier' in j });
+                        if (dirOf(path) === '' && j && j.renovate && typeof j.renovate === 'object') {
+                            const line = lineOf(text, '"renovate"') || 1;
+                            const sec = secCls(depsSecurity('package.json#renovate', JSON.stringify(j.renovate)));
+                            addEntry({ kind: 'config', title: 'package.json › renovate', path, start: line, end: line, layers: ['gate'] }, [{ id: 11, why: '依存更新の自動化: package.json の renovate 設定' }, ...sec]);
+                        }
                         for (const [name, cmd] of Object.entries(scripts)) {
                             const line = lineOf(text, `"${name}"`) || 1;
                             textLines.push({ path, line, text: String(cmd), script: true });
@@ -1375,7 +1438,8 @@
                         const strict = /tsconfig/.test(name) && /"strict"\s*:\s*true/.test(text);
                         addEntry({ kind: 'config', title: name + (strict ? '（strict）' : ''), path, start: 1, end: nLines, layers: ['gate'], tags: strict ? ['strict'] : [] }, [{ id: 4, why: `設定ファイル: ${name}` }]);
                     } else if (kind === 'deps') {
-                        addEntry({ kind: 'config', title: path.split('/').pop(), path, start: 1, end: nLines, layers: ['gate'] }, [{ id: 11, why: `依存更新の自動化: ${path.split('/').pop()}` }]);
+                        const sec = secCls(depsSecurity(path, text));
+                        addEntry({ kind: 'config', title: path.split('/').pop(), path, start: 1, end: nLines, layers: ['gate'] }, [{ id: 11, why: `依存更新の自動化: ${path.split('/').pop()}` }, ...sec]);
                     } else if (kind === 'githook') {
                         const hls = hookCommandLines(path, text);
                         for (const hl of hls) textLines.push({ path, line: hl.line, text: hl.text, hook: true });
@@ -1908,7 +1972,7 @@
            ===================================================================== */
         const SAMPLE = {
             src: { kind: 'sample', label: 'サンプル（仕込み入り）' },
-            tree: ['CLAUDE.md', 'AGENTS.md', 'package.json', 'package-lock.json', 'biome.json', '.prettierrc', '.claude/settings.json', '.claude/skills/pr-check/SKILL.md', '.github/workflows/ci.yml', '.github/actions/setup/action.yml', '.github/pull_request_template.md', 'lefthook.yml', 'scripts/pre-commit.sh', 'src/index.ts'],
+            tree: ['CLAUDE.md', 'AGENTS.md', 'package.json', 'package-lock.json', 'biome.json', '.prettierrc', '.claude/settings.json', '.claude/skills/pr-check/SKILL.md', '.github/workflows/ci.yml', '.github/actions/setup/action.yml', 'renovate.jsonc', '.github/pull_request_template.md', 'lefthook.yml', 'scripts/pre-commit.sh', 'src/index.ts'],
             files: {
                 'CLAUDE.md': [
                     '# プロジェクトのルール', '', '@AGENTS.md', '@docs/missing-guide.md', '',
@@ -1931,6 +1995,8 @@
                 '.github/workflows/ci.yml': ['name: CI', 'on: [pull_request]', 'jobs:', '  lint:', '    runs-on: ubuntu-latest', '    steps:', '      - uses: actions/checkout@v4', '      - uses: ./.github/actions/setup', '      - run: npm run lint', '  test:', '    runs-on: ubuntu-latest', '    steps:', '      - uses: actions/checkout@v4', '      - uses: ./.github/actions/setup', '      - run: npm test', ''].join('\n'),
                 '.github/actions/setup/action.yml': ['name: setup', 'runs:', '  using: composite', '  steps:', '    - run: npm ci', '      shell: bash', ''].join('\n'),
                 '.github/pull_request_template.md': ['## 変更内容', '', '## チェック', '- [ ] テストを追加・更新した', '- [ ] セルフレビューした', ''].join('\n'),
+                // バージョン更新だけの Renovate 設定（JSONC のコメント付き）。観点11だけに入り、7 には入らない
+                'renovate.jsonc': ['{', '  // 週末にまとめて更新する', '  "extends": ["config:recommended"],', '  "schedule": ["before 9am on saturday"]', '  /* "osvVulnerabilityAlerts": true */', '}', ''].join('\n'),
                 'lefthook.yml': ['pre-commit:', '  commands:', '    check:', '      run: ./scripts/pre-commit.sh', ''].join('\n'),
                 'scripts/pre-commit.sh': ['#!/bin/sh', 'npx biome check --staged', 'npx gitleaks protect --staged', ''].join('\n'),
             },
