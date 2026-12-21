@@ -344,6 +344,10 @@
             .body-grid {
                 grid-template-columns: 1fr;
             }
+
+            .findings {
+                max-height: none;
+            }
         }
 
         .m-row,
@@ -380,10 +384,10 @@
             border-top: 1px solid var(--border);
             border-radius: 0;
             background: transparent;
-            padding: 4px 6px;
+            padding: 3px 6px;
             text-align: left;
             font-size: 13px;
-            min-height: 30px;
+            min-height: 27px;
         }
 
         .m-row:hover {
@@ -2011,7 +2015,7 @@
                         const on = es.some(e => e.layers.includes(l.id));
                         return h('span', { class: 'seg' + (on ? ' on' : ''), title: `${l.name}: ${on ? 'あり' : 'なし'}`, 'aria-label': `${l.name}${on ? 'あり' : 'なし'}` });
                     }),
-                    h('span', { class: 'm-flag' + (nonGap ? ' has' : ''), title: fs.length ? fs.map(f => TYPE_LABEL[f.type]).join('・') : '指摘なし' }, nonGap ? '⚠' + nonGap : fs.length ? '穴' : '')));
+                    h('span', { class: 'm-flag' + (nonGap ? ' has' : ''), title: fs.length ? [...new Set(fs.map(f => TYPE_LABEL[f.type]))].join('・') : '指摘なし' }, nonGap ? '⚠' + nonGap : fs.length ? '穴' : '')));
                 if (open) {
                     rows.push(h('div', { class: 'm-detail' },
                         h('h3', null, `エントリ（${es.length}）`),
