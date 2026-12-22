@@ -490,6 +490,64 @@
             color: var(--accent);
         }
 
+        .advice {
+            margin-top: 6px;
+            border-top: 1px dashed var(--border);
+            padding-top: 4px;
+        }
+
+        .advice summary {
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--accent);
+        }
+
+        .advice ol {
+            margin: 4px 0 0;
+            padding-left: 18px;
+            display: grid;
+            gap: 6px;
+            font-size: 12px;
+        }
+
+        .adv-top {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: baseline;
+            gap: 4px 6px;
+            overflow-wrap: anywhere;
+        }
+
+        .adv-code {
+            margin-top: 3px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            overflow: hidden;
+        }
+
+        .adv-file {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 6px;
+            padding: 2px 6px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 11px;
+            color: var(--muted);
+            background: var(--bg);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .adv-code pre {
+            margin: 0;
+            padding: 6px 8px;
+            font-size: 11px;
+            line-height: 1.45;
+            overflow-x: auto;
+            white-space: pre;
+        }
+
         .path {
             display: inline-flex;
             flex-wrap: wrap;
@@ -1662,7 +1720,10 @@
                 for (const p of paths.filter(p => ['workflow', 'action'].includes(kindOf(p)))) {
                     const text = String(files[p]);
                     const wds = [...text.matchAll(/working-directory:\s*["']?([^\s"'#]+)/g)].map(m => m[1]);
-                    const dynamic = wds.some(w => w.includes('${{')) || /uses:\s*actions\/checkout[^\n]*\n(?:\s+[^\n]*\n){0,8}?\s+(?:path|repository):/.test(text);
+                    // checkout の直後 8 行に path: / repository: があるか（正規表現 1 本で書くと大きいワークフローでバックトラックが爆発する）
+                    const lines = text.split('\n');
+                    const otherCheckout = lines.some((l, i) => /uses:\s*actions\/checkout/.test(l) && lines.slice(i + 1, i + 9).some(x => /^\s+(?:path|repository):/.test(x)));
+                    const dynamic = wds.some(w => w.includes('${{')) || otherCheckout;
                     ciBase[p] = { dynamic, wds: wds.map(normPath).filter(Boolean) };
                 }
                 if (treeComplete) {
@@ -1754,7 +1815,151 @@
                     stats: { files: paths.length, entries: entries.length, skipped: (input.skipped || []).slice(0, 30), skippedCount: (input.skipped || []).length, notes: uniq(notes).slice(0, 10) },
                     entries,
                     findings,
+                    ctx: repoContext(treeList, tree, files, pkgs),
                     suppress: {},
+                };
+            }
+
+            /* ----- 穴の塞ぎ方（観点ごとのルールベース。LLM は使わない） ----- */
+            // ctx は analyze が返すリポジトリの手がかり（パッケージマネージャー・CI の有無など）。共有 URL にも入る
+            const PM_INSTALL = { npm: 'npm ci', pnpm: 'pnpm install --frozen-lockfile', yarn: 'yarn install --immutable', bun: 'bun install --frozen-lockfile' };
+            function ciJob(ctx, name, cmds) {
+                const pm = ctx.pm || 'npm';
+                const setup = pm === 'bun'
+                    ? ['      - uses: oven-sh/setup-bun@v2']
+                    : [...(pm === 'pnpm' ? ['      - uses: pnpm/action-setup@v4'] : []), '      - uses: actions/setup-node@v4', '        with:', '          node-version: 22', `          cache: ${pm}`];
+                return [`  ${name}:`, '    runs-on: ubuntu-latest', '    steps:', '      - uses: actions/checkout@v4', ...setup, `      - run: ${PM_INSTALL[pm]}`, ...cmds.map(c => `      - run: ${c}`)].join('\n');
+            }
+            const runCmd = (ctx, s) => `${ctx.pm || 'npm'} run ${s}`;
+            const testCmd = (ctx) => ctx.pm === 'bun' ? 'bun run test' : `${ctx.pm || 'npm'} test`;
+            const ruleFile = (ctx) => ctx.rules || 'AGENTS.md';
+            const ruleStep = (ctx, md, what) => ({ layer: 'rule', text: `${ruleFile(ctx)} に${what}を書く${ctx.rules ? '' : '（新しく作る）'}`, file: ruleFile(ctx), code: md });
+            const settingsStep = (ctx, perms, what) => ({ layer: 'gate', text: `.claude/settings.json の permissions で${what}${ctx.claude ? '（既存の配列に足す）' : '（ファイルを新しく作る）'}`, file: '.claude/settings.json', code: JSON.stringify({ permissions: perms }, null, 2) });
+            const prTplStep = (ctx, md, what) => ({ layer: 'human', text: `PR テンプレートに${what}${ctx.prTpl ? 'を足す' : 'を入れる（.github/pull_request_template.md を作る）'}`, file: ctx.prTpl || '.github/pull_request_template.md', code: md });
+            const RENOVATE_SEC = '"minimumReleaseAge": "3 days",\n"osvVulnerabilityAlerts": true';
+            const depsGate = (ctx) => ctx.deps
+                ? (/dependabot/.test(ctx.deps)
+                    ? { layer: 'gate', text: `${ctx.deps} の各 updates に cooldown を足し、公開直後の版を待つ`, file: ctx.deps, code: 'cooldown:\n  default-days: 3' }
+                    : { layer: 'gate', text: `${ctx.deps} に、公開直後の版を待つ設定と OSV の脆弱性アラートを足す`, file: ctx.deps, code: RENOVATE_SEC })
+                : { layer: 'gate', text: 'Renovate の設定（renovate.json）を置き、依存の更新 PR を自動で出す。Dependabot なら .github/dependabot.yml', file: 'renovate.json', code: JSON.stringify({ $schema: 'https://docs.renovatebot.com/renovate-schema.json', extends: ['config:recommended'], minimumReleaseAge: '3 days', osvVulnerabilityAlerts: true }, null, 2) };
+            const ciStep = (ctx, name, cmds, what) => ({ layer: 'gate', text: `CI で${what}${ctx.ci ? '（既存のワークフローの jobs に足す）' : '（.github/workflows/ci.yml を作る）'}`, file: ctx.ci || '.github/workflows/ci.yml', code: ctx.ci ? ciJob(ctx, name, cmds) : ['name: CI', 'on: [pull_request]', 'jobs:', ciJob(ctx, name, cmds)].join('\n') });
+
+            const ADVICE = {
+                1: (k, c) => [
+                    ruleStep(c, '## 仕様・要件\n- 機能の要件・受け入れ条件・やらないことは docs/spec/ に置く。実装の前に該当ファイルを読む。\n- 仕様に書かれていないことに当たったら、実装を止めて確認する。', '仕様の置き場所と読むタイミング'),
+                    prTplStep(c, '## 受け入れ条件\n- [ ] \n\n## やらないこと\n- ', '受け入れ条件とやらないことの欄'),
+                ],
+                2: (k, c) => [
+                    ruleStep(c, '## 設計・ADR\n- 設計判断は docs/adr/NNNN-タイトル.md に ADR（背景・決定・影響）として残す。\n- 既存の ADR と食い違う変更をするときは、先に ADR を更新する。', '設計判断の残し方'),
+                    prTplStep(c, '- [ ] 設計判断が変わった場合は ADR を追加・更新した', '設計判断のチェック項目'),
+                ],
+                3: (k, c) => [
+                    ruleStep(c, '## 実装規約\n- 命名: （例: コンポーネントは PascalCase、関数は動詞から始める）\n- エラー処理: 例外を握りつぶさない。ユーザーに見せる文言と内部ログを分ける。\n- 置き場所: （例: 画面は src/pages、共通部品は src/components）', '命名・エラー処理・置き場所の規約'),
+                    { layer: 'gate', text: c.lint ? `機械で守れる規約（命名・import の順など）は ${c.lint === 'biome' ? 'Biome' : 'ESLint'} のルールに移し、文章のルールは判断が要るものだけにする` : '機械で守れる規約（命名・import の順など）はリンターのルールにする' },
+                ],
+                4: (k, c) => {
+                    const cmds = [c.scripts.includes('lint') ? runCmd(c, 'lint') : c.lint === 'biome' ? 'npx biome ci .' : runCmd(c, 'lint'), ...(c.scripts.includes('typecheck') ? [runCmd(c, 'typecheck')] : [])];
+                    return [
+                        ...(!c.lint && c.js ? [{ layer: 'gate', text: 'Biome か ESLint を入れ、package.json の scripts に lint を作る（両方は入れない）', file: 'package.json', code: '"scripts": {\n  "lint": "biome check ."\n}' }] : []),
+                        ...(!c.js ? [{ layer: 'gate', text: '使っている言語のリンター・フォーマッター・型チェッカーを入れ、コマンド 1 つで回せるようにする' }] : []),
+                        ...(c.js ? [ciStep(c, 'lint', cmds, ' lint と型チェックを回す')] : []),
+                        ...(k === 'none' ? [ruleStep(c, `## lint・型\n- 変更したら \`${c.js ? cmds[0] : 'lint コマンド'}\` を通してからコミットする。\n- lint の抑制コメント（biome-ignore / eslint-disable / @ts-ignore）は理由を書いたときだけ使う。`, '型と lint のルール')] : []),
+                    ];
+                },
+                5: (k, c) => [
+                    ...(!c.test && c.js ? [{ layer: 'gate', text: 'Vitest などのテストランナーを入れ、package.json の scripts に test を作る', file: 'package.json', code: '"scripts": {\n  "test": "vitest run"\n}' }] : []),
+                    ...(c.js ? [ciStep(c, 'test', [testCmd(c)], 'テストを回す')] : [{ layer: 'gate', text: 'CI でテストを回し、PR で失敗が見えるようにする' }]),
+                    ...(c.hook === 'lefthook' ? [{ layer: 'gate', text: 'lefthook の pre-push でもテストを回す', file: c.hookFile, code: `pre-push:\n  commands:\n    test:\n      run: ${testCmd(c)}` }] : []),
+                    ...(k === 'none' ? [ruleStep(c, `## テスト\n- 振る舞いを変えたらテストを足す・直す。\n- コミット前に \`${c.js ? testCmd(c) : 'テストコマンド'}\` を通す。`, 'テストのルール')] : []),
+                ],
+                6: (k, c) => [
+                    prTplStep(c, '## 変更内容\n\n## 確認したこと\n- [ ] セルフレビューした\n- [ ] テストを追加・更新した', 'セルフレビューの項目'),
+                    { layer: 'skill', text: 'レビュー役のサブエージェントを置き、PR の前に差分を見させる', file: '.claude/agents/reviewer.md', code: '---\nname: reviewer\ndescription: 変更差分をレビューする。PR を出す前に使う\n---\n差分を読み、バグ・仕様との食い違い・テスト不足を指摘する。コードは直さない。' },
+                    { layer: 'human', text: 'GitHub のブランチ保護（Rulesets）で承認を必須にする。リポジトリ設定なので、このツールからは見えない' },
+                ],
+                7: (k, c) => [
+                    settingsStep(c, { deny: ['Read(./.env)', 'Read(./.env.*)', 'Read(./secrets/**)'] }, '、.env や秘密情報を読ませない'),
+                    ...(c.js || c.deps ? [depsGate(c)] : []),
+                    { layer: 'gate', text: 'gitleaks などの秘密情報スキャンを pre-commit か CI に入れる' },
+                    ...(k === 'none' ? [ruleStep(c, '## セキュリティ\n- API キー・トークン・個人情報をコード・ログ・コミットに含めない。\n- 新しい外部サービスに送るデータを増やすときは確認する。', '秘密情報の扱い')] : []),
+                ],
+                8: (k, c) => [
+                    settingsStep(c, { deny: ['Bash(rm -rf *)'], ask: ['Bash(git push *)'] }, '、取り返しのつかない操作を止めるか確認させる'),
+                    { layer: 'gate', text: '止めたい操作が多いときは、PreToolUse の hook でスクリプトから止める（Bash のルールは書いた形のコマンドにしか当たらない）', file: '.claude/settings.json', code: JSON.stringify({ hooks: { PreToolUse: [{ matcher: 'Bash', hooks: [{ type: 'command', command: '"${CLAUDE_PROJECT_DIR}"/.claude/hooks/guard.sh' }] }] } }, null, 2) },
+                    ...(k === 'none' ? [ruleStep(c, '## 確認が要る操作\n- ファイルの一括削除、force push、本番環境への操作の前は必ず確認する。', '確認が要る操作')] : []),
+                ],
+                9: (k, c) => [
+                    settingsStep(c, { deny: ['Bash(git push --force *)', 'Bash(git push -f *)'] }, '、force push を止める'),
+                    { layer: 'human', text: 'GitHub のブランチ保護（Rulesets）で main への直接 push と force push を禁止する。リポジトリ設定なので、このツールからは見えない' },
+                    ...(k === 'none' ? [ruleStep(c, '## Git・PR\n- 作業はブランチを切って行い、main には PR 経由で入れる。\n- コミットメッセージは「何を・なぜ」が分かるように書く。', 'ブランチと PR の運用')] : []),
+                ],
+                10: (k, c) => [
+                    ruleStep(c, '## 環境・デプロイ\n- 環境: 開発 / ステージング / 本番 の違いと、それぞれの設定の置き場所。\n- 本番のデータ・リソースには触らない。必要なときは確認する。\n- デプロイ手順: （例: main にマージすると CI がデプロイする）', '環境とデプロイの決まり'),
+                    { layer: 'human', text: '本番へのデプロイは CI の environment に分け、GitHub の Environments で承認者を付ける' },
+                ],
+                11: (k, c) => [
+                    depsGate(c),
+                    ...(k === 'none' ? [ruleStep(c, '## 依存関係\n- 新しい依存を追加する前に確認する。標準機能や既存の依存で足りないかを先に見る。\n- ロックファイルはコミットする。', '依存の追加ルール')] : []),
+                ],
+                12: (k, c) => [
+                    ruleStep(c, '## 運用・障害対応\n- 障害時の手順・連絡先・ダッシュボードは docs/runbook.md にまとめる。\n- ログには調査に要る情報を出し、秘密情報は出さない。', '障害時の手順の置き場所'),
+                    { layer: 'human', text: '障害時の連絡先と、誰が判断するかを runbook に書いておく' },
+                ],
+                13: (k, c) => [
+                    ruleStep(c, `## 開発環境・コマンド\n- セットアップ: \`${c.js ? PM_INSTALL[c.pm || 'npm'].split(' ')[0] + ' install' : 'セットアップ手順'}\`\n- よく使うコマンド: ${c.scripts.length ? c.scripts.map(s => '`' + runCmd(c, s) + '`').join('、') : '（lint・テスト・ビルドのコマンド）'}\n- ディレクトリ構成: （主なフォルダと役割）`, '開発環境とコマンドの一覧'),
+                ],
+                14: (k, c) => [
+                    ...(!c.rules ? [{ layer: 'rule', text: 'リポジトリ直下に AGENTS.md を置き、CLAUDE.md からは @AGENTS.md で読み込む', file: 'CLAUDE.md', code: '@AGENTS.md' }]
+                        : [ruleStep(c, '## エージェントの進め方\n- 大きな変更は、手を動かす前に方針を短く出して確認する。\n- 調べもの・レビューはサブエージェントに任せ、結果だけを受け取る。\n- 作業が終わったら、変えたこと・確認したこと・確認していないことを報告する。', 'エージェントの進め方')]),
+                    ...(c.skills ? [] : [{ layer: 'skill', text: '繰り返す作業（PR 前の確認、リリースなど）は Skill にする', file: '.claude/skills/pr-check/SKILL.md', code: '---\nname: pr-check\ndescription: PR を出す前に lint とテストを回して結果をまとめる\n---\n1. lint とテストを回す。\n2. 失敗したら直してから、結果を短くまとめる。' }]),
+                    ...(!c.claude ? [settingsStep(c, { deny: ['Read(./.env)'], ask: ['Bash(git push *)'] }, 'エージェントの権限を決める')] : []),
+                ],
+            };
+            // 穴の指摘 1 件に対する塞ぎ方。{ layer, text, file?, code? } の配列（最大 4 件）
+            function adviceFor(f, ctx) {
+                const m = f && f.type === 'gap' && /^gap:(\d+):(none|nogate)$/.exec(f.key || '');
+                if (!m || !ADVICE[m[1]]) return [];
+                const c = { pm: '', js: false, scripts: [], lint: '', test: '', ci: '', hook: '', hookFile: '', claude: false, skills: false, rules: '', deps: '', prTpl: '', ...(ctx || {}) };
+                let steps = ADVICE[m[1]](m[2], c);
+                if (m[2] === 'nogate') steps = steps.filter(s => s.layer === 'gate').concat(steps.filter(s => s.layer === 'human'));
+                return steps.slice(0, 4);
+            }
+            // analyze 用: 塞ぎ方の出し分けに使う手がかりを集める
+            function repoContext(treeList, tree, files, pkgs) {
+                const root = pkgs.find(p => p.dir === '');
+                const LOCK = [['pnpm', 'pnpm-lock.yaml'], ['yarn', 'yarn.lock'], ['bun', 'bun.lock'], ['bun', 'bun.lockb'], ['npm', 'package-lock.json']];
+                let pm = root && /^(npm|pnpm|yarn|bun)@/.test(root.packageManager) ? root.packageManager.split('@')[0] : '';
+                if (!pm) for (const [id, f] of LOCK) if (tree.has(f)) { pm = id; break; }
+                const has = (re) => treeList.some(p => re.test(p));
+                const dep = (n) => !!(root && root.deps.has(n));
+                const lint = has(/^biome\.jsonc?$/) || dep('@biomejs/biome') ? 'biome' : has(/^(?:eslint\.config\.[cm]?[jt]s|\.eslintrc(?:\.[a-z]+)?)$/) || dep('eslint') ? 'eslint' : '';
+                const test = ['vitest', 'jest', '@playwright/test', 'mocha'].find(dep) || '';
+                const wf = treeList.filter(p => /^\.github\/workflows\/[^/]+\.ya?ml$/.test(p)).sort();
+                const hookFile = treeList.find(p => /^\.?lefthook\.ya?ml$/.test(p)) || '';
+                const deps = treeList.find(p => /^(?:\.github\/|\.gitlab\/)?renovate\.json[c5]?$/.test(p) || /^\.renovaterc(?:\.json[c5]?)?$/.test(p)) || treeList.find(p => /^\.github\/dependabot\.ya?ml$/.test(p)) || '';
+                return {
+                    pm, js: !!root,
+                    scripts: root ? ['lint', 'typecheck', 'test', 'format', 'build'].filter(s => root.scripts.has(s)) : [],
+                    lint, test: test.replace(/^@playwright\/test$/, 'playwright'),
+                    ci: wf.find(p => /\/ci\.ya?ml$/.test(p)) || wf[0] || '',
+                    hook: hookFile ? 'lefthook' : has(/^\.husky\//) ? 'husky' : '', hookFile,
+                    claude: tree.has('.claude/settings.json'),
+                    skills: has(/^(?:\.claude\/|\.agents\/)?skills\/[^/]+\/SKILL\.md$/),
+                    rules: tree.has('AGENTS.md') ? 'AGENTS.md' : tree.has('CLAUDE.md') ? 'CLAUDE.md' : '',
+                    deps,
+                    prTpl: treeList.find(p => /^(?:\.github\/|docs\/)?pull_request_template\.md$/i.test(p)) || '',
+                };
+            }
+            function sanitizeCtx(x) {
+                if (!x || typeof x !== 'object') return undefined;
+                const okP = (p) => typeof p === 'string' && p.length < 200 && /^[\w./-]*$/.test(p) && !/(^|\/)\.\.(\/|$)/.test(p) ? p : '';
+                const pick = (v, list) => list.includes(v) ? v : '';
+                return {
+                    pm: pick(x.pm, ['npm', 'pnpm', 'yarn', 'bun']), js: x.js === true,
+                    scripts: (Array.isArray(x.scripts) ? x.scripts : []).filter(s => ['lint', 'typecheck', 'test', 'format', 'build'].includes(s)),
+                    lint: pick(x.lint, ['biome', 'eslint']), test: pick(x.test, ['vitest', 'jest', 'playwright', 'mocha']),
+                    ci: okP(x.ci), hook: pick(x.hook, ['lefthook', 'husky']), hookFile: okP(x.hookFile), claude: x.claude === true, skills: x.skills === true,
+                    rules: pick(x.rules, ['AGENTS.md', 'CLAUDE.md']), deps: okP(x.deps), prTpl: okP(x.prTpl),
                 };
             }
 
@@ -1798,11 +2003,13 @@
                     }),
                     suppress: {},
                 };
+                const ctx = sanitizeCtx(r.ctx);
+                if (ctx) out.ctx = ctx;
                 if (r.suppress && typeof r.suppress === 'object') for (const [k, v] of Object.entries(r.suppress)) if (k.length < 300) out.suppress[k] = str(v, 200);
                 return out;
             }
 
-            return { VERSION, LIMITS, ASPECTS, LAYERS, targetKind, selectTargets, pendingFollow, analyze, sanitize, scriptRefsInLine };
+            return { VERSION, LIMITS, ASPECTS, LAYERS, targetKind, selectTargets, pendingFollow, analyze, sanitize, scriptRefsInLine, adviceFor };
         })();
         /* CORE:END */
 
@@ -2099,7 +2306,22 @@
                     h('button', { type: 'button', class: 'mini', onclick: () => toggleSuppress(f) }, sup ? '再表示' : '非表示')),
                 f.detail ? h('div', { class: 'why' }, f.detail) : null,
                 sup ? h('div', { class: 'why' }, '非表示の理由: ', current.suppress[f.key] || '（理由なし）') : null,
-                f.refs.length ? h('div', { class: 'refs' }, f.refs.map(x => h('div', null, pathEl(x.path, x.line, x.end), x.note ? h('div', { class: 'why' }, x.note) : null))) : null);
+                f.refs.length ? h('div', { class: 'refs' }, f.refs.map(x => h('div', null, pathEl(x.path, x.line, x.end), x.note ? h('div', { class: 'why' }, x.note) : null))) : null,
+                sup ? null : adviceEl(f));
+        }
+
+        // 穴の塞ぎ方（AuditCore.adviceFor の結果）。本文は textContent で入れる
+        const LAYER_NAME = Object.fromEntries(AuditCore.LAYERS.map(l => [l.id, l.name]));
+        function adviceEl(f) {
+            const steps = AuditCore.adviceFor(f, current.ctx);
+            if (!steps.length) return null;
+            return h('details', { class: 'advice' },
+                h('summary', null, `塞ぎ方（${steps.length}）`),
+                h('ol', null, steps.map(st => h('li', null,
+                    h('div', { class: 'adv-top' }, h('span', { class: 'badge layer' }, LAYER_NAME[st.layer] || st.layer), h('span', null, st.text)),
+                    st.code ? h('div', { class: 'adv-code' },
+                        h('div', { class: 'adv-file' }, h('span', null, st.file || ''), h('button', { type: 'button', class: 'mini', 'aria-label': `${st.file || '例'} の例をコピー`, onclick: () => copyText(st.code, '例をコピーしました') }, 'コピー')),
+                        h('pre', null, st.code)) : null))));
         }
 
         function renderMatrix() {
