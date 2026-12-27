@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+<!-- tool:csp（外部への通信をブラウザに禁止させる。scripts/tool.py が自動で入れる。手で編集しない） -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="テキストやURLから、中央にロゴなどの画像を埋め込んだQRコードを作ってPNGで保存">
+    <title>画像入りQRコードジェネレーター</title>
+<!-- tool:head（scripts/tool.py が自動生成。手で編集しない） -->
+<link rel="canonical" href="https://tool.taka1156.site/feat/qr_gen.html">
+<link rel="icon" href="../assets/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="tool">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="tool">
+<meta property="og:title" content="画像入りQRコードジェネレーター | tool">
+<meta property="og:description" content="テキストやURLから、中央にロゴなどの画像を埋め込んだQRコードを作ってPNGで保存">
+<meta property="og:url" content="https://tool.taka1156.site/feat/qr_gen.html">
+<meta property="og:image" content="https://tool.taka1156.site/assets/ogp.png?v=86c82b72">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Webツール集">
+<meta property="og:locale" content="ja_JP">
+<meta name="twitter:card" content="summary_large_image">
+<!-- /tool:head -->
+    <meta name="tool:name" content="qr code">
+    <meta name="tool:category" content="画像系">
+    <meta name="tool:date" content="2026-12-27">
+    <meta name="color-scheme" content="light dark">
+    <link rel="stylesheet" href="../vendor/driver.js/1.3.5/driver.css">
+    <script>
+        // 初回描画前にテーマを適用（ちらつき防止）
+        try {
+            var t = localStorage.getItem('webtools:theme');
+            if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+        } catch (e) { }
+    </script>
+    <style>
+        [hidden] {
+            display: none !important;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        :root {
+            color-scheme: light;
+            --bg: #f5f6f8;
+            --panel: #ffffff;
+            --subtle: #f6f8fa;
+            --hover: #eef0f3;
+            --border: #dfe3e8;
+            --text: #1f2328;
+            --muted: #656d76;
+            --accent: #2563eb;
+            --accent-weak: #e8f0fe;
+            --code-bg: #f3f4f6;
+            --danger: #d1242f;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root:not([data-theme="light"]) {
+                color-scheme: dark;
+                --bg: #0d1117;
+                --panel: #161b22;
+                --subtle: #1c2330;
+                --hover: #222b38;
+                --border: #30363d;
+                --text: #e6edf3;
+                --muted: #8b949e;
+                --accent: #6ea8fe;
+                --accent-weak: #1b2a45;
+                --code-bg: #212a36;
+                --danger: #ff7b72;
+            }
+        }
+
+        :root[data-theme="dark"] {
+            color-scheme: dark;
+            --bg: #0d1117;
+            --panel: #161b22;
+            --subtle: #1c2330;
+            --hover: #222b38;
+            --border: #30363d;
+            --text: #e6edf3;
+            --muted: #8b949e;
+            --accent: #6ea8fe;
+            --accent-weak: #1b2a45;
+            --code-bg: #212a36;
+            --danger: #ff7b72;
+        }
+
+        html {
+            height: 100%;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100%;
+            background: var(--bg);
+            color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Noto Sans JP", Meiryo, sans-serif;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .app-header {
+            position: sticky;
+            top: 0;
+            z-index: 20;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 16px;
+            background: var(--panel);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .app-header h1 {
+            font-size: 16px;
+            margin: 0;
+            font-weight: 700;
+        }
+
+        .spacer {
+            flex: 1;
+        }
+
+        button,
+        .btn {
+            font: inherit;
+            font-size: 13px;
+            color: var(--text);
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 6px 12px;
+            cursor: pointer;
+            line-height: 1.3;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        button:hover,
+        .btn:hover {
+            background: var(--hover);
+        }
+
+        button:disabled {
+            opacity: .5;
+            cursor: not-allowed;
+        }
+
+        button.primary {
+            background: #2563eb;
+            border-color: #2563eb;
+            color: #fff;
+        }
+
+        button.primary:hover {
+            background: #1d4ed8;
+        }
+
+        :focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 1px;
+        }
+
+        main.layout {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 16px;
+            display: grid;
+            grid-template-columns: minmax(300px, 420px) minmax(0, 1fr);
+            gap: 16px;
+            align-items: start;
+        }
+
+        @media (max-width: 860px) {
+            main.layout {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .col {
+            min-width: 0;
+            display: grid;
+            gap: 16px;
+        }
+
+        .card {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 14px 16px;
+        }
+
+        .card h2 {
+            font-size: 14px;
+            margin: 0 0 10px;
+        }
+
+        .field {
+            display: grid;
+            gap: 4px;
+            margin-bottom: 10px;
+        }
+
+        .field label {
+            font-size: 12px;
+            color: var(--muted);
+        }
+
+        input[type="text"],
+        input[type="number"],
+        select,
+        textarea {
+            font: inherit;
+            font-size: 13px;
+            color: var(--text);
+            background: var(--subtle);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 6px 8px;
+            width: 100%;
+        }
+
+        .hint {
+            font-size: 12px;
+            color: var(--muted);
+        }
+
+        pre {
+            margin: 0;
+            padding: 10px 12px;
+            background: var(--code-bg);
+            border-radius: 6px;
+            overflow-x: auto;
+            font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        }
+
+        .toast {
+            position: fixed;
+            left: 50%;
+            bottom: 24px;
+            transform: translate(-50%, 20px);
+            background: var(--text);
+            color: var(--bg);
+            padding: 8px 14px;
+            border-radius: 6px;
+            font-size: 13px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity .2s, transform .2s;
+            z-index: 100;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translate(-50%, 0);
+        }
+
+        .dropzone {
+            border: 2px dashed var(--border);
+            border-radius: 10px;
+            padding: 18px;
+            text-align: center;
+            color: var(--muted);
+            cursor: pointer;
+            transition: .15s;
+        }
+
+        .dropzone:hover,
+        .dropzone.drag {
+            border-color: var(--accent);
+            background: var(--accent-weak);
+            color: var(--text);
+        }
+
+        .logo-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .logo-row img {
+            width: 48px;
+            height: 48px;
+            object-fit: contain;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            background: #fff;
+        }
+
+        .logo-row .name {
+            flex: 1;
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            font-size: 12px;
+        }
+
+        .preview {
+            display: grid;
+            place-items: center;
+            padding: 16px;
+            background: var(--subtle);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            min-height: 240px;
+        }
+
+        .qr-box {
+            width: 100%;
+            max-width: 360px;
+        }
+
+        .preview canvas {
+            display: block;
+            width: 100%;
+            max-width: 360px;
+            height: auto;
+            border-radius: 4px;
+            background: #fff;
+        }
+
+        .msg {
+            font-size: 13px;
+            color: var(--muted);
+            text-align: center;
+        }
+
+        .msg.error {
+            color: var(--danger);
+        }
+
+        .actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        /* driver.js をテーマに合わせる */
+        .driver-popover {
+            background: var(--panel);
+            color: var(--text);
+            border: 1px solid var(--border);
+        }
+
+        .driver-popover-title {
+            font-size: 15px;
+        }
+
+        .driver-popover-description {
+            color: var(--muted);
+        }
+    </style>
+</head>
+
+<body>
+    <header class="app-header">
+        <h1>🔳 QR Code Generator</h1>
+        <div class="spacer"></div>
+        <button id="btnTheme" type="button" title="テーマ切替（自動 / ライト / ダーク）">🌓 自動</button>
+        <button id="btnHelp" type="button" title="使い方ツアー">？</button>
+    </header>
+
+    <main class="layout">
+        <div class="col">
+            <section class="card" id="inputCard">
+                <h2>① 内容</h2>
+                <div class="field">
+                    <label for="src">QRコードにするテキスト・URL</label>
+                    <textarea id="src" rows="4" placeholder="https://example.com"></textarea>
+                </div>
+            </section>
+            <section class="card" id="imageCard">
+                <h2>② 埋め込む画像</h2>
+                <div class="dropzone" id="drop" tabindex="0" role="button" aria-label="画像を選択">
+                    クリックして選択、またはここに画像をドロップ
+                </div>
+                <input type="file" id="logoFile" accept="image/*" hidden>
+                <div class="logo-row" id="logoRow" hidden>
+                    <img id="logoThumb" alt="">
+                    <span class="name" id="logoName"></span>
+                    <button type="button" id="logoClear">削除</button>
+                </div>
+                <p class="hint">画像は中央に置きます。読み取りやすいよう、誤り訂正レベルは最も高い H（約30%まで復元）で作ります。画像はこのページの中だけで使い、外部には送りません。</p>
+            </section>
+        </div>
+        <div class="col">
+            <section class="card" id="outputCard">
+                <h2>③ プレビュー</h2>
+                <div class="preview" id="preview">
+                    <div class="msg" id="msg">テキストを入力するとここに表示されます</div>
+                    <div class="qr-box" id="qrBox" hidden></div>
+                </div>
+                <div class="actions">
+                    <button id="btnDownload" type="button" class="primary" disabled>PNG をダウンロード</button>
+                </div>
+                <p class="hint">保存した画像は、スマホのカメラなどで読み取れるか一度確かめてから使ってください。</p>
+            </section>
+        </div>
+    </main>
+
+    <script>
+        /* ===================== common utilities ===================== */
+        const $ = (s, r = document) => r.querySelector(s);
+        const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+        const lsGet = (k, d = null) => { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } };
+        const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { } };
+        const debounce = (fn, ms = 150) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
+
+        /* ---------- theme (auto / light / dark) ---------- */
+        const THEME_KEY = 'webtools:theme';
+        const THEMES = ['auto', 'light', 'dark'];
+        const THEME_LABEL = { auto: '🌓 自動', light: '☀️ ライト', dark: '🌙 ダーク' };
+        let theme = lsGet(THEME_KEY, 'auto');
+        if (!THEMES.includes(theme)) theme = 'auto';
+        function applyTheme(t) {
+            theme = t;
+            if (t === 'auto') document.documentElement.removeAttribute('data-theme');
+            else document.documentElement.setAttribute('data-theme', t);
+            const b = $('#btnTheme');
+            if (b) b.textContent = THEME_LABEL[t];
+            lsSet(THEME_KEY, t);
+            document.dispatchEvent(new Event('themechange'));
+        }
+
+        /* ---------- toast / clipboard ---------- */
+        let toastTimer;
+        function toast(msg) {
+            let el = $('#toast');
+            if (!el) {
+                el = document.createElement('div');
+                el.id = 'toast'; el.className = 'toast'; el.setAttribute('role', 'status');
+                document.body.appendChild(el);
+            }
+            el.textContent = msg;
+            el.classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+        }
+        async function copyText(text) {
+            try {
+                await navigator.clipboard.writeText(text);
+            } catch (e) {
+                const ta = document.createElement('textarea');
+                ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+                document.body.appendChild(ta); ta.select();
+                try { document.execCommand('copy'); } catch (e2) { }
+                ta.remove();
+            }
+            toast('コピーしました');
+        }
+
+        /* ---------- lazy script loader ---------- */
+        const _scripts = {};
+        function loadScript(src) {
+            if (!_scripts[src]) {
+                _scripts[src] = new Promise((res, rej) => {
+                    const s = document.createElement('script');
+                    s.src = src;
+                    s.onload = res;
+                    s.onerror = () => { delete _scripts[src]; rej(new Error('読み込みに失敗しました: ' + src)); };
+                    document.head.appendChild(s);
+                });
+            }
+            return _scripts[src];
+        }
+
+        /* ---------- init: theme button + driver.js onboarding ---------- */
+        const DRIVER_JS = '../vendor/driver.js/1.3.5/driver.js.iife.js';
+        function initCommon({ steps } = {}) {
+            applyTheme(theme);
+            const bt = $('#btnTheme');
+            if (bt) bt.addEventListener('click', () => applyTheme(THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length]));
+
+            const runTour = async () => {
+                try { await loadScript(DRIVER_JS); } catch (e) { toast('ツアーの読み込みに失敗しました'); return; }
+                const { driver } = window.driver.js;
+                driver({
+                    showProgress: true, allowClose: true,
+                    nextBtnText: '次へ', prevBtnText: '戻る', doneBtnText: '完了',
+                    progressText: '{{current}} / {{total}}',
+                    steps: steps ? steps() : []
+                }).drive();
+            };
+            const bh = $('#btnHelp');
+            if (bh) bh.addEventListener('click', runTour);
+
+            const params = new URLSearchParams(location.search);
+            if (params.get('onBoarding') === '1') {
+                params.delete('onBoarding');
+                const qs = params.toString();
+                try { history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + location.hash); } catch (e) { }
+                if (document.readyState === 'complete') runTour();
+                else window.addEventListener('load', runTour);
+            }
+        }
+
+        /* ===================== このツール固有の処理 ===================== */
+        const KEY = 'webtools:qr_gen'; // 入力テキストの自動保存（画像は保存しない）
+        const QR_LIB = '../vendor/qr-code-styling/1.9.2/qr-code-styling.js';
+        const SIZE = 1024; // 書き出す PNG の一辺（px）
+        const IMAGE_SIZE = 0.3; // 画像の大きさ（QR の一辺に対する割合）。誤り訂正 H で読める範囲に収める
+        const src = $('#src');
+        const qrBox = $('#qrBox'); // ライブラリが中身を作り直すので、メッセージとは別の箱に描く
+        const msg = $('#msg');
+        const btnDownload = $('#btnDownload');
+        let logoUrl = ''; // data: URL
+        let qr = null;
+
+        src.value = lsGet(KEY, '');
+
+        function showMsg(text, isError = false) {
+            msg.textContent = text;
+            msg.classList.toggle('error', isError);
+            msg.hidden = false;
+            qrBox.hidden = true;
+            btnDownload.disabled = true;
+        }
+
+        // ライブラリは 1 文字を 1 バイトとして扱うため、日本語などはそのままだと文字化けする。UTF-8 のバイト列にしてから渡す
+        const toUtf8Binary = text => Array.from(new TextEncoder().encode(text), b => String.fromCharCode(b)).join('');
+
+        function options() {
+            return {
+                width: SIZE,
+                height: SIZE,
+                type: 'canvas',
+                margin: 32,
+                data: toUtf8Binary(src.value),
+                image: logoUrl || undefined,
+                qrOptions: { errorCorrectionLevel: 'H' },
+                imageOptions: { imageSize: IMAGE_SIZE, margin: 8, hideBackgroundDots: true },
+                dotsOptions: { color: '#000000', type: 'square' },
+                backgroundOptions: { color: '#ffffff' }
+            };
+        }
+
+        async function render() {
+            lsSet(KEY, src.value);
+            if (!src.value) { showMsg('テキストを入力するとここに表示されます'); return; }
+            try {
+                await loadScript(QR_LIB);
+            } catch (e) {
+                showMsg('QRコード生成ライブラリの読み込みに失敗しました。ページを再読み込みしてください。', true);
+                return;
+            }
+            try {
+                if (!qr) {
+                    qr = new QRCodeStyling(options());
+                    qr.append(qrBox);
+                } else {
+                    qr.update(options());
+                }
+            } catch (e) {
+                const detail = String(e && e.message || e); // 長すぎるときは文字列（code length overflow）が投げられる
+                showMsg(/overflow/i.test(detail) ? 'テキストが長すぎて QR コードに入りません。短くしてください。' : 'QRコードを作れませんでした: ' + detail, true);
+                return;
+            }
+            qrBox.hidden = false;
+            msg.hidden = true;
+            btnDownload.disabled = false;
+        }
+        const update = debounce(render, 200);
+
+        /* ---------- 画像の読み込み ---------- */
+        function readAsDataURL(file) {
+            return new Promise((res, rej) => {
+                const r = new FileReader();
+                r.onload = () => res(r.result);
+                r.onerror = () => rej(r.error);
+                r.readAsDataURL(file);
+            });
+        }
+        function checkImage(url) {
+            return new Promise((res, rej) => {
+                const img = new Image();
+                img.onload = res;
+                img.onerror = () => rej(new Error('decode'));
+                img.src = url;
+            });
+        }
+        async function setLogo(file) {
+            if (!file.type.startsWith('image/')) { toast('画像ファイルを選んでください'); return; }
+            try {
+                const url = await readAsDataURL(file);
+                await checkImage(url);
+                logoUrl = url;
+            } catch (e) {
+                toast('画像を読み込めませんでした');
+                return;
+            }
+            $('#logoThumb').src = logoUrl;
+            $('#logoName').textContent = file.name;
+            $('#logoRow').hidden = false;
+            render();
+        }
+        $('#logoClear').addEventListener('click', () => {
+            logoUrl = '';
+            $('#logoThumb').removeAttribute('src');
+            $('#logoName').textContent = '';
+            $('#logoRow').hidden = true;
+            render();
+        });
+
+        function setupDrop(zone, input, cb) {
+            zone.addEventListener('click', () => input.click());
+            zone.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); input.click(); } });
+            ['dragenter', 'dragover'].forEach(ev => zone.addEventListener(ev, e => { e.preventDefault(); zone.classList.add('drag'); }));
+            ['dragleave', 'drop'].forEach(ev => zone.addEventListener(ev, e => { e.preventDefault(); zone.classList.remove('drag'); }));
+            zone.addEventListener('drop', e => { const f = e.dataTransfer.files[0]; if (f) cb(f); });
+            input.addEventListener('change', () => { const f = input.files[0]; if (f) cb(f); input.value = ''; });
+        }
+        window.addEventListener('dragover', e => e.preventDefault());
+        window.addEventListener('drop', e => e.preventDefault());
+        setupDrop($('#drop'), $('#logoFile'), setLogo);
+
+        /* ---------- ダウンロード ---------- */
+        btnDownload.addEventListener('click', async () => {
+            if (!qr) return;
+            try {
+                const blob = await qr.getRawData('png');
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                a.download = 'qrcode.png';
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+                toast('ダウンロードしました');
+            } catch (e) {
+                toast('PNG の書き出しに失敗しました');
+            }
+        });
+
+        src.addEventListener('input', update);
+        render();
+
+        initCommon({
+            steps: () => [
+                { popover: { title: 'QR Code Generator', description: 'テキストやURLから、中央に画像を埋め込んだQRコードを作ります。処理はすべてこのページの中で行います。' } },
+                { element: '#inputCard', popover: { title: '① 内容', description: 'QRコードにしたいテキストやURLを入れます。入力内容はこのブラウザに保存されます。', side: 'right', align: 'start' } },
+                { element: '#imageCard', popover: { title: '② 埋め込む画像', description: 'ロゴなどの画像を選ぶかドロップすると、中央に載ります。画像の後ろのドットは消すので、画像の形がそのまま見えます。', side: 'right', align: 'start' } },
+                { element: '#outputCard', popover: { title: '③ プレビュー', description: '1024×1024 の PNG で保存できます。画像を載せた分だけ読み取りにくくなるので、保存後に実際に読み取れるか確かめてください。', side: 'left', align: 'start' } },
+                { element: '#btnTheme', popover: { title: 'ライト / ダーク', description: '「自動」「ライト」「ダーク」を順に切り替えます。', side: 'bottom', align: 'end' } },
+                { element: '#btnHelp', popover: { title: 'ツアーをもう一度', description: 'このボタンでいつでも再表示できます。URLに ?onBoarding=1 を付けて開いても始まります。', side: 'bottom', align: 'end' } }
+            ]
+        });
+    </script>
+<style>@media print{#tool-backlink{display:none!important}}</style><footer id="tool-backlink" style="flex:none;max-width:1200px;margin:0 auto;padding:14px 16px calc(14px + env(safe-area-inset-bottom,0px));text-align:center"><a href="../index.html" style="display:inline-block;padding:6px 14px;border-radius:999px;background:rgba(127,127,127,.15);color:inherit;font:600 12px/1.4 ui-monospace,Menlo,monospace;letter-spacing:.08em;text-decoration:none;opacity:.85">&larr; 一覧に戻る</a></footer>
+</body>
+
+</html>
