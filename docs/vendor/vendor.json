@@ -511,6 +511,20 @@
       ],
       "note": "",
       "source": "https://github.com/Vanilagy/mp4-muxer"
+    },
+    {
+      "kind": "library",
+      "name": "QR Code Styling",
+      "npm": "qr-code-styling",
+      "version": "1.9.2",
+      "dir": "qr-code-styling/1.9.2",
+      "license": "MIT",
+      "licenseFiles": [
+        "LICENSE",
+        "LICENSE.qrcode-generator"
+      ],
+      "note": "同梱している qrcode-generator（Kazuhiko Arase, MIT）の著作権表示がパッケージにないため、配布元の LICENSE を LICENSE.qrcode-generator として追加",
+      "source": "https://github.com/kozakdenys/qr-code-styling"
     }
   ]
 }

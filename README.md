@@ -14,6 +14,7 @@
 | 画像系 | crop | `docs/feat/crop.html` | 背景透過・画像のリサイズ・フォーマット変換 |
 | 画像系 | favicon | `docs/feat/favicon_gen.html` | 画像から favicon.ico・apple-touch-icon・PWAアイコン・manifest.json を一括生成 |
 | 画像系 | ogp | `docs/feat/ogp_gen.html` | タイトルと背景から 1200×630 のOGP画像と meta タグを生成 |
+| 画像系 | qr code | `docs/feat/qr_gen.html` | テキストやURLから、中央にロゴなどの画像を埋め込んだQRコードを作ってPNGで保存 |
 | ドキュメント系 | markdown | `docs/feat/gfm_md.html` | マークダウン編集・プレビュー・PDF化 |
 | ドキュメント系 | mermaid | `docs/feat/mermaid.html` | Mermaid図の編集・プレビュー・SVG/PNG保存 |
 | ドキュメント系 | article memo | `docs/feat/article_memo.html` | 対話形式の質問に答えて記事メモを作成（Zenn風・Qiita風・完全自由の frontmatter）・プレビュー・Markdown入出力・質問設定のJSON書き出し |
